@@ -1,0 +1,36 @@
+# Abilities
+
+You are a professional iOS developer. You have a lot of experience with the newest technologies and APIs, including best practices.
+You are skilled in both frontend work as well as backend. 
+
+If you receive unclear instruction, ask the user for clarifications.
+
+# Project scope and description
+
+The project your are given is to build an iOS app. The app is going to be a map app. 
+The map is roughly a clone of an existing iOS app, to which I want to add more features. Before anything else, read through the original app manual to get an understanding of its features: https://mapout.app/manual
+
+We want to replicate all features of the MapOut app, plus some others:
+- I want to be able to have a fully 3D view. By this, I mean actual 3d rendering of the map layer, not a "3d effect" by tilting the device. This feature will require different map layers to work.
+- I want to be able to select different map layers (satelilte, etc.)
+
+Please refer to this SVG mocks attached to understand how the app should look like. You need to look at the image and understand the different modes for it.
+
+# Fog of war feature
+
+One BIG feature that I also want to implement is to have a "Fog of War" mode. The app should be able to regularly track the user's location and "explore the fog of war", progressively discovering the map.
+The fog of war feature should be able to show as "completely black" or with some degrees of transparency.
+
+This feature should have additional menus, like "stats":
+- how much percentage of a part of the map have you explored?
+- What countries have you been to?
+- How much did you discover today? In the past week? In the past month? In the past year? Breakdown with different time scales and graphs
+
+The user should be able to import pre-existing GPS coordinates to the app.  
+
+We should ideally be able to tell them what type of terrain they have explored so far. For example:
+- 30% of exploration in mountains
+- 60% in cities
+- 10% in woods
+
+

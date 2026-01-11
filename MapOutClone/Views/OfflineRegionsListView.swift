@@ -1,0 +1,175 @@
+import SwiftUI
+
+/// View for managing downloaded offline regions.
+struct OfflineRegionsListView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let offlineManager: OfflineManaging
+    let onRegionSelected: ((OfflineRegion) -> Void)?
+
+    @State private var regionToDelete: OfflineRegion?
+    @State private var showDeleteConfirmation = false
+
+    init(
+        offlineManager: OfflineManaging,
+        onRegionSelected: ((OfflineRegion) -> Void)? = nil
+    ) {
+        self.offlineManager = offlineManager
+        self.onRegionSelected = onRegionSelected
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if offlineManager.regions.isEmpty {
+                    emptyStateView
+                } else {
+                    regionsList
+                }
+            }
+            .navigationTitle("Downloaded Maps")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
+            .confirmationDialog(
+                "Delete Region",
+                isPresented: $showDeleteConfirmation,
+                presenting: regionToDelete
+            ) { region in
+                Button("Delete \"\(region.name)\"", role: .destructive) {
+                    Task { await deleteRegion(region) }
+                }
+                Button("Cancel", role: .cancel) {
+                    regionToDelete = nil
+                }
+            } message: { region in
+                Text("This will remove \(region.formattedSize) of downloaded map data.")
+            }
+        }
+    }
+
+    private var emptyStateView: some View {
+        ContentUnavailableView {
+            Label("No Downloaded Maps", systemImage: "map")
+        } description: {
+            Text("Downloaded map regions will appear here.")
+        }
+    }
+
+    private var regionsList: some View {
+        List {
+            ForEach(groupedRegions.keys.sorted(by: { $0.rawValue < $1.rawValue }), id: \.self) { style in
+                Section(style.displayName) {
+                    ForEach(groupedRegions[style] ?? []) { region in
+                        regionRow(region)
+                    }
+                    .onDelete { indexSet in
+                        handleDelete(at: indexSet, for: style)
+                    }
+                }
+            }
+        }
+    }
+
+    private var groupedRegions: [MapStyle: [OfflineRegion]] {
+        Dictionary(grouping: offlineManager.regions, by: { $0.style })
+    }
+
+    private func regionRow(_ region: OfflineRegion) -> some View {
+        Button {
+            onRegionSelected?(region)
+            dismiss()
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(region.name)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+
+                    HStack(spacing: 8) {
+                        Text(region.formattedSize)
+                        Text("Zoom \(region.minZoom)-\(region.maxZoom)")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                    Text(formatDate(region.createdAt))
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+
+                Spacer()
+
+                statusIndicator(for: region)
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                regionToDelete = region
+                showDeleteConfirmation = true
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func statusIndicator(for region: OfflineRegion) -> some View {
+        switch region.state {
+        case .pending:
+            Image(systemName: "clock")
+                .foregroundStyle(.orange)
+        case .downloading:
+            ProgressView(value: region.downloadProgress)
+                .progressViewStyle(.circular)
+                .frame(width: 24, height: 24)
+        case .complete:
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .failed:
+            Image(systemName: "exclamationmark.circle.fill")
+                .foregroundStyle(.red)
+        }
+    }
+
+    private func handleDelete(at indexSet: IndexSet, for style: MapStyle) {
+        guard let regions = groupedRegions[style] else { return }
+        for index in indexSet {
+            let region = regions[index]
+            regionToDelete = region
+            showDeleteConfirmation = true
+        }
+    }
+
+    private func deleteRegion(_ region: OfflineRegion) async {
+        do {
+            try await offlineManager.deleteRegion(region)
+        } catch {
+            print("Failed to delete region: \(error)")
+        }
+        regionToDelete = nil
+    }
+
+    private func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+}
+
+#Preview("With Regions") {
+    let manager = OfflineManager()
+    return OfflineRegionsListView(offlineManager: manager)
+}
+
+#Preview("Empty") {
+    // Create a mock empty manager
+    let manager = OfflineManager()
+    return OfflineRegionsListView(offlineManager: manager)
+}

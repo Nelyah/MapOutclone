@@ -1,0 +1,32 @@
+---
+# Only show failures and final summary (hide verbose success output)
+output:
+  - failure
+  - summary
+
+pre-commit:
+  parallel: true
+  commands:
+    swiftformat:
+      run: swiftformat --swiftversion 5.9 {staged_files}
+      glob: "*.swift"
+    swiftlint:
+      run: swiftlint --strict {staged_files}
+      glob: "*.swift"
+    # swift-test:
+    #   run: >-
+    #     xcodebuild -project MapOutClone.xcodeproj
+    #     -scheme MapOutClone
+    #     -destination 'platform=iOS Simulator,name=iPhone 17'
+    #     test -quiet
+    #   glob: "*.swift"
+    check-yaml:
+      run: yamllint {staged_files}
+      glob: "*.{yaml,yml}"
+      exclude: ".serena/"
+    check-toml:
+      run: taplo check {staged_files}
+      glob: "*.toml"
+    check-merge-conflict:
+      run: rg "^<<<<<<< " {staged_files} && exit 1 || exit 0
+      glob: "*"

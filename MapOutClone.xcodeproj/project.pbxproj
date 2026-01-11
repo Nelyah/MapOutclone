@@ -7,11 +7,11 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		8940CB2C2F1011520027F490 /* MapOutClone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapOutClone.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		891987BB2F1436B700DF8FCA /* MapOutClone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapOutClone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		8940CB2E2F1011520027F490 /* MapOutClone */ = {
+		891987BD2F1436B700DF8FCA /* MapOutClone */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MapOutClone;
 			sourceTree = "<group>";
@@ -19,7 +19,7 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		8940CB292F1011510027F490 /* Frameworks */ = {
+		891987B82F1436B700DF8FCA /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -29,18 +29,18 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		8940CB232F1011510027F490 = {
+		891987B22F1436B600DF8FCA = {
 			isa = PBXGroup;
 			children = (
-				8940CB2E2F1011520027F490 /* MapOutClone */,
-				8940CB2D2F1011520027F490 /* Products */,
+				891987BD2F1436B700DF8FCA /* MapOutClone */,
+				891987BC2F1436B700DF8FCA /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		8940CB2D2F1011520027F490 /* Products */ = {
+		891987BC2F1436B700DF8FCA /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				8940CB2C2F1011520027F490 /* MapOutClone.app */,
+				891987BB2F1436B700DF8FCA /* MapOutClone.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,64 +48,64 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		8940CB2B2F1011510027F490 /* MapOutClone */ = {
+		891987BA2F1436B700DF8FCA /* MapOutClone */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8940CB372F1011540027F490 /* Build configuration list for PBXNativeTarget "MapOutClone" */;
+			buildConfigurationList = 891987C62F1436B700DF8FCA /* Build configuration list for PBXNativeTarget "MapOutClone" */;
 			buildPhases = (
-				8940CB282F1011510027F490 /* Sources */,
-				8940CB292F1011510027F490 /* Frameworks */,
-				8940CB2A2F1011510027F490 /* Resources */,
+				891987B72F1436B700DF8FCA /* Sources */,
+				891987B82F1436B700DF8FCA /* Frameworks */,
+				891987B92F1436B700DF8FCA /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				8940CB2E2F1011520027F490 /* MapOutClone */,
+				891987BD2F1436B700DF8FCA /* MapOutClone */,
 			);
 			name = MapOutClone;
 			packageProductDependencies = (
 			);
 			productName = MapOutClone;
-			productReference = 8940CB2C2F1011520027F490 /* MapOutClone.app */;
+			productReference = 891987BB2F1436B700DF8FCA /* MapOutClone.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		8940CB242F1011510027F490 /* Project object */ = {
+		891987B32F1436B600DF8FCA /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2600;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
-					8940CB2B2F1011510027F490 = {
+					891987BA2F1436B700DF8FCA = {
 						CreatedOnToolsVersion = 26.0.1;
 					};
 				};
 			};
-			buildConfigurationList = 8940CB272F1011510027F490 /* Build configuration list for PBXProject "MapOutClone" */;
+			buildConfigurationList = 891987B62F1436B600DF8FCA /* Build configuration list for PBXProject "MapOutClone" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = 8940CB232F1011510027F490;
+			mainGroup = 891987B22F1436B600DF8FCA;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 8940CB2D2F1011520027F490 /* Products */;
+			productRefGroup = 891987BC2F1436B700DF8FCA /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				8940CB2B2F1011510027F490 /* MapOutClone */,
+				891987BA2F1436B700DF8FCA /* MapOutClone */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		8940CB2A2F1011510027F490 /* Resources */ = {
+		891987B92F1436B700DF8FCA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -115,7 +115,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		8940CB282F1011510027F490 /* Sources */ = {
+		891987B72F1436B700DF8FCA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -125,7 +125,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		8940CB352F1011540027F490 /* Debug */ = {
+		891987C42F1436B700DF8FCA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -188,7 +188,7 @@
 			};
 			name = Debug;
 		};
-		8940CB362F1011540027F490 /* Release */ = {
+		891987C52F1436B700DF8FCA /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -244,7 +244,7 @@
 			};
 			name = Release;
 		};
-		8940CB382F1011540027F490 /* Debug */ = {
+		891987C72F1436B700DF8FCA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -275,7 +275,7 @@
 			};
 			name = Debug;
 		};
-		8940CB392F1011540027F490 /* Release */ = {
+		891987C82F1436B700DF8FCA /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -309,25 +309,25 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		8940CB272F1011510027F490 /* Build configuration list for PBXProject "MapOutClone" */ = {
+		891987B62F1436B600DF8FCA /* Build configuration list for PBXProject "MapOutClone" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				8940CB352F1011540027F490 /* Debug */,
-				8940CB362F1011540027F490 /* Release */,
+				891987C42F1436B700DF8FCA /* Debug */,
+				891987C52F1436B700DF8FCA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8940CB372F1011540027F490 /* Build configuration list for PBXNativeTarget "MapOutClone" */ = {
+		891987C62F1436B700DF8FCA /* Build configuration list for PBXNativeTarget "MapOutClone" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				8940CB382F1011540027F490 /* Debug */,
-				8940CB392F1011540027F490 /* Release */,
+				891987C72F1436B700DF8FCA /* Debug */,
+				891987C82F1436B700DF8FCA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 8940CB242F1011510027F490 /* Project object */;
+	rootObject = 891987B32F1436B600DF8FCA /* Project object */;
 }

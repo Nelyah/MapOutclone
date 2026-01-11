@@ -5,16 +5,16 @@ import Testing
 
 @Suite("MapView Tests")
 struct MapViewTests {
-    @Test("MapView can be instantiated")
-    func mapViewCanBeInstantiated() {
-        let mapView = MapView()
+    @Test("MapView can be instantiated with style manager")
+    func mapViewCanBeInstantiatedWithStyleManager() {
+        let styleManager = MapStyleManager()
+        let mapView = MapView(styleManager: styleManager)
         #expect(mapView != nil)
     }
 
     @Test("MapView conforms to UIViewRepresentable")
     func mapViewConformsToUIViewRepresentable() {
-        // This test verifies at compile time that MapView conforms to UIViewRepresentable
-        // If MapView didn't conform, this wouldn't compile
-        let _: any UIViewRepresentable = MapView()
+        let styleManager = MapStyleManager()
+        let _: any UIViewRepresentable = MapView(styleManager: styleManager)
     }
 }

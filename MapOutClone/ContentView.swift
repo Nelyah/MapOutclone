@@ -5,6 +5,7 @@
 //  Created by Chloé Dequeker on 2026-01-11.
 //
 
+import CoreLocation
 import SwiftUI
 
 struct ContentView: View {
@@ -13,11 +14,20 @@ struct ContentView: View {
     @State private var showingStyleSheet = false
     @State private var showingDownloadSheet = false
     @State private var showingRegionsSheet = false
+    @State private var showingDownloadPrompt = false
+    @State private var downloadPromptCenter: CLLocationCoordinate2D?
 
     var body: some View {
         ZStack {
-            MapView(styleManager: styleManager)
-                .edgesIgnoringSafeArea(.all)
+            MapView(
+                styleManager: styleManager,
+                offlineManager: offlineManager,
+                onZoomLimitReached: { center in
+                    downloadPromptCenter = center
+                    showingDownloadPrompt = true
+                }
+            )
+            .edgesIgnoringSafeArea(.all)
 
             // Floating buttons
             VStack {
@@ -33,7 +43,23 @@ struct ContentView: View {
                 .padding(.trailing, 16)
 
                 Spacer()
+
+                // Download prompt
+                if showingDownloadPrompt {
+                    DownloadPromptView(
+                        onDownloadTapped: {
+                            showingDownloadPrompt = false
+                            showingDownloadSheet = true
+                        },
+                        onDismiss: {
+                            showingDownloadPrompt = false
+                        }
+                    )
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .padding(.bottom, 40)
+                }
             }
+            .animation(.easeInOut(duration: 0.3), value: showingDownloadPrompt)
         }
         .sheet(isPresented: $showingStyleSheet) {
             stylePickerSheet
@@ -42,7 +68,7 @@ struct ContentView: View {
             MapDownloadView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
-                initialCenter: nil
+                initialCenter: downloadPromptCenter
             )
         }
         .sheet(isPresented: $showingRegionsSheet) {

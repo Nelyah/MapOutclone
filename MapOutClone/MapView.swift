@@ -1,3 +1,4 @@
+import CoreLocation
 import MapLibre
 import SwiftUI
 
@@ -10,9 +11,17 @@ struct MapView: UIViewRepresentable {
     static let maxOfflineZoomLevel: Double = 17
 
     @Bindable var styleManager: MapStyleManager
+    var offlineManager: OfflineManaging?
+
+    /// Called when the user attempts to zoom beyond the online limit without offline data.
+    var onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(styleManager: styleManager)
+        Coordinator(
+            styleManager: styleManager,
+            offlineManager: offlineManager,
+            onZoomLimitReached: onZoomLimitReached
+        )
     }
 
     func makeUIView(context: Context) -> MLNMapView {
@@ -32,11 +41,18 @@ struct MapView: UIViewRepresentable {
     }
 
     func updateUIView(_ mapView: MLNMapView, context: Context) {
+        // Update coordinator references
+        context.coordinator.offlineManager = offlineManager
+        context.coordinator.onZoomLimitReached = onZoomLimitReached
+
         // Check if style needs to change
         if context.coordinator.currentStyle != styleManager.currentStyle {
             context.coordinator.currentStyle = styleManager.currentStyle
             configureMapView(mapView)
         }
+
+        // Update zoom limit based on offline availability
+        context.coordinator.updateZoomLimit(for: mapView)
     }
 
     private func configureMapView(_ mapView: MLNMapView) {
@@ -99,20 +115,83 @@ struct MapView: UIViewRepresentable {
 
     class Coordinator: NSObject, MLNMapViewDelegate {
         var currentStyle: MapStyle
-        private let styleManager: MapStyleManager
+        var offlineManager: OfflineManaging?
+        var onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
 
-        init(styleManager: MapStyleManager) {
+        private let styleManager: MapStyleManager
+        private var hasNotifiedZoomLimit = false
+
+        init(
+            styleManager: MapStyleManager,
+            offlineManager: OfflineManaging?,
+            onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
+        ) {
             self.styleManager = styleManager
+            self.offlineManager = offlineManager
+            self.onZoomLimitReached = onZoomLimitReached
             currentStyle = styleManager.currentStyle
             super.init()
         }
 
-        func mapView(_: MLNMapView, didFinishLoading style: MLNStyle) {
+        func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             addHillshadeLayer(to: style)
+            updateZoomLimit(for: mapView)
         }
 
         func mapViewDidFailLoadingMap(_: MLNMapView, withError error: any Error) {
             print("Map failed to load: \(error.localizedDescription)")
+        }
+
+        func mapView(_ mapView: MLNMapView, regionDidChangeAnimated _: Bool) {
+            updateZoomLimit(for: mapView)
+            checkZoomLimitReached(mapView)
+        }
+
+        // MARK: - Zoom Limit
+
+        func updateZoomLimit(for mapView: MLNMapView) {
+            let center = mapView.centerCoordinate
+
+            // Check if offline data is available for this region
+            let hasOfflineData = offlineManager?.isRegionDownloaded(
+                at: center,
+                zoom: Int(MapView.maxOfflineZoomLevel),
+                style: currentStyle
+            ) ?? false
+
+            let newMaxZoom = hasOfflineData ? MapView.maxOfflineZoomLevel : MapView.maxOnlineZoomLevel
+
+            // Only update if changed to avoid layout churn
+            if mapView.maximumZoomLevel != newMaxZoom {
+                mapView.maximumZoomLevel = newMaxZoom
+
+                // Reset notification flag when transitioning to higher zoom
+                if newMaxZoom > MapView.maxOnlineZoomLevel {
+                    hasNotifiedZoomLimit = false
+                }
+            }
+        }
+
+        private func checkZoomLimitReached(_ mapView: MLNMapView) {
+            let center = mapView.centerCoordinate
+            let currentZoom = mapView.zoomLevel
+
+            // If at online zoom limit and no offline data, notify
+            if currentZoom >= MapView.maxOnlineZoomLevel - 0.5 {
+                let hasOfflineData = offlineManager?.isRegionDownloaded(
+                    at: center,
+                    zoom: Int(MapView.maxOfflineZoomLevel),
+                    style: currentStyle
+                ) ?? false
+
+                if !hasOfflineData && !hasNotifiedZoomLimit {
+                    hasNotifiedZoomLimit = true
+                    onZoomLimitReached?(center)
+                }
+            } else {
+                // Reset when zoomed out
+                hasNotifiedZoomLimit = false
+            }
         }
 
         // MARK: - Hillshade

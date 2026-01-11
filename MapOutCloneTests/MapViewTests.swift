@@ -52,6 +52,40 @@ struct MapViewCoordinatorTests {
         coordinator.currentStyle = .standard
         #expect(coordinator.currentStyle == .standard)
     }
+
+    @Test("Coordinator accepts offline manager")
+    func coordinatorAcceptsOfflineManager() {
+        let styleManager = MapStyleManager()
+        let offlineManager = OfflineManager()
+        let mapView = MapView(styleManager: styleManager, offlineManager: offlineManager)
+        let coordinator = mapView.makeCoordinator()
+
+        #expect(coordinator.offlineManager != nil)
+    }
+
+    @Test("Coordinator works without offline manager")
+    func coordinatorWorksWithoutOfflineManager() {
+        let styleManager = MapStyleManager()
+        let mapView = MapView(styleManager: styleManager)
+        let coordinator = mapView.makeCoordinator()
+
+        #expect(coordinator.offlineManager == nil)
+    }
+
+    @Test("Coordinator accepts zoom limit callback")
+    func coordinatorAcceptsZoomLimitCallback() {
+        var callbackInvoked = false
+        let styleManager = MapStyleManager()
+        let mapView = MapView(
+            styleManager: styleManager,
+            onZoomLimitReached: { _ in callbackInvoked = true }
+        )
+        let coordinator = mapView.makeCoordinator()
+
+        // Callback should not be invoked until actual zoom limit is reached
+        #expect(!callbackInvoked)
+        #expect(coordinator.onZoomLimitReached != nil)
+    }
 }
 
 @Suite("MapView Zoom Configuration Tests")

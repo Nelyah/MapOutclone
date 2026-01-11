@@ -6,14 +6,35 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		891987D12F14380000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987D02F14380000DF8FCA /* MapLibre */; };
+		891987E12F14390000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987E02F14390000DF8FCA /* MapLibre */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		891987E22F14390000DF8FCA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 891987B32F1436B600DF8FCA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 891987BA2F1436B700DF8FCA;
+			remoteInfo = MapOutClone;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		891987BB2F1436B700DF8FCA /* MapOutClone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapOutClone.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		891987E32F14390000DF8FCA /* MapOutCloneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MapOutCloneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		891987BD2F1436B700DF8FCA /* MapOutClone */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MapOutClone;
+			sourceTree = "<group>";
+		};
+		891987E42F14390000DF8FCA /* MapOutCloneTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MapOutCloneTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -23,6 +44,15 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				891987D12F14380000DF8FCA /* MapLibre in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		891987E52F14390000DF8FCA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				891987E12F14390000DF8FCA /* MapLibre in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -33,6 +63,7 @@
 			isa = PBXGroup;
 			children = (
 				891987BD2F1436B700DF8FCA /* MapOutClone */,
+				891987E42F14390000DF8FCA /* MapOutCloneTests */,
 				891987BC2F1436B700DF8FCA /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +72,7 @@
 			isa = PBXGroup;
 			children = (
 				891987BB2F1436B700DF8FCA /* MapOutClone.app */,
+				891987E32F14390000DF8FCA /* MapOutCloneTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -65,10 +97,35 @@
 			);
 			name = MapOutClone;
 			packageProductDependencies = (
+				891987D02F14380000DF8FCA /* MapLibre */,
 			);
 			productName = MapOutClone;
 			productReference = 891987BB2F1436B700DF8FCA /* MapOutClone.app */;
 			productType = "com.apple.product-type.application";
+		};
+		891987E62F14390000DF8FCA /* MapOutCloneTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 891987E72F14390000DF8FCA /* Build configuration list for PBXNativeTarget "MapOutCloneTests" */;
+			buildPhases = (
+				891987E82F14390000DF8FCA /* Sources */,
+				891987E52F14390000DF8FCA /* Frameworks */,
+				891987E92F14390000DF8FCA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				891987EA2F14390000DF8FCA /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				891987E42F14390000DF8FCA /* MapOutCloneTests */,
+			);
+			name = MapOutCloneTests;
+			packageProductDependencies = (
+				891987E02F14390000DF8FCA /* MapLibre */,
+			);
+			productName = MapOutCloneTests;
+			productReference = 891987E32F14390000DF8FCA /* MapOutCloneTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -83,6 +140,10 @@
 					891987BA2F1436B700DF8FCA = {
 						CreatedOnToolsVersion = 26.0.1;
 					};
+					891987E62F14390000DF8FCA = {
+						CreatedOnToolsVersion = 26.0.1;
+						TestTargetID = 891987BA2F1436B700DF8FCA;
+					};
 				};
 			};
 			buildConfigurationList = 891987B62F1436B600DF8FCA /* Build configuration list for PBXProject "MapOutClone" */;
@@ -94,18 +155,29 @@
 			);
 			mainGroup = 891987B22F1436B600DF8FCA;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				891987CF2F14380000DF8FCA /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 891987BC2F1436B700DF8FCA /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				891987BA2F1436B700DF8FCA /* MapOutClone */,
+				891987E62F14390000DF8FCA /* MapOutCloneTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		891987B92F1436B700DF8FCA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		891987E92F14390000DF8FCA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +194,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		891987E82F14390000DF8FCA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		891987EA2F14390000DF8FCA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 891987BA2F1436B700DF8FCA /* MapOutClone */;
+			targetProxy = 891987E22F14390000DF8FCA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		891987C42F1436B700DF8FCA /* Debug */ = {
@@ -306,6 +393,48 @@
 			};
 			name = Release;
 		};
+		891987EB2F14390000DF8FCA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nelyah.MapOutCloneTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MapOutClone.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MapOutClone";
+			};
+			name = Debug;
+		};
+		891987EC2F14390000DF8FCA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nelyah.MapOutCloneTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MapOutClone.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MapOutClone";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -327,7 +456,40 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		891987E72F14390000DF8FCA /* Build configuration list for PBXNativeTarget "MapOutCloneTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				891987EB2F14390000DF8FCA /* Debug */,
+				891987EC2F14390000DF8FCA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		891987CF2F14380000DF8FCA /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		891987D02F14380000DF8FCA /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 891987CF2F14380000DF8FCA /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
+		};
+		891987E02F14390000DF8FCA /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 891987CF2F14380000DF8FCA /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 891987B32F1436B600DF8FCA /* Project object */;
 }

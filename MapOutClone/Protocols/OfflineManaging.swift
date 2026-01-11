@@ -1,0 +1,33 @@
+import CoreLocation
+import Foundation
+
+/// Protocol for managing offline map regions.
+/// Enables dependency injection and testability.
+protocol OfflineManaging: AnyObject {
+    /// All offline regions, including pending and downloaded.
+    var regions: [OfflineRegion] { get }
+
+    /// Currently active downloads.
+    var activeDownloadCount: Int { get }
+
+    /// Estimates the download size for a region.
+    func estimateSize(bounds: CoordinateBounds, style: MapStyle, maxZoom: Int) -> Int64
+
+    /// Starts downloading a region.
+    func downloadRegion(_ region: OfflineRegion) async throws
+
+    /// Deletes a downloaded region.
+    func deleteRegion(_ region: OfflineRegion) async throws
+
+    /// Pauses an active download.
+    func pauseDownload(_ region: OfflineRegion)
+
+    /// Resumes a paused download.
+    func resumeDownload(_ region: OfflineRegion)
+
+    /// Checks if a coordinate at a given zoom level has offline data available.
+    func isRegionDownloaded(at coordinate: CLLocationCoordinate2D, zoom: Int, style: MapStyle) -> Bool
+
+    /// Returns all downloaded regions that contain the given coordinate.
+    func regionsContaining(coordinate: CLLocationCoordinate2D, style: MapStyle) -> [OfflineRegion]
+}

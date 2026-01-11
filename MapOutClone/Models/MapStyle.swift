@@ -2,7 +2,7 @@ import Foundation
 
 /// Represents the available map styles for the application.
 /// Designed to be extensible for future styles (satellite, outdoor, 3D terrain).
-enum MapStyle: String, CaseIterable, Identifiable, Equatable {
+enum MapStyle: String, CaseIterable, Identifiable, Equatable, Codable {
     case standard
     case terrain
 
@@ -33,7 +33,7 @@ enum MapStyle: String, CaseIterable, Identifiable, Equatable {
     var styleURL: URL? {
         switch self {
         case .standard:
-            URL(string: "https://demotiles.maplibre.org/style.json")
+            URL(string: "https://tiles.openfreemap.org/styles/liberty")
         case .terrain:
             nil
         }

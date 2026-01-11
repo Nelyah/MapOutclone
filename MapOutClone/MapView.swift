@@ -2,6 +2,13 @@ import MapLibre
 import SwiftUI
 
 struct MapView: UIViewRepresentable {
+    /// Maximum zoom level for online (non-downloaded) map viewing.
+    /// Zoom levels beyond this require downloading the region for offline use.
+    static let maxOnlineZoomLevel: Double = 10
+
+    /// Maximum zoom level for downloaded offline regions.
+    static let maxOfflineZoomLevel: Double = 17
+
     @Bindable var styleManager: MapStyleManager
 
     func makeCoordinator() -> Coordinator {
@@ -15,6 +22,9 @@ struct MapView: UIViewRepresentable {
 
         // Set initial camera to a reasonable location
         mapView.setCenter(CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2), zoomLevel: 8, animated: false)
+
+        // Limit zoom to prevent API rate limiting (will be lifted for downloaded regions)
+        mapView.maximumZoomLevel = Self.maxOnlineZoomLevel
 
         configureMapView(mapView)
 
@@ -97,12 +107,45 @@ struct MapView: UIViewRepresentable {
             super.init()
         }
 
-        func mapView(_: MLNMapView, didFinishLoading _: MLNStyle) {
-            // Style loaded successfully
+        func mapView(_: MLNMapView, didFinishLoading style: MLNStyle) {
+            addHillshadeLayer(to: style)
         }
 
         func mapViewDidFailLoadingMap(_: MLNMapView, withError error: any Error) {
             print("Map failed to load: \(error.localizedDescription)")
+        }
+
+        // MARK: - Hillshade
+
+        private func addHillshadeLayer(to style: MLNStyle) {
+            // Skip if hillshade already exists (e.g., from style reload)
+            guard style.source(withIdentifier: "terrain-dem") == nil else { return }
+
+            // Create DEM source using AWS Terrain Tiles (Terrarium encoding)
+            let demSource = MLNRasterDEMSource(
+                identifier: "terrain-dem",
+                tileURLTemplates: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+                options: [
+                    .tileSize: 256,
+                    .maximumZoomLevel: 14,
+                    .demEncoding: NSNumber(value: MLNDEMEncoding.terrarium.rawValue),
+                ]
+            )
+            style.addSource(demSource)
+
+            // Create hillshade layer
+            let hillshade = MLNHillshadeStyleLayer(identifier: "hillshade", source: demSource)
+            hillshade.hillshadeExaggeration = NSExpression(forConstantValue: 0.3)
+            hillshade.hillshadeIlluminationDirection = NSExpression(forConstantValue: 315)
+            hillshade.hillshadeShadowColor = NSExpression(forConstantValue: UIColor.black.withAlphaComponent(0.3))
+            hillshade.hillshadeHighlightColor = NSExpression(forConstantValue: UIColor.white.withAlphaComponent(0.3))
+
+            // Insert below first symbol layer so labels stay on top
+            if let firstSymbol = style.layers.first(where: { $0 is MLNSymbolStyleLayer }) {
+                style.insertLayer(hillshade, below: firstSymbol)
+            } else {
+                style.addLayer(hillshade)
+            }
         }
     }
 }

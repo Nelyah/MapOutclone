@@ -55,16 +55,16 @@ struct MapStyleTests {
         #expect(url?.scheme == "https")
     }
 
-    @Test("Standard style URL host contains maplibre")
-    func standardStyleURLHostContainsMaplibre() {
+    @Test("Standard style URL host is OpenFreeMap")
+    func standardStyleURLHostIsOpenFreeMap() {
         let url = MapStyle.standard.styleURL
-        #expect(url?.host?.contains("maplibre") == true)
+        #expect(url?.host?.contains("openfreemap") == true)
     }
 
-    @Test("Standard style URL path ends with json")
-    func standardStyleURLPathEndsWithJSON() {
+    @Test("Standard style URL path contains styles")
+    func standardStyleURLPathContainsStyles() {
         let url = MapStyle.standard.styleURL
-        #expect(url?.pathExtension == "json")
+        #expect(url?.path.contains("styles") == true)
     }
 
     // MARK: - Display Name Tests

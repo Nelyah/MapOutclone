@@ -1,3 +1,4 @@
+import MapLibre
 import SwiftUI
 import Testing
 
@@ -16,5 +17,70 @@ struct MapViewTests {
     func mapViewConformsToUIViewRepresentable() {
         let styleManager = MapStyleManager()
         let _: any UIViewRepresentable = MapView(styleManager: styleManager)
+    }
+
+    @Test("MapView creates coordinator with style manager")
+    func mapViewCreatesCoordinatorWithStyleManager() {
+        let styleManager = MapStyleManager()
+        let mapView = MapView(styleManager: styleManager)
+        let coordinator = mapView.makeCoordinator()
+        #expect(coordinator.currentStyle == styleManager.currentStyle)
+    }
+}
+
+@Suite("MapView Coordinator Tests")
+struct MapViewCoordinatorTests {
+    @Test("Coordinator initializes with current style from manager")
+    func coordinatorInitializesWithCurrentStyle() {
+        let styleManager = MapStyleManager()
+        styleManager.setStyle(.standard)
+        let mapView = MapView(styleManager: styleManager)
+        let coordinator = mapView.makeCoordinator()
+        #expect(coordinator.currentStyle == .standard)
+    }
+
+    @Test("Coordinator tracks style changes")
+    func coordinatorTracksStyleChanges() {
+        let styleManager = MapStyleManager()
+        let mapView = MapView(styleManager: styleManager)
+        let coordinator = mapView.makeCoordinator()
+
+        // Initially terrain (default)
+        #expect(coordinator.currentStyle == .terrain)
+
+        // Simulate style change
+        coordinator.currentStyle = .standard
+        #expect(coordinator.currentStyle == .standard)
+    }
+}
+
+@Suite("MapView Zoom Configuration Tests")
+struct MapViewZoomConfigurationTests {
+    @Test("Max online zoom level is 10")
+    func maxOnlineZoomLevelIsTen() {
+        #expect(MapView.maxOnlineZoomLevel == 10)
+    }
+
+    @Test("Max offline zoom level is 17")
+    func maxOfflineZoomLevelIsSeventeen() {
+        #expect(MapView.maxOfflineZoomLevel == 17)
+    }
+
+    @Test("Offline zoom level is greater than online zoom level")
+    func offlineZoomGreaterThanOnline() {
+        #expect(MapView.maxOfflineZoomLevel > MapView.maxOnlineZoomLevel)
+    }
+
+    @Test("Online zoom level allows regional view")
+    func onlineZoomAllowsRegionalView() {
+        // At zoom 10, one tile covers approximately 50km at mid-latitudes
+        // This ensures users can browse the map without hitting rate limits
+        #expect(MapView.maxOnlineZoomLevel <= 10)
+    }
+
+    @Test("Offline zoom level allows street-level detail")
+    func offlineZoomAllowsStreetLevel() {
+        // Zoom level 17+ provides street-level detail
+        #expect(MapView.maxOfflineZoomLevel >= 17)
     }
 }

@@ -44,7 +44,12 @@
       "Bash(/bin/ls:*)",
       "Bash(/bin/cat:*)",
       "Bash(yamllint:*)",
-      "Bash(git status:*)"
+      "Bash(git status:*)",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__query-docs",
+      "Bash(open:*)",
+      "Bash(git checkout:*)",
+      "Bash(swift:*)"
     ]
   }
 }

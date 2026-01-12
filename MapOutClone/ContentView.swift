@@ -29,6 +29,12 @@ struct ContentView: View {
             )
             .edgesIgnoringSafeArea(.all)
 
+            // Grey grid overlay when at zoom limit
+            if showingDownloadPrompt {
+                ZoomLimitOverlayView()
+                    .transition(.opacity)
+            }
+
             // Floating buttons
             VStack {
                 HStack {

@@ -204,6 +204,11 @@ struct SelectionMapView: UIViewRepresentable {
         // Add selection overlay
         context.coordinator.addSelectionOverlay(to: mapView)
 
+        // Schedule initial bounds calculation after view is laid out
+        DispatchQueue.main.async {
+            context.coordinator.updateSelectionOverlay(on: mapView)
+        }
+
         return mapView
     }
 
@@ -295,6 +300,9 @@ struct SelectionMapView: UIViewRepresentable {
         func updateSelectionOverlay(on mapView: MLNMapView) {
             guard let overlay = selectionOverlay else { return }
 
+            // Skip if map view doesn't have valid dimensions yet
+            guard mapView.bounds.width > 0, mapView.bounds.height > 0 else { return }
+
             let inset = overlayInset
             let frame = CGRect(
                 x: inset,
@@ -302,6 +310,10 @@ struct SelectionMapView: UIViewRepresentable {
                 width: mapView.bounds.width - (inset * 2),
                 height: mapView.bounds.height - (inset * 2) - 80
             )
+
+            // Skip if frame would be invalid
+            guard frame.width > 0, frame.height > 0 else { return }
+
             overlay.frame = frame
 
             // Calculate bounds from the overlay frame
@@ -313,6 +325,22 @@ struct SelectionMapView: UIViewRepresentable {
                 CGPoint(x: frame.maxX, y: frame.maxY),
                 toCoordinateFrom: mapView
             )
+
+            // Skip if coordinates are invalid (map not ready)
+            // Also check for (0, 0) which indicates map style not loaded yet
+            guard topLeft.latitude.isFinite,
+                  topLeft.longitude.isFinite,
+                  bottomRight.latitude.isFinite,
+                  bottomRight.longitude.isFinite,
+                  // BUGFIX: Also reject if coordinates are at (0, 0) - indicates map not ready
+                  !(topLeft.latitude == 0 && topLeft.longitude == 0),
+                  !(bottomRight.latitude == 0 && bottomRight.longitude == 0)
+            else { return }
+
+            // Validate bounds make sense (ne should be north/east of sw)
+            guard topLeft.latitude > bottomRight.latitude,
+                  bottomRight.longitude > topLeft.longitude
+            else { return }
 
             let bounds = CoordinateBounds(
                 southwest: CLLocationCoordinate2D(
@@ -333,6 +361,18 @@ struct SelectionMapView: UIViewRepresentable {
         }
 
         func mapViewDidFinishLoadingMap(_ mapView: MLNMapView) {
+            updateSelectionOverlay(on: mapView)
+        }
+
+        func mapViewDidFinishRenderingMap(_ mapView: MLNMapView, fullyRendered: Bool) {
+            // Update bounds after map finishes rendering to ensure valid coordinates
+            if fullyRendered {
+                updateSelectionOverlay(on: mapView)
+            }
+        }
+
+        func mapView(_ mapView: MLNMapView, didFinishLoading _: MLNStyle) {
+            // Also update when style finishes loading
             updateSelectionOverlay(on: mapView)
         }
     }

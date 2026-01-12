@@ -256,13 +256,18 @@ final class OfflineManager: OfflineManaging {
         let completed = Double(progress.countOfResourcesCompleted)
         let expected = Double(progress.countOfResourcesExpected)
 
+        // Calculate progress using expected count if available
+        // Note: countOfResourcesExpected is a lower bound that may increase during download
         if expected > 0 {
-            region.downloadProgress = completed / expected
+            region.downloadProgress = min(completed / expected, 0.99) // Cap at 99% until truly complete
         }
 
         region.sizeBytes = Int64(progress.countOfBytesCompleted)
 
-        if progress.countOfResourcesCompleted == progress.countOfResourcesExpected {
+        // BUGFIX: Check pack.state for completion instead of comparing resource counts
+        // pack.state == .complete (MLNOfflinePackStateComplete = 3) is the reliable indicator
+        // because countOfResourcesExpected is only a lower bound and may increase during download
+        if pack.state == .complete {
             region.state = .complete
             region.downloadProgress = 1.0
             activePacks.removeValue(forKey: regionID)
@@ -279,6 +284,24 @@ final class OfflineManager: OfflineManaging {
         if let index = regions.firstIndex(where: { $0.id == region.id }) {
             regions[index] = region
         }
+    }
+
+    // MARK: - Testing Helpers
+
+    /// Adds a region directly for testing purposes.
+    /// This bypasses the actual download process.
+    func addRegionForTesting(_ region: OfflineRegion) {
+        if !regions.contains(where: { $0.id == region.id }) {
+            regions.append(region)
+        } else {
+            updateRegion(region)
+        }
+    }
+
+    /// Clears all regions for testing purposes.
+    func clearRegionsForTesting() {
+        regions.removeAll()
+        UserDefaults.standard.removeObject(forKey: Self.regionsStorageKey)
     }
 
     // MARK: - Persistence
@@ -303,18 +326,29 @@ final class OfflineManager: OfflineManaging {
 
         for pack in packs {
             let context = pack.context
-            guard let storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: context) else {
+            guard var storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: context) else {
                 continue
             }
 
             // Update our tracking with the actual pack
             activePacks[storedRegion.id] = pack
 
-            // If it was downloading, resume observation
-            if storedRegion.state == .downloading {
+            // BUGFIX: Sync our stored state with the actual pack state
+            // This handles cases where download completed while app was closed/backgrounded
+            if pack.state == .complete && storedRegion.state != .complete {
+                storedRegion.state = .complete
+                storedRegion.downloadProgress = 1.0
+                storedRegion.sizeBytes = Int64(pack.progress.countOfBytesCompleted)
+                updateRegion(storedRegion)
+                activePacks.removeValue(forKey: storedRegion.id)
+            } else if pack.state == .active || storedRegion.state == .downloading {
+                // Pack is actively downloading or was downloading - resume observation
                 observePackProgress(pack, for: storedRegion.id)
             }
         }
+
+        // Save any state changes we made during sync
+        saveRegionsToStorage()
     }
 }
 

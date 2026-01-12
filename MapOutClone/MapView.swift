@@ -45,6 +45,12 @@ struct MapView: UIViewRepresentable {
         context.coordinator.offlineManager = offlineManager
         context.coordinator.onZoomLimitReached = onZoomLimitReached
 
+        // IMPORTANT: Read regions to establish SwiftUI dependency
+        // This ensures updateUIView is called when regions change (e.g., download completes)
+        let regionsSnapshot = offlineManager?.regions ?? []
+        let completedRegionsCount = regionsSnapshot.filter { $0.state == .complete }.count
+        context.coordinator.completedRegionsCount = completedRegionsCount
+
         // Check if style needs to change
         if context.coordinator.currentStyle != styleManager.currentStyle {
             context.coordinator.currentStyle = styleManager.currentStyle
@@ -117,6 +123,7 @@ struct MapView: UIViewRepresentable {
         var currentStyle: MapStyle
         var offlineManager: OfflineManaging?
         var onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
+        var completedRegionsCount: Int = 0
 
         private let styleManager: MapStyleManager
         private var hasNotifiedZoomLimit = false
@@ -184,7 +191,7 @@ struct MapView: UIViewRepresentable {
                     style: currentStyle
                 ) ?? false
 
-                if !hasOfflineData && !hasNotifiedZoomLimit {
+                if !hasOfflineData, !hasNotifiedZoomLimit {
                     hasNotifiedZoomLimit = true
                     onZoomLimitReached?(center)
                 }

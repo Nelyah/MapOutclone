@@ -4,6 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## VERY IMPORTANT NOTES - ALWAYS RESPECT
 
+- ALL functions MUST have docstrings describing them
 - Keep changes minimal and focused. Prefer existing conventions and keep instructions actionable.
 - Never remove TODO comments unless the TODO has been fully addressed.
 - If you think that what you are being asked is a bad idea, stop and say so. Explain why.
@@ -17,6 +18,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Prefer unit tests over UI tests
     - When designing a solution, make sure it is unit testable
 - Initialise Serena and figure out what it can do
+- When fixing bugs, start with a test that reproduces the bug (and fails) BEFORE you fix the bug.
+  Then you can fix the bug and verify it's fixed with the test that should now pass. (Test Driven Development)
 
 ## Build Commands
 

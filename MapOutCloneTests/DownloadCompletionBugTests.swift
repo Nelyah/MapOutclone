@@ -21,7 +21,6 @@ import Testing
 /// - countOfResourcesExpected is described as "minimum number of resources" (lower bound)
 @Suite("Download Completion Bug Tests")
 struct DownloadCompletionBugTests {
-
     // MARK: - Test: Region state transitions correctly when download completes
 
     @Test("Region transitions to complete state when download finishes")
@@ -139,13 +138,11 @@ struct DownloadCompletionBugTests {
 /// the isRegionDownloaded check always returns false, keeping zoom locked.
 @Suite("Zoom Unlock Bug Tests - Integration")
 struct ZoomUnlockIntegrationTests {
-
     @Test("Zoom should unlock when region download completes")
     func zoomShouldUnlockWhenRegionDownloadCompletes() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
         let manager = OfflineManager()
         let styleManager = MapStyleManager()
-
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 46.5, longitude: 7.5)
@@ -154,7 +151,7 @@ struct ZoomUnlockIntegrationTests {
         // Simulate a complete download
         let region = OfflineRegion(
             name: "Downloaded Region",
-            style: .terrain, // Match the style manager's default
+            style: .standard, // Match the style manager's default
             bounds: bounds,
             minZoom: 10,
             maxZoom: 17,
@@ -222,12 +219,10 @@ struct ZoomUnlockIntegrationTests {
 
 @Suite("Download State Requirements")
 struct DownloadStateRequirements {
-
     @Test("Only .complete state should enable offline features")
     func onlyCompleteStateEnablesOfflineFeatures() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
         let manager = OfflineManager()
-
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 46.5, longitude: 7.5)

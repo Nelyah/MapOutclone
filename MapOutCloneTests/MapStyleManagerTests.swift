@@ -7,10 +7,10 @@ import Testing
 struct MapStyleManagerTests {
     // MARK: - Initialization Tests
 
-    @Test("Default style is terrain")
-    func defaultStyleIsTerrain() {
+    @Test("Default style is standard")
+    func defaultStyleIsStandard() {
         let manager = MapStyleManager()
-        #expect(manager.currentStyle == .terrain)
+        #expect(manager.currentStyle == .standard)
     }
 
     @Test("Manager initializes with non-empty available styles")
@@ -90,7 +90,7 @@ struct MapStyleManagerTests {
     @Test("Protocol methods work through protocol type")
     func protocolMethodsWorkThroughProtocolType() {
         let manager: any MapStyleProviding = MapStyleManager()
-        #expect(manager.currentStyle == .terrain)
+        #expect(manager.currentStyle == .standard)
         #expect(!manager.availableStyles.isEmpty)
     }
 
@@ -101,10 +101,10 @@ struct MapStyleManagerTests {
         let manager1 = MapStyleManager()
         let manager2 = MapStyleManager()
 
-        manager1.setStyle(.standard)
+        manager1.setStyle(.terrain)
 
-        #expect(manager1.currentStyle == .standard)
-        #expect(manager2.currentStyle == .terrain)
+        #expect(manager1.currentStyle == .terrain)
+        #expect(manager2.currentStyle == .standard)
     }
 
     // MARK: - State Consistency Tests
@@ -168,10 +168,10 @@ struct MapStyleProvidingTests {
 
         let realManager = MapStyleManager()
         let mockProvider = MockMapStyleProvider()
-        mockProvider.setStyle(.terrain)
+        mockProvider.setStyle(.standard)
 
         // Both can be used interchangeably
-        #expect(configureMap(with: realManager) == .terrain)
-        #expect(configureMap(with: mockProvider) == .terrain)
+        #expect(configureMap(with: realManager) == .standard)
+        #expect(configureMap(with: mockProvider) == .standard)
     }
 }

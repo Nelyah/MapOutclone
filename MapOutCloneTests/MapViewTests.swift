@@ -45,12 +45,12 @@ struct MapViewCoordinatorTests {
         let mapView = MapView(styleManager: styleManager)
         let coordinator = mapView.makeCoordinator()
 
-        // Initially terrain (default)
-        #expect(coordinator.currentStyle == .terrain)
+        // Initially standard (default)
+        #expect(coordinator.currentStyle == .standard)
 
         // Simulate style change
-        coordinator.currentStyle = .standard
-        #expect(coordinator.currentStyle == .standard)
+        coordinator.currentStyle = .terrain
+        #expect(coordinator.currentStyle == .terrain)
     }
 
     @Test("Coordinator accepts offline manager")

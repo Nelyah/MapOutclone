@@ -66,8 +66,10 @@ struct GridDownloadView: View {
                 if let error = downloadError {
                     VStack {
                         Spacer()
-                        errorBanner(error)
-                            .padding(.bottom, 100)
+                        ErrorBannerView(message: error) {
+                            downloadError = nil
+                        }
+                        .padding(.bottom, 100)
                     }
                 }
             }
@@ -99,7 +101,7 @@ struct GridDownloadView: View {
                     Text("\(selectionManager.selectedCellCount) cells selected")
                         .font(.headline)
 
-                    Text(formatSize(selectionManager.totalEstimatedSize(style: styleManager.currentStyle)))
+                    Text(selectionManager.totalEstimatedSize(style: styleManager.currentStyle).formattedFileSize)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else {
@@ -151,28 +153,6 @@ struct GridDownloadView: View {
         .disabled(selectionManager.selectedCellCount == 0 || isDownloading)
     }
 
-    // MARK: - Error Banner
-
-    private func errorBanner(_ message: String) -> some View {
-        HStack {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.yellow)
-            Text(message)
-                .font(.subheadline)
-            Spacer()
-            Button {
-                downloadError = nil
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding()
-        .background(.red.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
-        .foregroundStyle(.white)
-        .padding(.horizontal)
-    }
-
     // MARK: - Download Action
 
     private func downloadSelectedRegions() async {
@@ -192,14 +172,6 @@ struct GridDownloadView: View {
             downloadError = error.localizedDescription
             isDownloading = false
         }
-    }
-
-    // MARK: - Helpers
-
-    private func formatSize(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
     }
 }
 

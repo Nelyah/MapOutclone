@@ -69,7 +69,7 @@ struct ContentView: View {
                             showingDownloadPrompt = false
                             // Capture current camera position at moment of tap
                             downloadSheetData = DownloadSheetData(
-                                center: currentMapCenter ?? CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2),
+                                center: currentMapCenter ?? MapDefaults.defaultCenter,
                                 zoom: currentMapZoom
                             )
                         },
@@ -116,7 +116,7 @@ struct ContentView: View {
         Button {
             // Capture current camera position at moment of tap
             downloadSheetData = DownloadSheetData(
-                center: currentMapCenter ?? CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2),
+                center: currentMapCenter ?? MapDefaults.defaultCenter,
                 zoom: currentMapZoom
             )
         } label: {

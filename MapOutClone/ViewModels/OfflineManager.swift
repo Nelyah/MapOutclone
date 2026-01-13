@@ -199,42 +199,14 @@ final class OfflineManager: OfflineManaging {
             return url
         } else if let tileURL = style.tileURL {
             // For raster styles, we need to create and save a style JSON
-            return try createRasterStyleURL(tileURLTemplate: tileURL)
+            return try RasterStyleBuilder.createStyleURLThrowing(
+                tileURLTemplate: tileURL,
+                styleName: "OfflineRaster",
+                filename: "offline_raster_style.json"
+            )
         } else {
             throw OfflineError.invalidStyle
         }
-    }
-
-    private func createRasterStyleURL(tileURLTemplate: String) throws -> URL {
-        let styleJSON = """
-        {
-            "version": 8,
-            "name": "OfflineRaster",
-            "sources": {
-                "raster-tiles": {
-                    "type": "raster",
-                    "tiles": ["\(tileURLTemplate)"],
-                    "tileSize": 256,
-                    "minzoom": 0,
-                    "maxzoom": 17
-                }
-            },
-            "layers": [
-                {
-                    "id": "raster-layer",
-                    "type": "raster",
-                    "source": "raster-tiles",
-                    "minzoom": 0,
-                    "maxzoom": 22
-                }
-            ]
-        }
-        """
-
-        let tempDir = FileManager.default.temporaryDirectory
-        let styleURL = tempDir.appendingPathComponent("offline_raster_style.json")
-        try styleJSON.write(to: styleURL, atomically: true, encoding: .utf8)
-        return styleURL
     }
 
     private func observePackProgress(_ pack: MLNOfflinePack, for regionID: UUID) {

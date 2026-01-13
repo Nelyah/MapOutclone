@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 
 /// View for managing downloaded offline regions.
@@ -178,7 +179,7 @@ struct OfflineRegionsListView: View {
         do {
             try await offlineManager.deleteRegion(region)
         } catch {
-            print("Failed to delete region: \(error)")
+            AppLogger.offline.error("Failed to delete region: \(error.localizedDescription)")
         }
         regionToDelete = nil
     }
@@ -192,7 +193,7 @@ struct OfflineRegionsListView: View {
             do {
                 try await offlineManager.deleteRegion(region)
             } catch {
-                print("Failed to delete region \(region.name): \(error)")
+                AppLogger.offline.error("Failed to delete region \(region.name): \(error.localizedDescription)")
             }
         }
         isDeletingAll = false

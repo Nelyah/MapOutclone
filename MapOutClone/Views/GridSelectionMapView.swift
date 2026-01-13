@@ -96,51 +96,13 @@ struct GridSelectionMapView: UIViewRepresentable {
         if let styleURL = style.styleURL {
             mapView.styleURL = styleURL
         } else if let tileURLTemplate = style.tileURL {
-            let rasterStyleJSON = createRasterStyleJSON(tileURLTemplate: tileURLTemplate)
-            if let data = rasterStyleJSON.data(using: .utf8),
-               let styleURL = saveStyleToTemporaryFile(data: data)
-            {
+            if let styleURL = RasterStyleBuilder.createStyleURL(
+                tileURLTemplate: tileURLTemplate,
+                styleName: "GridSelectionRaster",
+                filename: "grid_selection_raster_style.json"
+            ) {
                 mapView.styleURL = styleURL
             }
-        }
-    }
-
-    private func createRasterStyleJSON(tileURLTemplate: String) -> String {
-        """
-        {
-            "version": 8,
-            "name": "GridSelectionRaster",
-            "sources": {
-                "raster-tiles": {
-                    "type": "raster",
-                    "tiles": ["\(tileURLTemplate)"],
-                    "tileSize": 256,
-                    "minzoom": 0,
-                    "maxzoom": 17
-                }
-            },
-            "layers": [
-                {
-                    "id": "raster-layer",
-                    "type": "raster",
-                    "source": "raster-tiles",
-                    "minzoom": 0,
-                    "maxzoom": 22
-                }
-            ]
-        }
-        """
-    }
-
-    private func saveStyleToTemporaryFile(data: Data) -> URL? {
-        let tempDir = FileManager.default.temporaryDirectory
-        let styleURL = tempDir.appendingPathComponent("grid_selection_raster_style.json")
-        do {
-            try data.write(to: styleURL, options: .atomic)
-            return styleURL
-        } catch {
-            print("Failed to write style file: \(error)")
-            return nil
         }
     }
 

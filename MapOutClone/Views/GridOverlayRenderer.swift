@@ -185,7 +185,7 @@ final class GridOverlayRenderer: UIView {
     }
 
     private func drawSizeLabel(_ sizeBytes: Int64, at center: CGPoint, isSelected: Bool) {
-        let sizeString = formatSize(sizeBytes)
+        let sizeString = sizeBytes.formattedFileSize
 
         let attributes: [NSAttributedString.Key: Any] = [
             .font: UIFont.systemFont(ofSize: 11, weight: .medium),
@@ -213,13 +213,6 @@ final class GridOverlayRenderer: UIView {
             height: textSize.height
         )
         sizeString.draw(in: textRect, withAttributes: attributes)
-    }
-
-    private func formatSize(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        formatter.allowedUnits = [.useMB, .useKB]
-        return formatter.string(fromByteCount: bytes)
     }
 }
 

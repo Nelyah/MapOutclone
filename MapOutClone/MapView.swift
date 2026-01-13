@@ -1,5 +1,6 @@
 import CoreLocation
 import MapLibre
+import os
 import SwiftUI
 
 struct MapView: UIViewRepresentable {
@@ -34,8 +35,8 @@ struct MapView: UIViewRepresentable {
         mapView.automaticallyAdjustsContentInset = false
 
         // Set initial camera to a reasonable location
-        let initialCenter = CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2)
-        let initialZoom: Double = 8
+        let initialCenter = MapDefaults.defaultCenter
+        let initialZoom = MapDefaults.initialZoom
         mapView.setCenter(initialCenter, zoomLevel: initialZoom, animated: false)
 
         // Defer initial camera position report to avoid modifying SwiftUI state during view update.
@@ -83,51 +84,13 @@ struct MapView: UIViewRepresentable {
             mapView.styleURL = styleURL
         } else if let tileURLTemplate = style.tileURL {
             // Raster tiles - create style JSON with raster source
-            let rasterStyleJSON = createRasterStyleJSON(tileURLTemplate: tileURLTemplate)
-            if let data = rasterStyleJSON.data(using: .utf8),
-               let styleURL = saveStyleToTemporaryFile(data: data)
-            {
+            if let styleURL = RasterStyleBuilder.createStyleURL(
+                tileURLTemplate: tileURLTemplate,
+                styleName: "OpenTopoMap",
+                filename: "raster_style.json"
+            ) {
                 mapView.styleURL = styleURL
             }
-        }
-    }
-
-    private func createRasterStyleJSON(tileURLTemplate: String) -> String {
-        """
-        {
-            "version": 8,
-            "name": "OpenTopoMap",
-            "sources": {
-                "opentopomap": {
-                    "type": "raster",
-                    "tiles": ["\(tileURLTemplate)"],
-                    "tileSize": 256,
-                    "minzoom": 0,
-                    "maxzoom": 17
-                }
-            },
-            "layers": [
-                {
-                    "id": "opentopomap-layer",
-                    "type": "raster",
-                    "source": "opentopomap",
-                    "minzoom": 0,
-                    "maxzoom": 22
-                }
-            ]
-        }
-        """
-    }
-
-    private func saveStyleToTemporaryFile(data: Data) -> URL? {
-        let tempDir = FileManager.default.temporaryDirectory
-        let styleURL = tempDir.appendingPathComponent("raster_style.json")
-        do {
-            try data.write(to: styleURL, options: .atomic)
-            return styleURL
-        } catch {
-            print("Failed to write style file: \(error)")
-            return nil
         }
     }
 
@@ -163,7 +126,7 @@ struct MapView: UIViewRepresentable {
         }
 
         func mapViewDidFailLoadingMap(_: MLNMapView, withError error: any Error) {
-            print("Map failed to load: \(error.localizedDescription)")
+            AppLogger.map.error("Map failed to load: \(error.localizedDescription)")
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated _: Bool) {

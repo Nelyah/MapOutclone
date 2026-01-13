@@ -42,8 +42,10 @@ struct MapDownloadView: View {
                 if let error = downloadError {
                     VStack {
                         Spacer()
-                        errorBanner(error)
-                            .padding(.bottom, 100)
+                        ErrorBannerView(message: error) {
+                            downloadError = nil
+                        }
+                        .padding(.bottom, 100)
                     }
                 }
             }
@@ -73,7 +75,7 @@ struct MapDownloadView: View {
                     .foregroundStyle(.secondary)
 
                 if let bounds = selectedBounds {
-                    Text(formatSize(estimatedSize))
+                    Text(estimatedSize.formattedFileSize)
                         .font(.headline)
 
                     Text("\(String(format: "%.0f", bounds.approximateAreaKm2)) km\u{00B2}")
@@ -99,26 +101,6 @@ struct MapDownloadView: View {
         .padding()
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
         .padding()
-    }
-
-    private func errorBanner(_ message: String) -> some View {
-        HStack {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.yellow)
-            Text(message)
-                .font(.subheadline)
-            Spacer()
-            Button {
-                downloadError = nil
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding()
-        .background(.red.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
-        .foregroundStyle(.white)
-        .padding(.horizontal)
     }
 
     private func updateSizeEstimate() {
@@ -161,12 +143,6 @@ struct MapDownloadView: View {
         formatter.dateStyle = .short
         formatter.timeStyle = .short
         return "\(styleManager.currentStyle.displayName) - \(formatter.string(from: Date()))"
-    }
-
-    private func formatSize(_ bytes: Int64) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
     }
 }
 
@@ -223,51 +199,13 @@ struct SelectionMapView: UIViewRepresentable {
         if let styleURL = style.styleURL {
             mapView.styleURL = styleURL
         } else if let tileURLTemplate = style.tileURL {
-            let rasterStyleJSON = createRasterStyleJSON(tileURLTemplate: tileURLTemplate)
-            if let data = rasterStyleJSON.data(using: .utf8),
-               let styleURL = saveStyleToTemporaryFile(data: data)
-            {
+            if let styleURL = RasterStyleBuilder.createStyleURL(
+                tileURLTemplate: tileURLTemplate,
+                styleName: "SelectionMapRaster",
+                filename: "selection_raster_style.json"
+            ) {
                 mapView.styleURL = styleURL
             }
-        }
-    }
-
-    private func createRasterStyleJSON(tileURLTemplate: String) -> String {
-        """
-        {
-            "version": 8,
-            "name": "SelectionMapRaster",
-            "sources": {
-                "raster-tiles": {
-                    "type": "raster",
-                    "tiles": ["\(tileURLTemplate)"],
-                    "tileSize": 256,
-                    "minzoom": 0,
-                    "maxzoom": 17
-                }
-            },
-            "layers": [
-                {
-                    "id": "raster-layer",
-                    "type": "raster",
-                    "source": "raster-tiles",
-                    "minzoom": 0,
-                    "maxzoom": 22
-                }
-            ]
-        }
-        """
-    }
-
-    private func saveStyleToTemporaryFile(data: Data) -> URL? {
-        let tempDir = FileManager.default.temporaryDirectory
-        let styleURL = tempDir.appendingPathComponent("selection_raster_style.json")
-        do {
-            try data.write(to: styleURL, options: .atomic)
-            return styleURL
-        } catch {
-            print("Failed to write style file: \(error)")
-            return nil
         }
     }
 

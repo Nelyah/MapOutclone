@@ -165,3 +165,168 @@ struct OfflineErrorTests {
         #expect(error.errorDescription?.contains("Network error") == true)
     }
 }
+
+// MARK: - Integration Tests
+
+@Suite("OfflineManager Integration Tests")
+struct OfflineManagerIntegrationTests {
+    // MARK: - Setup
+
+    private func createCleanManager() -> OfflineManager {
+        UserDefaults.standard.removeObject(forKey: "offline_regions")
+        return OfflineManager()
+    }
+
+    private func createTestRegion(
+        name: String = "Test Region",
+        state: DownloadState = .complete
+    ) -> OfflineRegion {
+        var region = OfflineRegion(
+            name: name,
+            style: .terrain,
+            bounds: CoordinateBounds(
+                southwest: CLLocationCoordinate2D(latitude: 46.0, longitude: 7.0),
+                northeast: CLLocationCoordinate2D(latitude: 47.0, longitude: 8.0)
+            ),
+            minZoom: 10,
+            maxZoom: 15
+        )
+        region.state = state
+        return region
+    }
+
+    // MARK: - Region Query with Complete Regions
+
+    @Test("isRegionDownloaded returns true when complete region exists")
+    func isRegionDownloadedReturnsTrueForCompleteRegion() {
+        let manager = createCleanManager()
+        let region = createTestRegion(state: .complete)
+
+        manager.addRegionForTesting(region)
+
+        let insideCoordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
+        #expect(manager.isRegionDownloaded(at: insideCoordinate, zoom: 12, style: .terrain))
+    }
+
+    @Test("isRegionDownloaded returns false when region is downloading")
+    func isRegionDownloadedReturnsFalseForDownloadingRegion() {
+        let manager = createCleanManager()
+        let region = createTestRegion(state: .downloading)
+
+        manager.addRegionForTesting(region)
+
+        let insideCoordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
+        #expect(!manager.isRegionDownloaded(at: insideCoordinate, zoom: 12, style: .terrain))
+    }
+
+    @Test("isRegionDownloaded returns false for coordinate outside bounds")
+    func isRegionDownloadedReturnsFalseForOutsideCoordinate() {
+        let manager = createCleanManager()
+        let region = createTestRegion(state: .complete)
+
+        manager.addRegionForTesting(region)
+
+        // Coordinate far from the region bounds
+        let outsideCoordinate = CLLocationCoordinate2D(latitude: 40.0, longitude: 5.0)
+        #expect(!manager.isRegionDownloaded(at: outsideCoordinate, zoom: 12, style: .terrain))
+    }
+
+    @Test("isRegionDownloaded returns false for wrong style")
+    func isRegionDownloadedReturnsFalseForWrongStyle() {
+        let manager = createCleanManager()
+        let region = createTestRegion(state: .complete)
+
+        manager.addRegionForTesting(region)
+
+        let insideCoordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
+        #expect(!manager.isRegionDownloaded(at: insideCoordinate, zoom: 12, style: .standard))
+    }
+
+    @Test("isRegionDownloaded returns false for zoom outside range")
+    func isRegionDownloadedReturnsFalseForZoomOutsideRange() {
+        let manager = createCleanManager()
+        let region = createTestRegion(state: .complete) // minZoom: 10, maxZoom: 15
+
+        manager.addRegionForTesting(region)
+
+        let insideCoordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
+        // Zoom 5 is below minZoom 10
+        #expect(!manager.isRegionDownloaded(at: insideCoordinate, zoom: 5, style: .terrain))
+        // Zoom 20 is above maxZoom 15
+        #expect(!manager.isRegionDownloaded(at: insideCoordinate, zoom: 20, style: .terrain))
+    }
+
+    // MARK: - regionsContaining Tests
+
+    @Test("regionsContaining returns regions for coordinate inside bounds")
+    func regionsContainingReturnsMatchingRegions() {
+        let manager = createCleanManager()
+        let region = createTestRegion(state: .complete)
+
+        manager.addRegionForTesting(region)
+
+        let insideCoordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
+        let regions = manager.regionsContaining(coordinate: insideCoordinate, style: .terrain)
+
+        #expect(regions.count == 1)
+        #expect(regions.first?.name == "Test Region")
+    }
+
+    @Test("regionsContaining filters by state")
+    func regionsContainingFiltersIncompleteRegions() {
+        let manager = createCleanManager()
+        let downloadingRegion = createTestRegion(name: "Downloading", state: .downloading)
+        let completeRegion = createTestRegion(name: "Complete", state: .complete)
+
+        manager.addRegionForTesting(downloadingRegion)
+        manager.addRegionForTesting(completeRegion)
+
+        let insideCoordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
+        let regions = manager.regionsContaining(coordinate: insideCoordinate, style: .terrain)
+
+        #expect(regions.count == 1)
+        #expect(regions.first?.name == "Complete")
+    }
+
+    // MARK: - Testing Helpers
+
+    @Test("addRegionForTesting adds new region")
+    func addRegionForTestingAddsNewRegion() {
+        let manager = createCleanManager()
+        #expect(manager.regions.isEmpty)
+
+        let region = createTestRegion()
+        manager.addRegionForTesting(region)
+
+        #expect(manager.regions.count == 1)
+        #expect(manager.regions.first?.name == "Test Region")
+    }
+
+    @Test("addRegionForTesting updates existing region")
+    func addRegionForTestingUpdatesExistingRegion() {
+        let manager = createCleanManager()
+
+        var region = createTestRegion(state: .pending)
+        manager.addRegionForTesting(region)
+
+        // Update the same region
+        region.state = .complete
+        manager.addRegionForTesting(region)
+
+        #expect(manager.regions.count == 1)
+        #expect(manager.regions.first?.state == .complete)
+    }
+
+    @Test("clearRegionsForTesting removes all regions")
+    func clearRegionsForTestingRemovesAllRegions() {
+        let manager = createCleanManager()
+
+        manager.addRegionForTesting(createTestRegion(name: "Region 1"))
+        manager.addRegionForTesting(createTestRegion(name: "Region 2"))
+        #expect(manager.regions.count == 2)
+
+        manager.clearRegionsForTesting()
+
+        #expect(manager.regions.isEmpty)
+    }
+}

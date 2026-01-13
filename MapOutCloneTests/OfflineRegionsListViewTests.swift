@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import MapOutClone
@@ -32,6 +33,9 @@ struct OfflineRegionsListViewTests {
 
     @Test("View handles empty regions gracefully")
     func viewHandlesEmptyRegionsGracefully() {
+        // Clear any persisted data for testing
+        UserDefaults.standard.removeObject(forKey: "offline_regions")
+
         let offlineManager = OfflineManager()
 
         // Should show empty state when no regions

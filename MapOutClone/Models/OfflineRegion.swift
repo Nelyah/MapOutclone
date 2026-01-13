@@ -13,6 +13,10 @@ struct OfflineRegion: Identifiable, Codable, Equatable {
     var sizeBytes: Int64
     var state: DownloadState
 
+    /// ID of the parent zoom 8 grid cell for grouping purposes.
+    /// Used to organize downloaded regions in the UI.
+    let parentCellID: String?
+
     init(
         id: UUID = UUID(),
         name: String,
@@ -23,7 +27,8 @@ struct OfflineRegion: Identifiable, Codable, Equatable {
         createdAt: Date = Date(),
         downloadProgress: Double = 0,
         sizeBytes: Int64 = 0,
-        state: DownloadState = .pending
+        state: DownloadState = .pending,
+        parentCellID: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -35,6 +40,7 @@ struct OfflineRegion: Identifiable, Codable, Equatable {
         self.downloadProgress = downloadProgress
         self.sizeBytes = sizeBytes
         self.state = state
+        self.parentCellID = parentCellID
     }
 
     /// Human-readable size string.

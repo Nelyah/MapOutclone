@@ -9,6 +9,8 @@ struct OfflineRegionsListView: View {
 
     @State private var regionToDelete: OfflineRegion?
     @State private var showDeleteConfirmation = false
+    @State private var showDeleteAllConfirmation = false
+    @State private var isDeletingAll = false
 
     init(
         offlineManager: OfflineManaging,
@@ -30,6 +32,21 @@ struct OfflineRegionsListView: View {
             .navigationTitle("Downloaded Maps")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if !offlineManager.regions.isEmpty {
+                        Button(role: .destructive) {
+                            showDeleteAllConfirmation = true
+                        } label: {
+                            if isDeletingAll {
+                                ProgressView()
+                            } else {
+                                Text("Delete All")
+                                    .foregroundStyle(.red)
+                            }
+                        }
+                        .disabled(isDeletingAll)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") {
                         dismiss()
@@ -49,6 +66,17 @@ struct OfflineRegionsListView: View {
                 }
             } message: { region in
                 Text("This will remove \(region.formattedSize) of downloaded map data.")
+            }
+            .confirmationDialog(
+                "Delete All Downloads",
+                isPresented: $showDeleteAllConfirmation
+            ) {
+                Button("Delete All (\(offlineManager.regions.count) regions)", role: .destructive) {
+                    Task { await deleteAllRegions() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This will remove all downloaded map data. This action cannot be undone.")
             }
         }
     }
@@ -153,6 +181,21 @@ struct OfflineRegionsListView: View {
             print("Failed to delete region: \(error)")
         }
         regionToDelete = nil
+    }
+
+    /// Deletes all downloaded regions.
+    private func deleteAllRegions() async {
+        isDeletingAll = true
+        // Copy the regions array to avoid mutation during iteration
+        let regionsToDelete = offlineManager.regions
+        for region in regionsToDelete {
+            do {
+                try await offlineManager.deleteRegion(region)
+            } catch {
+                print("Failed to delete region \(region.name): \(error)")
+            }
+        }
+        isDeletingAll = false
     }
 
     private func formatDate(_ date: Date) -> String {

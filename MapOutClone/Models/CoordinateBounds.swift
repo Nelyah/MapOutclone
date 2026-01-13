@@ -65,6 +65,16 @@ struct CoordinateBounds: Codable, Equatable, Hashable {
             coordinate.longitude <= northeast.longitude
     }
 
+    /// Checks if this bounds intersects with another bounds.
+    func intersects(_ other: CoordinateBounds) -> Bool {
+        // Two rectangles intersect if they overlap in both dimensions
+        let latOverlap = southwest.latitude <= other.northeast.latitude &&
+            northeast.latitude >= other.southwest.latitude
+        let lonOverlap = southwest.longitude <= other.northeast.longitude &&
+            northeast.longitude >= other.southwest.longitude
+        return latOverlap && lonOverlap
+    }
+
     /// Approximate area in square kilometers.
     var approximateAreaKm2: Double {
         let latDiff = northeast.latitude - southwest.latitude

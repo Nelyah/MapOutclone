@@ -18,9 +18,6 @@ final class OfflineManager: OfflineManaging {
 
     // MARK: - Constants
 
-    /// Average tile size in bytes for estimation (conservative estimate).
-    private static let averageTileSizeBytes: Int64 = 25000 // ~25KB per tile
-
     /// Storage key for persisting regions metadata.
     private static let regionsStorageKey = "offline_regions"
 
@@ -35,43 +32,7 @@ final class OfflineManager: OfflineManaging {
 
     func estimateSize(bounds: CoordinateBounds, style _: MapStyle, maxZoom: Int) -> Int64 {
         let minZoom = Int(MapView.maxOnlineZoomLevel)
-        var totalTiles: Int64 = 0
-
-        for zoom in minZoom ... maxZoom {
-            let tilesAtZoom = estimateTileCount(bounds: bounds, zoom: zoom)
-            totalTiles += Int64(tilesAtZoom)
-        }
-
-        // Add hillshade tiles (DEM source) - roughly same coverage but lower max zoom
-        let hillshadeMaxZoom = min(maxZoom, 14)
-        for zoom in minZoom ... hillshadeMaxZoom {
-            let tilesAtZoom = estimateTileCount(bounds: bounds, zoom: zoom)
-            totalTiles += Int64(tilesAtZoom)
-        }
-
-        return totalTiles * Self.averageTileSizeBytes
-    }
-
-    private func estimateTileCount(bounds: CoordinateBounds, zoom: Int) -> Int {
-        let tilesPerAxis = Double(1 << zoom) // 2^zoom
-
-        // Convert lat/lon to tile coordinates
-        let minTileX = Int(floor((bounds.southwest.longitude + 180) / 360 * tilesPerAxis))
-        let maxTileX = Int(floor((bounds.northeast.longitude + 180) / 360 * tilesPerAxis))
-
-        let minTileY = Int(floor(
-            (1 - log(tan(bounds.northeast.latitude * .pi / 180) +
-                    1 / cos(bounds.northeast.latitude * .pi / 180)) / .pi) / 2 * tilesPerAxis
-        ))
-        let maxTileY = Int(floor(
-            (1 - log(tan(bounds.southwest.latitude * .pi / 180) +
-                    1 / cos(bounds.southwest.latitude * .pi / 180)) / .pi) / 2 * tilesPerAxis
-        ))
-
-        let width = abs(maxTileX - minTileX) + 1
-        let height = abs(maxTileY - minTileY) + 1
-
-        return width * height
+        return TileSizeEstimator.estimateSize(bounds: bounds, minZoom: minZoom, maxZoom: maxZoom)
     }
 
     // MARK: - Download Management

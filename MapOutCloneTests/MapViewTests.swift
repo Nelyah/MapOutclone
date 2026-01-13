@@ -118,3 +118,21 @@ struct MapViewZoomConfigurationTests {
         #expect(MapView.maxOfflineZoomLevel >= 17)
     }
 }
+
+@Suite("Contour Configuration Tests")
+struct ContourConfigurationTests {
+    @Test("Thunderforest API key is configured")
+    func thunderforestAPIKeyIsConfigured() {
+        let apiKey = Secrets.thunderforestAPIKey
+        #expect(!apiKey.isEmpty)
+        #expect(apiKey != "YOUR_API_KEY")
+    }
+
+    @Test("Thunderforest API key has expected format")
+    func thunderforestAPIKeyHasExpectedFormat() {
+        let apiKey = Secrets.thunderforestAPIKey
+        // Thunderforest API keys are 32-character hex strings
+        #expect(apiKey.count == 32)
+        #expect(apiKey.allSatisfy(\.isHexDigit))
+    }
+}

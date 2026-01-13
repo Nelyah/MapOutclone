@@ -122,6 +122,7 @@ struct MapView: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             addHillshadeLayer(to: style)
+            addContourLayers(to: style)
             updateZoomLimit(for: mapView)
         }
 
@@ -222,6 +223,42 @@ struct MapView: UIViewRepresentable {
                 style.insertLayer(hillshade, below: firstSymbol)
             } else {
                 style.addLayer(hillshade)
+            }
+        }
+
+        // MARK: - Contour Lines
+
+        /// Adds contour lines from Thunderforest vector tiles.
+        private func addContourLayers(to style: MLNStyle) {
+            // Skip if already added
+            guard style.source(withIdentifier: "contours") == nil else { return }
+
+            // Create vector tile source for Thunderforest outdoors-v2
+            let apiKey = Secrets.thunderforestAPIKey
+            let baseURL = "https://a.tile.thunderforest.com/thunderforest.outdoors-v2"
+            let tileURL = "\(baseURL)/{z}/{x}/{y}.vector.pbf?apikey=\(apiKey)"
+
+            let contourSource = MLNVectorTileSource(
+                identifier: "contours",
+                tileURLTemplates: [tileURL],
+                options: [
+                    .minimumZoomLevel: 9,
+                    .maximumZoomLevel: 14,
+                ]
+            )
+            style.addSource(contourSource)
+
+            // Simple contour line layer
+            let contourLines = MLNLineStyleLayer(identifier: "contour-lines", source: contourSource)
+            contourLines.sourceLayerIdentifier = "elevation"
+            contourLines.lineColor = NSExpression(forConstantValue: UIColor.brown.withAlphaComponent(0.6))
+            contourLines.lineWidth = NSExpression(forConstantValue: 0.5)
+
+            // Insert below labels
+            if let firstSymbol = style.layers.first(where: { $0 is MLNSymbolStyleLayer }) {
+                style.insertLayer(contourLines, below: firstSymbol)
+            } else {
+                style.addLayer(contourLines)
             }
         }
     }

@@ -1,3 +1,6 @@
 .DS_Store
 build
 *.xcuserstate
+
+# API Keys and Secrets
+**/Secrets.swift

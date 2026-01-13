@@ -16,11 +16,15 @@ struct MapView: UIViewRepresentable {
     /// Called when the user attempts to zoom beyond the online limit without offline data.
     var onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
 
+    /// Called when the zoom level changes, providing the current center and zoom.
+    var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
+
     func makeCoordinator() -> Coordinator {
         Coordinator(
             styleManager: styleManager,
             offlineManager: offlineManager,
-            onZoomLimitReached: onZoomLimitReached
+            onZoomLimitReached: onZoomLimitReached,
+            onCameraChanged: onCameraChanged
         )
     }
 
@@ -30,7 +34,16 @@ struct MapView: UIViewRepresentable {
         mapView.automaticallyAdjustsContentInset = false
 
         // Set initial camera to a reasonable location
-        mapView.setCenter(CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2), zoomLevel: 8, animated: false)
+        let initialCenter = CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2)
+        let initialZoom: Double = 8
+        mapView.setCenter(initialCenter, zoomLevel: initialZoom, animated: false)
+
+        // Defer initial camera position report to avoid modifying SwiftUI state during view update.
+        // This callback modifies @State properties in the parent view, which would cause
+        // "Modifying state during view update" warnings if called synchronously here.
+        DispatchQueue.main.async { [weak coordinator = context.coordinator] in
+            coordinator?.onCameraChanged?(initialCenter, initialZoom)
+        }
 
         // Limit zoom to prevent API rate limiting (will be lifted for downloaded regions)
         mapView.maximumZoomLevel = Self.maxOnlineZoomLevel
@@ -44,6 +57,7 @@ struct MapView: UIViewRepresentable {
         // Update coordinator references
         context.coordinator.offlineManager = offlineManager
         context.coordinator.onZoomLimitReached = onZoomLimitReached
+        context.coordinator.onCameraChanged = onCameraChanged
 
         // IMPORTANT: Read regions to establish SwiftUI dependency
         // This ensures updateUIView is called when regions change (e.g., download completes)
@@ -123,6 +137,7 @@ struct MapView: UIViewRepresentable {
         var currentStyle: MapStyle
         var offlineManager: OfflineManaging?
         var onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
+        var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
         var completedRegionsCount: Int = 0
 
         private let styleManager: MapStyleManager
@@ -131,11 +146,13 @@ struct MapView: UIViewRepresentable {
         init(
             styleManager: MapStyleManager,
             offlineManager: OfflineManaging?,
-            onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
+            onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?,
+            onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
         ) {
             self.styleManager = styleManager
             self.offlineManager = offlineManager
             self.onZoomLimitReached = onZoomLimitReached
+            self.onCameraChanged = onCameraChanged
             currentStyle = styleManager.currentStyle
             super.init()
         }
@@ -152,6 +169,14 @@ struct MapView: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated _: Bool) {
             updateZoomLimit(for: mapView)
             checkZoomLimitReached(mapView)
+            // Dispatch async to avoid modifying SwiftUI state during potential view updates.
+            // While delegate methods are typically called asynchronously by MapLibre,
+            // some can fire synchronously during initial map configuration.
+            let center = mapView.centerCoordinate
+            let zoom = mapView.zoomLevel
+            DispatchQueue.main.async { [weak self] in
+                self?.onCameraChanged?(center, zoom)
+            }
         }
 
         // MARK: - Zoom Limit
@@ -193,7 +218,10 @@ struct MapView: UIViewRepresentable {
 
                 if !hasOfflineData, !hasNotifiedZoomLimit {
                     hasNotifiedZoomLimit = true
-                    onZoomLimitReached?(center)
+                    // Dispatch async to avoid modifying SwiftUI state during view updates
+                    DispatchQueue.main.async { [weak self] in
+                        self?.onZoomLimitReached?(center)
+                    }
                 }
             } else {
                 // Reset when zoomed out

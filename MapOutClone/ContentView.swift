@@ -8,23 +8,35 @@
 import CoreLocation
 import SwiftUI
 
+/// Data needed to present the download sheet, capturing camera state at the moment of presentation.
+struct DownloadSheetData: Identifiable {
+    let id = UUID()
+    let center: CLLocationCoordinate2D
+    let zoom: Double
+}
+
 struct ContentView: View {
     @State private var styleManager = MapStyleManager()
     @State private var offlineManager = OfflineManager()
     @State private var showingStyleSheet = false
-    @State private var showingDownloadSheet = false
+    @State private var downloadSheetData: DownloadSheetData?
     @State private var showingRegionsSheet = false
     @State private var showingDownloadPrompt = false
-    @State private var downloadPromptCenter: CLLocationCoordinate2D?
+    @State private var currentMapCenter: CLLocationCoordinate2D?
+    @State private var currentMapZoom: Double = 8
 
     var body: some View {
         ZStack {
             MapView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
-                onZoomLimitReached: { center in
-                    downloadPromptCenter = center
+                onZoomLimitReached: { _ in
+                    // Just show the prompt; current position is already tracked via onCameraChanged
                     showingDownloadPrompt = true
+                },
+                onCameraChanged: { center, zoom in
+                    currentMapCenter = center
+                    currentMapZoom = zoom
                 }
             )
             .edgesIgnoringSafeArea(.all)
@@ -55,7 +67,11 @@ struct ContentView: View {
                     DownloadPromptView(
                         onDownloadTapped: {
                             showingDownloadPrompt = false
-                            showingDownloadSheet = true
+                            // Capture current camera position at moment of tap
+                            downloadSheetData = DownloadSheetData(
+                                center: currentMapCenter ?? CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2),
+                                zoom: currentMapZoom
+                            )
                         },
                         onDismiss: {
                             showingDownloadPrompt = false
@@ -70,11 +86,12 @@ struct ContentView: View {
         .sheet(isPresented: $showingStyleSheet) {
             stylePickerSheet
         }
-        .fullScreenCover(isPresented: $showingDownloadSheet) {
-            MapDownloadView(
+        .fullScreenCover(item: $downloadSheetData) { data in
+            GridDownloadView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
-                initialCenter: downloadPromptCenter
+                initialCenter: data.center,
+                initialZoom: data.zoom
             )
         }
         .sheet(isPresented: $showingRegionsSheet) {
@@ -97,7 +114,11 @@ struct ContentView: View {
 
     private var downloadButton: some View {
         Button {
-            showingDownloadSheet = true
+            // Capture current camera position at moment of tap
+            downloadSheetData = DownloadSheetData(
+                center: currentMapCenter ?? CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2),
+                zoom: currentMapZoom
+            )
         } label: {
             Image(systemName: "arrow.down.circle")
                 .font(.title2)

@@ -200,7 +200,8 @@ final class OfflineManager: OfflineManaging {
         // BUGFIX: Check pack.state for completion instead of comparing resource counts
         // pack.state == .complete (MLNOfflinePackStateComplete = 3) is the reliable indicator
         // because countOfResourcesExpected is only a lower bound and may increase during download
-        if pack.state == .complete {
+        let isComplete = pack.state == .complete
+        if isComplete {
             region.state = .complete
             region.downloadProgress = 1.0
             activePacks.removeValue(forKey: regionID)
@@ -210,7 +211,12 @@ final class OfflineManager: OfflineManaging {
         }
 
         updateRegion(region)
-        saveRegionsToStorage()
+
+        // Only persist to storage on completion - progress updates are transient UI state.
+        // Saving on every progress notification causes severe CPU usage.
+        if isComplete {
+            saveRegionsToStorage()
+        }
     }
 
     private func updateRegion(_ region: OfflineRegion) {

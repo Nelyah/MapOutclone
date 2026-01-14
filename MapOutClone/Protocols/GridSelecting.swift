@@ -17,6 +17,10 @@ protocol GridSelecting: AnyObject {
     /// - Returns: True if the cell is selected
     func isSelected(_ cell: GridCell) -> Bool
 
+    /// Select a cell programmatically.
+    /// - Parameter cell: The cell to select
+    func selectCell(_ cell: GridCell)
+
     /// Clear all selections.
     func clearSelection()
 }

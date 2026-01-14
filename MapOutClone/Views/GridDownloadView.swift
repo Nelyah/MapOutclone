@@ -14,6 +14,8 @@ struct GridDownloadView: View {
     let offlineManager: OfflineManaging
     let initialCenter: CLLocationCoordinate2D?
     let initialZoom: Double?
+    /// Optional cell to pre-select when the view appears (when user taps a grid cell).
+    let preSelectedCell: GridCell?
 
     // MARK: - State
 
@@ -21,6 +23,7 @@ struct GridDownloadView: View {
     @State private var isDownloading = false
     @State private var downloadError: String?
     @State private var currentZoom: Double = 10
+    @State private var hasAppliedPreSelection = false
 
     // MARK: - Initialization
 
@@ -28,12 +31,14 @@ struct GridDownloadView: View {
         styleManager: MapStyleManager,
         offlineManager: OfflineManaging,
         initialCenter: CLLocationCoordinate2D? = nil,
-        initialZoom: Double? = nil
+        initialZoom: Double? = nil,
+        preSelectedCell: GridCell? = nil
     ) {
         self.styleManager = styleManager
         self.offlineManager = offlineManager
         self.initialCenter = initialCenter
         self.initialZoom = initialZoom
+        self.preSelectedCell = preSelectedCell
         _selectionManager = State(initialValue: GridSelectionManager(offlineManager: offlineManager))
         _currentZoom = State(initialValue: initialZoom ?? 10)
     }
@@ -83,6 +88,13 @@ struct GridDownloadView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     downloadButton
+                }
+            }
+            .task {
+                // Apply pre-selection if provided (only once)
+                if let cell = preSelectedCell, !hasAppliedPreSelection {
+                    hasAppliedPreSelection = true
+                    selectionManager.selectCell(cell)
                 }
             }
         }

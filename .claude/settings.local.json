@@ -50,7 +50,17 @@
       "Bash(open:*)",
       "Bash(git checkout:*)",
       "Bash(swift:*)",
-      "mcp__serena__think_about_collected_information"
+      "mcp__serena__think_about_collected_information",
+      "Bash(swiftlint:*)",
+      "WebFetch(domain:www.thunderforest.com)",
+      "Bash(git restore:*)",
+      "Bash(chmod:*)",
+      "Bash(SNAPSHOT_TESTING_RECORD=all xcodebuild test:*)",
+      "Bash(xcresulttool get:*)",
+      "mcp__sequential-thinking__sequentialthinking",
+      "Bash(./Scripts/visual-debug.sh:*)",
+      "mcp__serena__find_referencing_symbols",
+      "Bash(# Check for any crash reports ls -la ~/Library/Logs/DiagnosticReports/)"
     ]
   }
 }

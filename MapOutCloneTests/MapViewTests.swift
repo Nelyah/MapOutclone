@@ -90,9 +90,10 @@ struct MapViewCoordinatorTests {
 
 @Suite("MapView Zoom Configuration Tests")
 struct MapViewZoomConfigurationTests {
-    @Test("Max online zoom level is 10")
-    func maxOnlineZoomLevelIsTen() {
-        #expect(MapView.maxOnlineZoomLevel == 10)
+    @Test("Max online zoom level is 17 (overzoom enabled)")
+    func maxOnlineZoomLevelIsSeventeen() {
+        // With overzoom, online and offline limits are the same
+        #expect(MapView.maxOnlineZoomLevel == 17)
     }
 
     @Test("Max offline zoom level is 17")
@@ -100,16 +101,10 @@ struct MapViewZoomConfigurationTests {
         #expect(MapView.maxOfflineZoomLevel == 17)
     }
 
-    @Test("Offline zoom level is greater than online zoom level")
-    func offlineZoomGreaterThanOnline() {
-        #expect(MapView.maxOfflineZoomLevel > MapView.maxOnlineZoomLevel)
-    }
-
-    @Test("Online zoom level allows regional view")
-    func onlineZoomAllowsRegionalView() {
-        // At zoom 10, one tile covers approximately 50km at mid-latitudes
-        // This ensures users can browse the map without hitting rate limits
-        #expect(MapView.maxOnlineZoomLevel <= 10)
+    @Test("Grayscale threshold is at zoom 10")
+    func grayscaleThresholdIsTen() {
+        // Grayscale overlay activates at zoom 10 to indicate non-downloaded areas
+        #expect(MapView.grayscaleThresholdZoom == 10)
     }
 
     @Test("Offline zoom level allows street-level detail")
@@ -133,6 +128,7 @@ struct ContourConfigurationTests {
         let apiKey = Secrets.thunderforestAPIKey
         // Thunderforest API keys are 32-character hex strings
         #expect(apiKey.count == 32)
-        #expect(apiKey.allSatisfy(\.isHexDigit))
+        let isAllHex = apiKey.allSatisfy(\.isHexDigit)
+        #expect(isAllHex)
     }
 }

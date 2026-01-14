@@ -10,8 +10,20 @@ protocol OfflineManaging: AnyObject {
     /// Currently active downloads.
     var activeDownloadCount: Int { get }
 
+    /// Combined progress across all active downloads (0.0 to 1.0).
+    var combinedProgress: Double { get }
+
+    /// Total bytes downloaded across all active downloads.
+    var totalDownloadedBytes: Int64 { get }
+
+    /// Total size of all completed downloaded regions.
+    var totalDownloadedSize: Int64 { get }
+
     /// Estimates the download size for a region.
     func estimateSize(bounds: CoordinateBounds, style: MapStyle, maxZoom: Int) -> Int64
+
+    /// Deletes all downloaded regions.
+    func deleteAllRegions() async throws
 
     /// Starts downloading a region.
     func downloadRegion(_ region: OfflineRegion) async throws

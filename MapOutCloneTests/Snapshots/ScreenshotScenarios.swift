@@ -108,6 +108,80 @@ enum ScreenshotScenarios {
         )
     }
 
+    /// Map view with an active download in progress.
+    static func downloadInProgress() -> ScreenshotScenario {
+        ScreenshotScenario(
+            id: "download_in_progress",
+            description: "Map view with partial download progress",
+            viewType: .contentView,
+            mapCenter: CLLocationCoordinate2D(latitude: 46.5, longitude: 8.0),
+            mapZoom: 12.0,
+            mapStyle: .standard,
+            offlineRegions: mockDownloadingRegions(),
+            deviceConfig: .iPhone15Pro
+        )
+    }
+
+    /// Map view showing grayscale overlay with completed download cutout.
+    /// This scenario verifies that completed downloads create transparent holes
+    /// in the gray overlay, allowing the map to show through.
+    static func grayscaleWithCutout() -> ScreenshotScenario {
+        ScreenshotScenario(
+            id: "grayscale_with_cutout",
+            description: "Grayscale overlay with cutout for downloaded region",
+            viewType: .contentView,
+            mapCenter: CLLocationCoordinate2D(latitude: 46.5, longitude: 8.0),
+            mapZoom: 12.0,
+            mapStyle: .standard,
+            offlineRegions: mockCompletedRegions(),
+            deviceConfig: .iPhone15Pro
+        )
+    }
+
+    /// Creates mock regions that are fully downloaded.
+    private static func mockCompletedRegions() -> [OfflineRegion] {
+        let fixedDate = Date(timeIntervalSince1970: 1_735_725_600)
+
+        return [
+            OfflineRegion(
+                name: "Alps Region",
+                style: .standard,
+                bounds: CoordinateBounds(
+                    southwest: CLLocationCoordinate2D(latitude: 46.0, longitude: 7.5),
+                    northeast: CLLocationCoordinate2D(latitude: 47.0, longitude: 8.5)
+                ),
+                minZoom: 10,
+                maxZoom: 17,
+                createdAt: fixedDate,
+                downloadProgress: 1.0,
+                sizeBytes: 45_000_000,
+                state: .complete
+            ),
+        ]
+    }
+
+    /// Creates mock regions with an active download.
+    private static func mockDownloadingRegions() -> [OfflineRegion] {
+        let fixedDate = Date(timeIntervalSince1970: 1_735_725_600)
+
+        return [
+            OfflineRegion(
+                name: "Alps Region",
+                style: .standard,
+                bounds: CoordinateBounds(
+                    southwest: CLLocationCoordinate2D(latitude: 46.0, longitude: 7.5),
+                    northeast: CLLocationCoordinate2D(latitude: 47.0, longitude: 8.5)
+                ),
+                minZoom: 10,
+                maxZoom: 17,
+                createdAt: fixedDate,
+                downloadProgress: 0.65,
+                sizeBytes: 45_000_000,
+                state: .downloading
+            ),
+        ]
+    }
+
     /// Creates mock downloaded regions for screenshot scenarios.
     /// Uses fixed dates for deterministic snapshot rendering.
     private static func mockDownloadedRegions() -> [OfflineRegion] {

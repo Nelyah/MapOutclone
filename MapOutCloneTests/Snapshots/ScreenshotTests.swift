@@ -102,6 +102,18 @@ struct ScreenshotTests {
         assertScenarioSnapshot(scenario)
     }
 
+    @Test("Download in progress screenshot")
+    func downloadInProgress() {
+        let scenario = ScreenshotScenarios.downloadInProgress()
+        assertScenarioSnapshot(scenario)
+    }
+
+    @Test("Grayscale overlay with cutout for completed download")
+    func grayscaleWithCutout() {
+        let scenario = ScreenshotScenarios.grayscaleWithCutout()
+        assertScenarioSnapshot(scenario)
+    }
+
     // MARK: - Custom Scenario
 
     @Test("Custom scenario from environment variable")

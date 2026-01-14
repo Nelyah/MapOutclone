@@ -116,7 +116,7 @@ final class InteractiveGridOverlayView: UIView {
     /// Updates the cutout regions based on the current map view state.
     /// Call this when the map camera changes or when downloaded regions change.
     func updateCutoutRegions() {
-        guard let mapView = mapView else {
+        guard let mapView else {
             cutoutScreenCorners = []
             setNeedsDisplay()
             return
@@ -132,7 +132,7 @@ final class InteractiveGridOverlayView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
-        guard let mapView = mapView else { return }
+        guard let mapView else { return }
 
         // Always recalculate screen coordinates for the current camera position
         // This ensures cutouts are correctly positioned when the map pans/zooms

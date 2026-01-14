@@ -16,6 +16,24 @@ final class OfflineManager: OfflineManaging {
         activePacks.count
     }
 
+    /// Combined progress across all active downloads (0.0 to 1.0).
+    var combinedProgress: Double {
+        let downloadingRegions = regions.filter { $0.state == .downloading }
+        guard !downloadingRegions.isEmpty else { return 0 }
+        let total = downloadingRegions.reduce(0.0) { $0 + $1.downloadProgress }
+        return total / Double(downloadingRegions.count)
+    }
+
+    /// Total bytes downloaded across all active downloads.
+    var totalDownloadedBytes: Int64 {
+        regions.filter { $0.state == .downloading }.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    /// Total size of all completed downloaded regions.
+    var totalDownloadedSize: Int64 {
+        regions.filter { $0.state == .complete }.reduce(0) { $0 + $1.sizeBytes }
+    }
+
     // MARK: - Constants
 
     /// Storage key for persisting regions metadata.
@@ -31,7 +49,8 @@ final class OfflineManager: OfflineManaging {
     // MARK: - Size Estimation
 
     func estimateSize(bounds: CoordinateBounds, style _: MapStyle, maxZoom: Int) -> Int64 {
-        let minZoom = Int(MapView.maxOnlineZoomLevel)
+        // Use grayscale threshold as min zoom - downloads start from where online tiles become grayscale
+        let minZoom = Int(MapView.grayscaleThresholdZoom)
         return TileSizeEstimator.estimateSize(bounds: bounds, minZoom: minZoom, maxZoom: maxZoom)
     }
 
@@ -130,6 +149,17 @@ final class OfflineManager: OfflineManaging {
             var mutableRegion = region
             mutableRegion.state = .downloading
             updateRegion(mutableRegion)
+        }
+    }
+
+    /// Deletes all downloaded and pending regions.
+    func deleteAllRegions() async throws {
+        // Get all regions to delete
+        let regionsToDelete = regions
+
+        // Delete each region
+        for region in regionsToDelete {
+            try await deleteRegion(region)
         }
     }
 

@@ -171,8 +171,10 @@ struct ZoomUnlockIntegrationTests {
 
         #expect(isDownloaded == true, "Zoom should be unlocked for downloaded region")
 
-        // Verify zoom would be unlocked (maxOfflineZoomLevel > maxOnlineZoomLevel)
-        #expect(MapView.maxOfflineZoomLevel > MapView.maxOnlineZoomLevel)
+        // With overzoom enabled, both levels are now equal at 17
+        // The distinction is now based on grayscale overlay, not zoom blocking
+        #expect(MapView.maxOfflineZoomLevel == MapView.maxOnlineZoomLevel)
+        #expect(MapView.grayscaleThresholdZoom < MapView.maxOfflineZoomLevel)
 
         manager.clearRegionsForTesting()
     }

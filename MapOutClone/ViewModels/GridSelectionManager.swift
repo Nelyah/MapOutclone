@@ -74,6 +74,18 @@ final class GridSelectionManager: GridSelecting {
         selectedCells.removeAll()
     }
 
+    /// Selects a cell programmatically (for pre-selection from main map).
+    /// If the cell is already selected (directly or via ancestor), this is a no-op.
+    /// - Parameter cell: The cell to select
+    func selectCell(_ cell: GridCell) {
+        // Skip if already selected (directly or via ancestor)
+        guard !isSelected(cell) else { return }
+
+        // Remove any descendants (they'll be covered by this parent)
+        removeDescendantsOf(cell)
+        selectedCells.insert(cell)
+    }
+
     // MARK: - Effective Selection
 
     /// Returns the zoom 13 cells that should be downloaded.

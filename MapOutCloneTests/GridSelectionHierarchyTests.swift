@@ -106,6 +106,9 @@ final class MockOfflineManager: OfflineManaging {
     var regions: [OfflineRegion] = []
     var fixedSizeEstimate: Int64 = 5_000_000
     var activeDownloadCount: Int = 0
+    var combinedProgress: Double = 0
+    var totalDownloadedBytes: Int64 = 0
+    var totalDownloadedSize: Int64 = 0
 
     func estimateSize(bounds _: CoordinateBounds, style _: MapStyle, maxZoom _: Int) -> Int64 {
         fixedSizeEstimate
@@ -113,6 +116,7 @@ final class MockOfflineManager: OfflineManaging {
 
     func downloadRegion(_: OfflineRegion) async throws {}
     func deleteRegion(_: OfflineRegion) async throws {}
+    func deleteAllRegions() async throws {}
     func pauseDownload(_: OfflineRegion) {}
     func resumeDownload(_: OfflineRegion) {}
 

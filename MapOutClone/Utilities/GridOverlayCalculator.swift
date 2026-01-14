@@ -124,7 +124,7 @@ enum GridOverlayCalculator {
             guard region.state == .complete else { return false }
 
             // Check if the download covers the current zoom level
-            guard zoomInt >= region.minZoom && zoomInt <= region.maxZoom else { return false }
+            guard zoomInt >= region.minZoom, zoomInt <= region.maxZoom else { return false }
 
             // Check if the download contains the cell center
             return region.bounds.contains(cellCenter)
@@ -148,7 +148,7 @@ enum GridOverlayCalculator {
         currentZoom _: Double,
         downloadedRegions: [OfflineRegion]
     ) -> [CoordinateBounds] {
-        return downloadedRegions
+        downloadedRegions
             .filter { region in
                 // Only include complete downloads
                 guard region.state == .complete else { return false }

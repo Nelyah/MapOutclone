@@ -60,7 +60,8 @@
       "mcp__sequential-thinking__sequentialthinking",
       "Bash(./Scripts/visual-debug.sh:*)",
       "mcp__serena__find_referencing_symbols",
-      "Bash(# Check for any crash reports ls -la ~/Library/Logs/DiagnosticReports/)"
+      "Bash(# Check for any crash reports ls -la ~/Library/Logs/DiagnosticReports/)",
+      "mcp__serena__write_memory"
     ]
   }
 }

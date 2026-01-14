@@ -13,6 +13,14 @@ struct DownloadSheetData: Identifiable {
     let id = UUID()
     let center: CLLocationCoordinate2D
     let zoom: Double
+    /// Optional cell to pre-select in the download view (when user taps a grid cell).
+    let preSelectedCell: GridCell?
+
+    init(center: CLLocationCoordinate2D, zoom: Double, preSelectedCell: GridCell? = nil) {
+        self.center = center
+        self.zoom = zoom
+        self.preSelectedCell = preSelectedCell
+    }
 }
 
 struct ContentView: View {
@@ -22,6 +30,7 @@ struct ContentView: View {
     @State private var downloadSheetData: DownloadSheetData?
     @State private var showingRegionsSheet = false
     @State private var showingDownloadPrompt = false
+    @State private var showingDeleteAllConfirmation = false
     @State private var currentMapCenter: CLLocationCoordinate2D?
     @State private var currentMapZoom: Double = 8
 
@@ -31,21 +40,23 @@ struct ContentView: View {
                 styleManager: styleManager,
                 offlineManager: offlineManager,
                 onZoomLimitReached: { _ in
-                    // Just show the prompt; current position is already tracked via onCameraChanged
+                    // Show the download prompt when reaching grayscale threshold
                     showingDownloadPrompt = true
                 },
                 onCameraChanged: { center, zoom in
                     currentMapCenter = center
                     currentMapZoom = zoom
+                },
+                onGridCellTapped: { cell in
+                    // Enter download mode with the tapped cell pre-selected
+                    downloadSheetData = DownloadSheetData(
+                        center: cell.bounds.center,
+                        zoom: currentMapZoom,
+                        preSelectedCell: cell
+                    )
                 }
             )
             .edgesIgnoringSafeArea(.all)
-
-            // Grey grid overlay when at zoom limit
-            if showingDownloadPrompt {
-                ZoomLimitOverlayView()
-                    .transition(.opacity)
-            }
 
             // Floating buttons
             VStack {
@@ -54,6 +65,9 @@ struct ContentView: View {
                     VStack(spacing: 12) {
                         layerButton
                         downloadButton
+                        if hasDownloadedRegions {
+                            deleteAllButton
+                        }
                         regionsButton
                     }
                 }
@@ -61,6 +75,17 @@ struct ContentView: View {
                 .padding(.trailing, 16)
 
                 Spacer()
+
+                // Combined download progress bar
+                if offlineManager.activeDownloadCount > 0 {
+                    CombinedDownloadProgressView(
+                        progress: offlineManager.combinedProgress,
+                        downloadedBytes: offlineManager.totalDownloadedBytes
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
 
                 // Download prompt
                 if showingDownloadPrompt {
@@ -82,6 +107,7 @@ struct ContentView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.3), value: showingDownloadPrompt)
+            .animation(.easeInOut(duration: 0.3), value: offlineManager.activeDownloadCount)
         }
         .sheet(isPresented: $showingStyleSheet) {
             stylePickerSheet
@@ -91,13 +117,41 @@ struct ContentView: View {
                 styleManager: styleManager,
                 offlineManager: offlineManager,
                 initialCenter: data.center,
-                initialZoom: data.zoom
+                initialZoom: data.zoom,
+                preSelectedCell: data.preSelectedCell
             )
         }
         .sheet(isPresented: $showingRegionsSheet) {
             OfflineRegionsListView(offlineManager: offlineManager)
                 .presentationDetents([.medium, .large])
         }
+        .confirmationDialog(
+            "Delete All Downloads",
+            isPresented: $showingDeleteAllConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete All (\(formattedTotalSize))", role: .destructive) {
+                Task {
+                    try? await offlineManager.deleteAllRegions()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(
+                "This will remove all \(offlineManager.regions.count) downloaded regions. " +
+                    "This action cannot be undone."
+            )
+        }
+    }
+
+    /// Whether there are any downloaded or downloading regions.
+    private var hasDownloadedRegions: Bool {
+        !offlineManager.regions.isEmpty
+    }
+
+    /// Formatted total size of all downloaded regions.
+    private var formattedTotalSize: String {
+        ByteCountFormatter.string(fromByteCount: offlineManager.totalDownloadedSize, countStyle: .file)
     }
 
     private var layerButton: some View {
@@ -150,6 +204,24 @@ struct ContentView: View {
                         .offset(x: 4, y: -4)
                 }
             }
+        }
+    }
+
+    private var deleteAllButton: some View {
+        Button {
+            showingDeleteAllConfirmation = true
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: "trash")
+                    .font(.title2)
+                Text(formattedTotalSize)
+                    .font(.caption2)
+                    .fontWeight(.medium)
+            }
+            .foregroundStyle(.red)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 8))
         }
     }
 

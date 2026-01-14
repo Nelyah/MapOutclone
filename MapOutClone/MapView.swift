@@ -4,28 +4,44 @@ import os
 import SwiftUI
 
 struct MapView: UIViewRepresentable {
-    /// Maximum zoom level for online (non-downloaded) map viewing.
-    /// Zoom levels beyond this require downloading the region for offline use.
-    static let maxOnlineZoomLevel: Double = 10
+    /// Maximum zoom level allowed for map viewing.
+    /// With overzoom enabled, tiles will scale up beyond their native resolution.
+    static let maxOnlineZoomLevel: Double = 17
 
     /// Maximum zoom level for downloaded offline regions.
     static let maxOfflineZoomLevel: Double = 17
 
+    /// Zoom level threshold at which the grayscale overlay activates.
+    /// When zoom exceeds this level without offline data, non-downloaded areas appear desaturated.
+    static let grayscaleThresholdZoom: Double = 10
+
     @Bindable var styleManager: MapStyleManager
     var offlineManager: OfflineManaging?
 
-    /// Called when the user attempts to zoom beyond the online limit without offline data.
+    /// Whether the map is currently in download mode (selecting regions to download).
+    var isInDownloadMode: Bool = false
+
+    /// Called when the user attempts to zoom beyond the grayscale threshold without offline data.
     var onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
 
     /// Called when the zoom level changes, providing the current center and zoom.
     var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
 
+    /// Called when the grayscale mode should change, with the list of cutout regions.
+    var onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?
+
+    /// Called when user taps a non-downloaded grid cell in the overlay.
+    var onGridCellTapped: ((GridCell) -> Void)?
+
     func makeCoordinator() -> Coordinator {
         Coordinator(
             styleManager: styleManager,
             offlineManager: offlineManager,
+            isInDownloadMode: isInDownloadMode,
             onZoomLimitReached: onZoomLimitReached,
-            onCameraChanged: onCameraChanged
+            onCameraChanged: onCameraChanged,
+            onGrayscaleModeChanged: onGrayscaleModeChanged,
+            onGridCellTapped: onGridCellTapped
         )
     }
 
@@ -46,8 +62,17 @@ struct MapView: UIViewRepresentable {
             coordinator?.onCameraChanged?(initialCenter, initialZoom)
         }
 
-        // Limit zoom to prevent API rate limiting (will be lifted for downloaded regions)
+        // Allow full zoom range - overzoom will scale tiles beyond their native resolution
         mapView.maximumZoomLevel = Self.maxOnlineZoomLevel
+
+        // Add interactive grid overlay for non-downloaded areas
+        let gridOverlay = InteractiveGridOverlayView.create(for: mapView)
+        gridOverlay.isHidden = true // Initially hidden
+        gridOverlay.onCellTapped = { [weak coordinator = context.coordinator] cell in
+            coordinator?.handleGridCellTapped(cell)
+        }
+        mapView.addSubview(gridOverlay)
+        context.coordinator.gridOverlay = gridOverlay
 
         configureMapView(mapView)
 
@@ -57,8 +82,11 @@ struct MapView: UIViewRepresentable {
     func updateUIView(_ mapView: MLNMapView, context: Context) {
         // Update coordinator references
         context.coordinator.offlineManager = offlineManager
+        context.coordinator.isInDownloadMode = isInDownloadMode
         context.coordinator.onZoomLimitReached = onZoomLimitReached
         context.coordinator.onCameraChanged = onCameraChanged
+        context.coordinator.onGrayscaleModeChanged = onGrayscaleModeChanged
+        context.coordinator.onGridCellTapped = onGridCellTapped
 
         // IMPORTANT: Read regions to establish SwiftUI dependency
         // This ensures updateUIView is called when regions change (e.g., download completes)
@@ -72,8 +100,8 @@ struct MapView: UIViewRepresentable {
             configureMapView(mapView)
         }
 
-        // Update zoom limit based on offline availability
-        context.coordinator.updateZoomLimit(for: mapView)
+        // Update grayscale overlay based on current state
+        context.coordinator.updateGrayscaleOverlay(for: mapView)
     }
 
     private func configureMapView(_ mapView: MLNMapView) {
@@ -99,31 +127,51 @@ struct MapView: UIViewRepresentable {
     class Coordinator: NSObject, MLNMapViewDelegate {
         var currentStyle: MapStyle
         var offlineManager: OfflineManaging?
+        var isInDownloadMode: Bool = false
         var onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?
         var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
+        var onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?
+        var onGridCellTapped: ((GridCell) -> Void)?
         var completedRegionsCount: Int = 0
+
+        /// The interactive grid overlay view for showing non-downloaded areas.
+        weak var gridOverlay: InteractiveGridOverlayView?
 
         private let styleManager: MapStyleManager
         private var hasNotifiedZoomLimit = false
+        private var lastGrayscaleState = false
 
         init(
             styleManager: MapStyleManager,
             offlineManager: OfflineManaging?,
+            isInDownloadMode: Bool,
             onZoomLimitReached: ((CLLocationCoordinate2D) -> Void)?,
-            onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
+            onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?,
+            onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?,
+            onGridCellTapped: ((GridCell) -> Void)?
         ) {
             self.styleManager = styleManager
             self.offlineManager = offlineManager
+            self.isInDownloadMode = isInDownloadMode
             self.onZoomLimitReached = onZoomLimitReached
             self.onCameraChanged = onCameraChanged
+            self.onGrayscaleModeChanged = onGrayscaleModeChanged
+            self.onGridCellTapped = onGridCellTapped
             currentStyle = styleManager.currentStyle
             super.init()
+        }
+
+        /// Handles a tap on a non-downloaded grid cell.
+        func handleGridCellTapped(_ cell: GridCell) {
+            DispatchQueue.main.async { [weak self] in
+                self?.onGridCellTapped?(cell)
+            }
         }
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             addHillshadeLayer(to: style)
             addContourLayers(to: style)
-            updateZoomLimit(for: mapView)
+            updateGrayscaleOverlay(for: mapView)
         }
 
         func mapViewDidFailLoadingMap(_: MLNMapView, withError error: any Error) {
@@ -131,8 +179,9 @@ struct MapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeAnimated _: Bool) {
-            updateZoomLimit(for: mapView)
-            checkZoomLimitReached(mapView)
+            updateGrayscaleOverlay(for: mapView)
+            checkGrayscaleThresholdReached(mapView)
+
             // Dispatch async to avoid modifying SwiftUI state during potential view updates.
             // While delegate methods are typically called asynchronously by MapLibre,
             // some can fire synchronously during initial map configuration.
@@ -143,40 +192,72 @@ struct MapView: UIViewRepresentable {
             }
         }
 
-        // MARK: - Zoom Limit
+        // MARK: - Grid Overlay
 
-        func updateZoomLimit(for mapView: MLNMapView) {
-            let center = mapView.centerCoordinate
+        /// Updates the grid overlay based on current zoom level and download mode.
+        func updateGrayscaleOverlay(for mapView: MLNMapView) {
+            let currentZoom = mapView.zoomLevel
+            let regions = offlineManager?.regions ?? []
 
-            // Check if offline data is available for this region
-            let hasOfflineData = offlineManager?.isRegionDownloaded(
-                at: center,
-                zoom: Int(MapView.maxOfflineZoomLevel),
-                style: currentStyle
-            ) ?? false
+            // Determine if grayscale should be shown
+            let shouldShowGrayscale = GrayscaleOverlayService.shouldShowGrayscale(
+                currentZoom: currentZoom,
+                isInDownloadMode: isInDownloadMode,
+                grayscaleThreshold: MapView.grayscaleThresholdZoom
+            )
 
-            let newMaxZoom = hasOfflineData ? MapView.maxOfflineZoomLevel : MapView.maxOnlineZoomLevel
+            // Calculate cutout regions and grid cells if showing overlay
+            let visibleBounds = CoordinateBounds(mapView.visibleCoordinateBounds)
 
-            // Only update if changed to avoid layout churn
-            if mapView.maximumZoomLevel != newMaxZoom {
-                mapView.maximumZoomLevel = newMaxZoom
+            if shouldShowGrayscale {
+                let cutoutBounds = GridOverlayCalculator.calculateCutoutRegions(
+                    visibleBounds: visibleBounds,
+                    currentZoom: currentZoom,
+                    downloadedRegions: regions
+                )
 
-                // Reset notification flag when transitioning to higher zoom
-                if newMaxZoom > MapView.maxOnlineZoomLevel {
-                    hasNotifiedZoomLimit = false
+                let gridCells = GridOverlayCalculator.calculateVisibleGridCells(
+                    mapView: mapView,
+                    currentZoom: currentZoom,
+                    downloadedRegions: regions
+                )
+
+                // Update the overlay
+                gridOverlay?.isHidden = false
+                gridOverlay?.cutoutBounds = cutoutBounds
+                gridOverlay?.gridCells = gridCells
+            } else {
+                gridOverlay?.isHidden = true
+                gridOverlay?.cutoutBounds = []
+                gridOverlay?.gridCells = []
+            }
+
+            // Notify if state changed
+            if shouldShowGrayscale != lastGrayscaleState {
+                lastGrayscaleState = shouldShowGrayscale
+                let cutoutBounds = shouldShowGrayscale
+                    ? GridOverlayCalculator.calculateCutoutRegions(
+                        visibleBounds: visibleBounds,
+                        currentZoom: currentZoom,
+                        downloadedRegions: regions
+                    )
+                    : []
+                DispatchQueue.main.async { [weak self] in
+                    self?.onGrayscaleModeChanged?(shouldShowGrayscale, cutoutBounds)
                 }
             }
         }
 
-        private func checkZoomLimitReached(_ mapView: MLNMapView) {
+        /// Checks if the grayscale threshold is reached and notifies if needed.
+        private func checkGrayscaleThresholdReached(_ mapView: MLNMapView) {
             let center = mapView.centerCoordinate
             let currentZoom = mapView.zoomLevel
 
-            // If at online zoom limit and no offline data, notify
-            if currentZoom >= MapView.maxOnlineZoomLevel - 0.5 {
+            // If at grayscale threshold and no offline data, notify (for download prompt)
+            if currentZoom >= MapView.grayscaleThresholdZoom - 0.5 {
                 let hasOfflineData = offlineManager?.isRegionDownloaded(
                     at: center,
-                    zoom: Int(MapView.maxOfflineZoomLevel),
+                    zoom: Int(currentZoom),
                     style: currentStyle
                 ) ?? false
 

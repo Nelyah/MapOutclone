@@ -1,5 +1,4 @@
 import CoreLocation
-import MapLibre
 
 /// Represents a geographic bounding box defined by southwest and northeast corners.
 struct CoordinateBounds: Codable, Equatable, Hashable {
@@ -34,19 +33,6 @@ struct CoordinateBounds: Codable, Equatable, Hashable {
     init(southwest: CLLocationCoordinate2D, northeast: CLLocationCoordinate2D) {
         self.southwest = Coordinate(southwest)
         self.northeast = Coordinate(northeast)
-    }
-
-    init(_ bounds: MLNCoordinateBounds) {
-        southwest = Coordinate(bounds.sw)
-        northeast = Coordinate(bounds.ne)
-    }
-
-    /// Converts to MapLibre coordinate bounds.
-    var mlnCoordinateBounds: MLNCoordinateBounds {
-        MLNCoordinateBounds(
-            sw: southwest.clLocationCoordinate,
-            ne: northeast.clLocationCoordinate
-        )
     }
 
     /// The center coordinate of the bounds.

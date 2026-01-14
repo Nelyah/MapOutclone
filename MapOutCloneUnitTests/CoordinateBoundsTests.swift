@@ -1,0 +1,175 @@
+import CoreLocation
+import Testing
+
+@Suite("CoordinateBounds Tests")
+struct CoordinateBoundsTests {
+    // MARK: - Initialization Tests
+
+    @Test("Can create bounds with coordinates")
+    func canCreateBoundsWithCoordinates() {
+        let southwest = CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0)
+        let northeast = CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        let bounds = CoordinateBounds(southwest: southwest, northeast: northeast)
+
+        #expect(bounds.southwest.latitude == 46.0)
+        #expect(bounds.southwest.longitude == 7.0)
+        #expect(bounds.northeast.latitude == 47.0)
+        #expect(bounds.northeast.longitude == 8.0)
+    }
+
+    @Test("Can create bounds from CLLocationCoordinate2D")
+    func canCreateBoundsFromCLLocationCoordinate2D() {
+        let southwest = CLLocationCoordinate2D(latitude: 46.0, longitude: 7.0)
+        let northeast = CLLocationCoordinate2D(latitude: 47.0, longitude: 8.0)
+        let bounds = CoordinateBounds(southwest: southwest, northeast: northeast)
+
+        #expect(bounds.southwest.latitude == 46.0)
+        #expect(bounds.northeast.longitude == 8.0)
+    }
+
+    // MARK: - Center Calculation Tests
+
+    @Test("Center is calculated correctly")
+    func centerIsCalculatedCorrectly() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 9.0)
+        )
+
+        #expect(bounds.center.latitude == 47.0)
+        #expect(bounds.center.longitude == 8.0)
+    }
+
+    // MARK: - Contains Tests
+
+    @Test("Contains returns true for coordinate inside bounds")
+    func containsReturnsTrueForCoordinateInsideBounds() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 9.0)
+        )
+
+        let inside = CLLocationCoordinate2D(latitude: 47.0, longitude: 8.0)
+        #expect(bounds.contains(inside))
+    }
+
+    @Test("Contains returns false for coordinate outside bounds")
+    func containsReturnsFalseForCoordinateOutsideBounds() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 9.0)
+        )
+
+        let outside = CLLocationCoordinate2D(latitude: 50.0, longitude: 8.0)
+        #expect(!bounds.contains(outside))
+    }
+
+    @Test("Contains returns true for coordinate on boundary")
+    func containsReturnsTrueForCoordinateOnBoundary() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 9.0)
+        )
+
+        let onBoundary = CLLocationCoordinate2D(latitude: 46.0, longitude: 8.0)
+        #expect(bounds.contains(onBoundary))
+    }
+
+    // MARK: - Area Calculation Tests
+
+    @Test("Approximate area is positive")
+    func approximateAreaIsPositive() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        #expect(bounds.approximateAreaKm2 > 0)
+    }
+
+    @Test("Larger bounds have larger area")
+    func largerBoundsHaveLargerArea() {
+        let smallBounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 46.5, longitude: 7.5)
+        )
+
+        let largeBounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 9.0)
+        )
+
+        #expect(largeBounds.approximateAreaKm2 > smallBounds.approximateAreaKm2)
+    }
+
+    // MARK: - Codable Tests
+
+    @Test("Bounds can be encoded and decoded")
+    func boundsCanBeEncodedAndDecoded() throws {
+        let original = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+
+        let data = try encoder.encode(original)
+        let decoded = try decoder.decode(CoordinateBounds.self, from: data)
+
+        #expect(decoded == original)
+    }
+
+    // MARK: - Equatable Tests
+
+    @Test("Equal bounds are equal")
+    func equalBoundsAreEqual() {
+        let bounds1 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        let bounds2 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        #expect(bounds1 == bounds2)
+    }
+
+    @Test("Different bounds are not equal")
+    func differentBoundsAreNotEqual() {
+        let bounds1 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        let bounds2 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 45.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        #expect(bounds1 != bounds2)
+    }
+}
+
+@Suite("CoordinateBounds.Coordinate Tests")
+struct CoordinateTests {
+    @Test("Coordinate can be created from CLLocationCoordinate2D")
+    func coordinateCanBeCreatedFromCLLocationCoordinate2D() {
+        let clCoordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
+        let coordinate = CoordinateBounds.Coordinate(clCoordinate)
+
+        #expect(coordinate.latitude == 46.5)
+        #expect(coordinate.longitude == 7.5)
+    }
+
+    @Test("Coordinate converts back to CLLocationCoordinate2D")
+    func coordinateConvertsBackToCLLocationCoordinate2D() {
+        let coordinate = CoordinateBounds.Coordinate(latitude: 46.5, longitude: 7.5)
+        let clCoordinate = coordinate.clLocationCoordinate
+
+        #expect(clCoordinate.latitude == 46.5)
+        #expect(clCoordinate.longitude == 7.5)
+    }
+}

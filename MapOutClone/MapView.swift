@@ -6,14 +6,14 @@ import SwiftUI
 struct MapView: UIViewRepresentable {
     /// Maximum zoom level allowed for map viewing.
     /// With overzoom enabled, tiles will scale up beyond their native resolution.
-    static let maxOnlineZoomLevel: Double = 17
+    static let maxOnlineZoomLevel: Double = MapConstants.maxOnlineZoomLevel
 
     /// Maximum zoom level for downloaded offline regions.
-    static let maxOfflineZoomLevel: Double = 17
+    static let maxOfflineZoomLevel: Double = MapConstants.maxOfflineZoomLevel
 
     /// Zoom level threshold at which the grayscale overlay activates.
     /// When zoom exceeds this level without offline data, non-downloaded areas appear desaturated.
-    static let grayscaleThresholdZoom: Double = 10
+    static let grayscaleThresholdZoom: Double = MapConstants.grayscaleThresholdZoom
 
     @Bindable var styleManager: MapStyleManager
     var offlineManager: OfflineManaging?

@@ -26,13 +26,50 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 # Build the app
 xcodebuild -project MapOutClone.xcodeproj -scheme MapOutClone -destination 'platform=iOS Simulator,name=iPhone 17' build
+```
 
-# Run tests
+## Testing
+
+### ALWAYS Run Unit Tests First
+
+**IMPORTANT:** When running tests, ALWAYS prioritize `MapOutCloneUnitTests` first. These tests are fast (~5-10 seconds) because they don't require simulator startup or app bundle loading. Only run integration tests when needed.
+
+### Two Test Targets
+
+| Target | Purpose | Speed | When to Use |
+|--------|---------|-------|-------------|
+| `MapOutCloneUnitTests` | Pure logic tests (models, services, view models) | Fast (~5-10s) | ALWAYS run first |
+| `MapOutCloneTests` | Integration tests requiring MapLibre/app context | Slow (~30-60s) | When testing UI or MapLibre integration |
+
+### Test Commands
+
+```bash
+# PREFERRED: Fast unit tests (no simulator startup needed)
+xcodebuild -project MapOutClone.xcodeproj -scheme MapOutCloneUnitTests -destination 'platform=iOS Simulator,name=iPhone 17' test
+
+# Integration tests (requires full simulator - use sparingly)
 xcodebuild -project MapOutClone.xcodeproj -scheme MapOutCloneTests -destination 'platform=iOS Simulator,name=iPhone 17' test
 
-# Run a single test file (build-for-testing then test-without-building with filter)
+# Run a single test file from unit tests
+xcodebuild -project MapOutClone.xcodeproj -scheme MapOutCloneUnitTests -destination 'platform=iOS Simulator,name=iPhone 17' test -only-testing:MapOutCloneUnitTests/GridCellTests
+
+# Run a single test file from integration tests
 xcodebuild -project MapOutClone.xcodeproj -scheme MapOutCloneTests -destination 'platform=iOS Simulator,name=iPhone 17' test -only-testing:MapOutCloneTests/MapViewTests
 ```
+
+### Which Tests Go Where?
+
+**MapOutCloneUnitTests** (hostless, no MapLibre):
+- Model tests (GridCell, CoordinateBounds, OfflineRegion, MapStyle)
+- Service tests (TileSizeEstimator, GrayscaleOverlayService)
+- ViewModel tests (GridSelectionManager, MapStyleManager)
+- Provider tests (GridCellProvider)
+
+**MapOutCloneTests** (app-hosted, has MapLibre):
+- MapView tests requiring UIKit/MapLibre
+- Integration tests with OfflineManager
+- SwiftUI view tests
+- Tests requiring app bundle resources
 
 ## Pre-commit Hooks (lefthook)
 
@@ -64,13 +101,12 @@ Run manually: `lefthook run pre-commit --all-files`
 - UIViewRepresentable wrapper for SwiftUI (`MapView.swift`)
 - Demo tiles: `https://demotiles.maplibre.org/style.json`
 
-## Testing
+### Test Framework
 
 Uses Apple's modern `Testing` framework (not XCTest):
 
 ```swift
 import Testing
-@testable import MapOutClone
 
 @Suite("Feature Tests")
 struct FeatureTests {
@@ -81,10 +117,7 @@ struct FeatureTests {
 }
 ```
 
-**Test Categories:**
-- Unit tests: Pure logic (ViewModels, Services)
-- Integration tests: SwiftData with in-memory container
-- SwiftUI tests: User flows and view behavior
+**Note:** Unit tests do NOT use `@testable import MapOutClone` - they compile sources directly.
 
 ## Project Vision
 

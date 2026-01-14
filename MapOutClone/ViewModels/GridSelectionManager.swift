@@ -125,7 +125,7 @@ final class GridSelectionManager: GridSelecting {
             total + offlineManager.estimateSize(
                 bounds: cell.bounds,
                 style: style,
-                maxZoom: Int(MapView.maxOfflineZoomLevel)
+                maxZoom: Int(MapConstants.maxOfflineZoomLevel)
             )
         }
     }
@@ -141,8 +141,8 @@ final class GridSelectionManager: GridSelecting {
                 name: "Grid \(cell.displayName)",
                 style: style,
                 bounds: cell.bounds,
-                minZoom: Int(MapView.maxOnlineZoomLevel),
-                maxZoom: Int(MapView.maxOfflineZoomLevel),
+                minZoom: Int(MapConstants.maxOnlineZoomLevel),
+                maxZoom: Int(MapConstants.maxOfflineZoomLevel),
                 parentCellID: cell.minimumZoomAncestor.id
             )
         }
@@ -182,14 +182,16 @@ final class GridSelectionManager: GridSelecting {
 
 // MARK: - Convenience Methods
 
-extension GridSelectionManager {
-    /// Creates a manager with the default offline manager.
-    ///
-    /// - Warning: Prefer using `init(offlineManager:)` for better testability
-    ///   and dependency injection. This convenience initializer creates a concrete
-    ///   `OfflineManager` instance, which makes unit testing more difficult.
-    @available(*, deprecated, message: "Use init(offlineManager:) for better testability")
-    convenience init() {
-        self.init(offlineManager: OfflineManager())
+#if !UNIT_TESTS
+    extension GridSelectionManager {
+        /// Creates a manager with the default offline manager.
+        ///
+        /// - Warning: Prefer using `init(offlineManager:)` for better testability
+        ///   and dependency injection. This convenience initializer creates a concrete
+        ///   `OfflineManager` instance, which makes unit testing more difficult.
+        @available(*, deprecated, message: "Use init(offlineManager:) for better testability")
+        convenience init() {
+            self.init(offlineManager: OfflineManager())
+        }
     }
-}
+#endif

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		891987D12F14380000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987D02F14380000DF8FCA /* MapLibre */; };
 		891987E12F14390000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987E02F14390000DF8FCA /* MapLibre */; };
+		89F2262C2F17A29C002113BC /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 89198A012F15000000DF0001 /* SnapshotTesting */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -52,6 +53,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				89F2262C2F17A29C002113BC /* SnapshotTesting in Frameworks */,
 				891987E12F14390000DF8FCA /* MapLibre in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -122,6 +124,7 @@
 			name = MapOutCloneTests;
 			packageProductDependencies = (
 				891987E02F14390000DF8FCA /* MapLibre */,
+				89198A012F15000000DF0001 /* SnapshotTesting */,
 			);
 			productName = MapOutCloneTests;
 			productReference = 891987E32F14390000DF8FCA /* MapOutCloneTests.xctest */;
@@ -157,6 +160,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				891987CF2F14380000DF8FCA /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+				89198A002F15000000DF0001 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 891987BC2F1436B700DF8FCA /* Products */;
@@ -476,6 +480,14 @@
 				minimumVersion = 6.0.0;
 			};
 		};
+		89198A002F15000000DF0001 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.17.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -488,6 +500,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 891987CF2F14380000DF8FCA /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
 			productName = MapLibre;
+		};
+		89198A012F15000000DF0001 /* SnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 89198A002F15000000DF0001 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

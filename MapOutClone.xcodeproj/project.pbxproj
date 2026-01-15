@@ -33,10 +33,13 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				ContentView.swift,
+				DI/DIContainer.swift,
 				"Extensions/CoordinateBounds+MapLibre.swift",
 				MapOutCloneApp.swift,
 				MapView.swift,
 				Utilities/GridOverlayCalculator.swift,
+				Utilities/MapLayerConfigurator.swift,
+				Utilities/OfflineNetworkBlocker.swift,
 				ViewModels/OfflineManager.swift,
 				Views/CombinedDownloadProgressView.swift,
 				Views/DesaturationOverlayView.swift,

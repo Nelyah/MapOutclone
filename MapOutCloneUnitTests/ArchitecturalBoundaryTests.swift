@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import Testing
 
@@ -19,15 +20,15 @@ struct ArchitecturalBoundaryTests {
 
         // CoordinateBounds - pure domain model
         let bounds = CoordinateBounds(
-            southwest: .init(latitude: 48.0, longitude: 2.0),
-            northeast: .init(latitude: 49.0, longitude: 3.0)
+            southwest: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 2.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 49.0, longitude: 3.0)
         )
         #expect(bounds.southwest.latitude == 48.0)
 
         // OfflineRegion - pure domain model
         let region = OfflineRegion(
-            id: "test",
             name: "Test Region",
+            style: .standard,
             bounds: bounds,
             minZoom: 10,
             maxZoom: 14
@@ -35,8 +36,8 @@ struct ArchitecturalBoundaryTests {
         #expect(region.name == "Test Region")
 
         // MapStyle - pure domain model
-        let style = MapStyle.openStreetMap
-        #expect(style.name == "OpenStreetMap")
+        let style = MapStyle.standard
+        #expect(style.displayName == "Standard")
 
         // MapDefaults - pure domain constants
         #expect(MapDefaults.initialZoom > 0)
@@ -57,8 +58,8 @@ struct ArchitecturalBoundaryTests {
 
         // TileSizeEstimator - pure domain service
         let bounds = CoordinateBounds(
-            southwest: .init(latitude: 48.0, longitude: 2.0),
-            northeast: .init(latitude: 49.0, longitude: 3.0)
+            southwest: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 2.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 49.0, longitude: 3.0)
         )
         let size = TileSizeEstimator.estimateSize(bounds: bounds, minZoom: 10, maxZoom: 12)
         #expect(size > 0)
@@ -66,7 +67,7 @@ struct ArchitecturalBoundaryTests {
         // GridCellProvider - pure domain service
         let provider = GridCellProvider()
         let cell = provider.cellAt(
-            coordinate: .init(latitude: 48.5, longitude: 2.5),
+            coordinate: CLLocationCoordinate2D(latitude: 48.5, longitude: 2.5),
             zoom: 10
         )
         #expect(cell.zoom == 10)
@@ -81,7 +82,7 @@ struct ArchitecturalBoundaryTests {
         // GridCellProviding - can be used as a type
         let provider: GridCellProviding = GridCellProvider()
         let cell = provider.cellAt(
-            coordinate: .init(latitude: 48.5, longitude: 2.5),
+            coordinate: CLLocationCoordinate2D(latitude: 48.5, longitude: 2.5),
             zoom: 10
         )
         #expect(cell.zoom == 10)

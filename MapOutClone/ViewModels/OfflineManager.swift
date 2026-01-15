@@ -12,6 +12,9 @@ final class OfflineManager: OfflineManaging {
     private var activePacks: [UUID: MLNOfflinePack] = [:]
     private var packObservers: [UUID: NSObjectProtocol] = [:]
 
+    /// Repository for persisting region metadata.
+    private let regionRepository: OfflineRegionRepository
+
     var activeDownloadCount: Int {
         activePacks.count
     }
@@ -66,14 +69,13 @@ final class OfflineManager: OfflineManaging {
         }
     }
 
-    // MARK: - Constants
-
-    /// Storage key for persisting regions metadata.
-    private static let regionsStorageKey = "offline_regions"
-
     // MARK: - Initialization
 
-    init() {
+    /// Creates an OfflineManager with the given repository for persistence.
+    ///
+    /// - Parameter regionRepository: Repository for storing region metadata.
+    init(regionRepository: OfflineRegionRepository = FileOfflineRegionRepository()) {
+        self.regionRepository = regionRepository
         Self.logDebug("OfflineManager init, instance=\(ObjectIdentifier(self))")
         loadRegionsFromStorage()
         syncWithOfflineStorage()
@@ -309,22 +311,25 @@ final class OfflineManager: OfflineManaging {
     /// Clears all regions for testing purposes.
     func clearRegionsForTesting() {
         regions.removeAll()
-        UserDefaults.standard.removeObject(forKey: Self.regionsStorageKey)
+        try? regionRepository.clearAll()
     }
 
     // MARK: - Persistence
 
     private func saveRegionsToStorage() {
-        if let data = try? JSONEncoder().encode(regions) {
-            UserDefaults.standard.set(data, forKey: Self.regionsStorageKey)
+        do {
+            try regionRepository.saveRegions(regions)
+        } catch {
+            Self.logDebug("Failed to save regions: \(error.localizedDescription)")
         }
     }
 
     private func loadRegionsFromStorage() {
-        if let data = UserDefaults.standard.data(forKey: Self.regionsStorageKey),
-           let storedRegions = try? JSONDecoder().decode([OfflineRegion].self, from: data)
-        {
-            regions = storedRegions
+        do {
+            regions = try regionRepository.loadRegions()
+        } catch {
+            Self.logDebug("Failed to load regions: \(error.localizedDescription)")
+            regions = []
         }
     }
 

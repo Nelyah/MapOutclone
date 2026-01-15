@@ -31,8 +31,19 @@ final class DIContainer {
     /// Shared container instance.
     static let shared = DIContainer()
 
+    /// Repository for offline region persistence.
+    /// Initialized first to allow migration before OfflineManager loads data.
+    lazy var offlineRegionRepository: OfflineRegionRepository = {
+        let repository = FileOfflineRegionRepository()
+        // Migrate legacy data from UserDefaults on first access
+        FileOfflineRegionRepository.migrateFromUserDefaults(to: repository)
+        return repository
+    }()
+
     /// Manager for offline map region downloads and persistence.
-    lazy var offlineManager: any OfflineManaging = OfflineManager()
+    lazy var offlineManager: any OfflineManaging = OfflineManager(
+        regionRepository: offlineRegionRepository
+    )
 
     /// Manager for map style/layer selection.
     lazy var styleManager: any MapStyleProviding = MapStyleManager()

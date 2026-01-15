@@ -8,6 +8,8 @@ import os
 enum RasterStyleBuilder {
     /// Creates a MapLibre-compatible style JSON string for raster tiles with contour support.
     ///
+    /// - Note: This method delegates to `StyleJSONBuilder.buildRasterStyle` for consistency.
+    ///
     /// - Parameters:
     ///   - tileURLTemplate: The URL template for raster tiles (e.g., "https://tile.opentopomap.org/{z}/{x}/{y}.png")
     ///   - styleName: Optional name for the style (default: "RasterStyle")
@@ -18,43 +20,17 @@ enum RasterStyleBuilder {
         styleName: String = "RasterStyle",
         includeContours: Bool = true
     ) -> String {
-        let contourProvider = MapTilerContourProvider()
-
-        // Build contour source JSON if enabled
-        let contourSourceJSON = includeContours ? """
-            ,
-                "contours": {
-                    "type": "vector",
-                    "tiles": ["\(contourProvider.tileURLTemplate)"],
-                    "minzoom": \(contourProvider.minZoom),
-                    "maxzoom": \(contourProvider.maxZoom)
-                }
-        """ : ""
-
-        return """
-        {
-            "version": 8,
-            "name": "\(styleName)",
-            "sources": {
-                "raster-tiles": {
-                    "type": "raster",
-                    "tiles": ["\(tileURLTemplate)"],
-                    "tileSize": 256,
-                    "minzoom": 0,
-                    "maxzoom": 17
-                }\(contourSourceJSON)
-            },
-            "layers": [
-                {
-                    "id": "raster-layer",
-                    "type": "raster",
-                    "source": "raster-tiles",
-                    "minzoom": 0,
-                    "maxzoom": 22
-                }
-            ]
+        guard let data = try? StyleJSONBuilder.buildRasterStyle(
+            tileURL: tileURLTemplate,
+            name: styleName,
+            includeContours: includeContours
+        ),
+            let string = String(data: data, encoding: .utf8)
+        else {
+            AppLogger.style.error("Failed to build raster style JSON")
+            return "{}"
         }
-        """
+        return string
     }
 
     /// Saves a style JSON string to a temporary file and returns the URL.

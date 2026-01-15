@@ -177,10 +177,12 @@ struct MapView: UIViewRepresentable {
                 "🗻 About to add contours - zoom=\(currentZoom), minZoomRequired=\(contourProvider.minZoom)"
             )
             MapLayerConfigurator.addContourLayers(to: style, using: contourProvider)
+
+            // Verify contour layers using LayerRegistry
             let hasContourSource = style.source(withIdentifier: "contours") != nil
             let contourLayerIDs = style.layers
                 .compactMap { $0.identifier }
-                .filter { $0.hasPrefix("contour-") }
+                .filter { $0.hasPrefix(LayerID.Namespace.contour.rawValue) }
                 .joined(separator: ",")
             AppLogger.map.notice(
                 "🗻 POST-ADD CHECK: source=\(hasContourSource), layers=\(contourLayerIDs)"

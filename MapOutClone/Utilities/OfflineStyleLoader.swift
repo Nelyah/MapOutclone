@@ -53,8 +53,8 @@ enum OfflineStyleLoader {
             withIntermediateDirectories: true
         )
 
-        // v6: Contour layers in style JSON (not programmatic) for reliable rendering
-        let modifiedStyleURL = cacheDirectory.appendingPathComponent("offline-style-v6.json")
+        // v12: Fix layer ID verification, force regeneration
+        let modifiedStyleURL = cacheDirectory.appendingPathComponent("offline-style-v12.json")
 
         // Return existing file if valid - don't regenerate!
         // Regenerating changes file timestamp which breaks MLNOfflineStorage cache key matching.
@@ -139,62 +139,12 @@ enum OfflineStyleLoader {
             newLayers.append(layer)
         }
 
-        // Add contour source for offline contour tiles
+        // Add contour source and layers via StyleJSONBuilder for consistency
         let contourProvider = MapTilerContourProvider()
-        sources["contours"] = [
-            "type": "vector",
-            "tiles": [contourProvider.tileURLTemplate],
-            "minzoom": contourProvider.minZoom,
-            "maxzoom": contourProvider.maxZoom,
-        ]
+        sources[SourceID.contours.identifier] = StyleJSONBuilder.contourSourceJSON(using: contourProvider)
         print("OfflineStyleLoader: Added contour source (zoom \(contourProvider.minZoom)-\(contourProvider.maxZoom))")
 
-        // Add contour layers to style JSON (not programmatically)
-        // This ensures source and layers are both in JSON, which MapLibre handles reliably.
-        let contourLayers: [[String: Any]] = [
-            [
-                "id": "contour-lines-minor",
-                "type": "line",
-                "source": "contours",
-                "source-layer": contourProvider.sourceLayerIdentifier,
-                "minzoom": contourProvider.minZoom,
-                "paint": [
-                    "line-color": "rgba(139, 90, 43, 0.6)",
-                    "line-width": 1.0,
-                ],
-            ],
-            [
-                "id": "contour-lines-major",
-                "type": "line",
-                "source": "contours",
-                "source-layer": contourProvider.sourceLayerIdentifier,
-                "minzoom": contourProvider.minZoom,
-                "filter": ["==", ["%", ["get", contourProvider.elevationProperty], 50], 0],
-                "paint": [
-                    "line-color": "rgba(139, 90, 43, 0.8)",
-                    "line-width": 2.0,
-                ],
-            ],
-            [
-                "id": "contour-labels",
-                "type": "symbol",
-                "source": "contours",
-                "source-layer": contourProvider.sourceLayerIdentifier,
-                "minzoom": contourProvider.minZoom + 2,
-                "filter": ["==", ["%", ["get", contourProvider.elevationProperty], 50], 0],
-                "layout": [
-                    "symbol-placement": "line",
-                    "text-field": ["concat", ["to-string", ["get", contourProvider.elevationProperty]], "m"],
-                    "text-size": 10,
-                    "text-max-angle": 25,
-                ],
-                "paint": [
-                    "text-color": "rgba(139, 90, 43, 1)",
-                    "text-halo-color": "rgba(255, 255, 255, 0.8)",
-                    "text-halo-width": 1.5,
-                ],
-            ],
-        ]
+        let contourLayers = StyleJSONBuilder.contourLayersJSON(using: contourProvider)
         newLayers.append(contentsOf: contourLayers)
         print("OfflineStyleLoader: Added \(contourLayers.count) contour layers to style JSON")
 

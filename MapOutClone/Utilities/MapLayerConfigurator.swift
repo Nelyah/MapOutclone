@@ -3,76 +3,56 @@ import os
 import UIKit
 
 /// Configures additional map layers like hillshade and contour lines.
+///
+/// Uses the `PostLoadModifier` protocol to formalize programmatic modifications
+/// that cannot be included in the style JSON file.
 enum MapLayerConfigurator {
-    // MARK: - Bundled MBTiles (Base Tiles)
+    // MARK: - Registered Modifiers
 
-    /// Adds the bundled MBTiles source for zoom 0-6.
-    /// The base layers already exist in the style JSON (from OfflineStyleLoader) - they just
-    /// need this source to be available. This approach preserves the original layer predicates/filters.
-    /// - Parameter style: The map style to add the source to.
-    static func addBundledMBTilesLayers(to style: MLNStyle) {
-        guard let config = OfflineStyleLoader.mbtilesConfig else {
-            AppLogger.map.warning("📦 No bundled MBTiles available - skipping")
-            return
+    /// All post-load modifiers to apply in order.
+    ///
+    /// These modifiers are applied after the style finishes loading. Each modifier
+    /// documents why it cannot be included in the style JSON.
+    static let modifiers: [PostLoadModifier] = [
+        MBTilesSourceModifier(),
+        HillshadeModifier(),
+    ]
+
+    /// Applies all registered post-load modifications to the style.
+    ///
+    /// This is the preferred entry point for applying style modifications.
+    /// Modifiers are applied in order and each logs its actions.
+    ///
+    /// - Parameter style: The fully-loaded MLNStyle to modify.
+    static func applyPostLoadModifications(to style: MLNStyle) {
+        for modifier in modifiers {
+            AppLogger.map.debug(
+                "Applying \(type(of: modifier)): \(modifier.reason)"
+            )
+            modifier.apply(to: style)
         }
-
-        // Skip if already added
-        guard style.source(withIdentifier: config.sourceID) == nil else {
-            AppLogger.map.notice("📦 MBTiles source already exists - skipping")
-            return
-        }
-
-        // Create the mbtiles source - base layers in style JSON reference this
-        let mbtilesSource = MLNVectorTileSource(
-            identifier: config.sourceID,
-            tileURLTemplates: [config.mbtilesURL.absoluteString],
-            options: [
-                .maximumZoomLevel: NSNumber(value: config.maxZoom),
-            ]
-        )
-        style.addSource(mbtilesSource)
-
-        // Count how many layers reference this source (for logging)
-        let baseLayerCount = style.layers.filter { layer in
-            guard let vectorLayer = layer as? MLNVectorStyleLayer else { return false }
-            return vectorLayer.sourceIdentifier == config.sourceID
-        }.count
-
-        AppLogger.map.notice("📦 Added bundled MBTiles source: \(config.sourceID) (\(baseLayerCount) layers use it)")
     }
 
-    // MARK: - Hillshade
+    // MARK: - Legacy Methods (delegate to modifiers)
+
+    /// Adds the bundled MBTiles source for zoom 0-6.
+    ///
+    /// - Note: This method delegates to `MBTilesSourceModifier`. Prefer using
+    ///   `applyPostLoadModifications(to:)` which applies all modifiers.
+    ///
+    /// - Parameter style: The map style to add the source to.
+    static func addBundledMBTilesLayers(to style: MLNStyle) {
+        MBTilesSourceModifier().apply(to: style)
+    }
 
     /// Adds a hillshade layer using AWS Terrain Tiles.
+    ///
+    /// - Note: This method delegates to `HillshadeModifier`. Prefer using
+    ///   `applyPostLoadModifications(to:)` which applies all modifiers.
+    ///
+    /// - Parameter style: The map style to add the layer to.
     static func addHillshadeLayer(to style: MLNStyle) {
-        // Skip if hillshade already exists (e.g., from style reload)
-        guard style.source(withIdentifier: "terrain-dem") == nil else { return }
-
-        // Create DEM source using AWS Terrain Tiles (Terrarium encoding)
-        let demSource = MLNRasterDEMSource(
-            identifier: "terrain-dem",
-            tileURLTemplates: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-            options: [
-                .tileSize: 256,
-                .maximumZoomLevel: 14,
-                .demEncoding: NSNumber(value: MLNDEMEncoding.terrarium.rawValue),
-            ]
-        )
-        style.addSource(demSource)
-
-        // Create hillshade layer
-        let hillshade = MLNHillshadeStyleLayer(identifier: "hillshade", source: demSource)
-        hillshade.hillshadeExaggeration = NSExpression(forConstantValue: 0.3)
-        hillshade.hillshadeIlluminationDirection = NSExpression(forConstantValue: 315)
-        hillshade.hillshadeShadowColor = NSExpression(forConstantValue: UIColor.black.withAlphaComponent(0.3))
-        hillshade.hillshadeHighlightColor = NSExpression(forConstantValue: UIColor.white.withAlphaComponent(0.3))
-
-        // Insert below first symbol layer so labels stay on top
-        if let firstSymbol = style.layers.first(where: { $0 is MLNSymbolStyleLayer }) {
-            style.insertLayer(hillshade, below: firstSymbol)
-        } else {
-            style.addLayer(hillshade)
-        }
+        HillshadeModifier().apply(to: style)
     }
 
     // MARK: - Contour Lines
@@ -86,6 +66,26 @@ enum MapLayerConfigurator {
     static func addContourLayers(to style: MLNStyle, using provider: ContourTileProviding) {
         AppLogger.map.notice("🗻 addContourLayers CALLED (verification only)")
 
+        // Debug: Show all offline packs and their style URLs
+        if let packs = MLNOfflineStorage.shared.packs {
+            AppLogger.map.notice("🗻 OFFLINE PACKS: \(packs.count) total")
+            for (index, pack) in packs.enumerated() {
+                if let region = pack.region as? MLNTilePyramidOfflineRegion {
+                    let progress = pack.progress
+                    AppLogger.map.notice(
+                        "🗻 Pack[\(index)]: zoom \(Int(region.minimumZoomLevel))-\(Int(region.maximumZoomLevel)), style: \(region.styleURL.lastPathComponent), resources: \(progress.countOfResourcesCompleted)/\(progress.countOfResourcesExpected)"
+                    )
+                }
+            }
+        } else {
+            AppLogger.map.notice("🗻 OFFLINE PACKS: none")
+        }
+
+        // Log current display style URL for comparison
+        if let currentStyleURL = OfflineStyleLoader.offlineStyleURL() {
+            AppLogger.map.notice("🗻 CURRENT DISPLAY STYLE: \(currentStyleURL.lastPathComponent)")
+        }
+
         // Log the tile URL template (mask API key for security)
         let maskedURL = provider.tileURLTemplate.replacingOccurrences(
             of: "key=[^&]+",
@@ -98,24 +98,32 @@ enum MapLayerConfigurator {
         )
 
         // Verify source exists (from style JSON)
-        let hasSource = style.source(withIdentifier: "contours") != nil
+        let hasSource = style.source(withIdentifier: SourceID.contours.identifier) != nil
         AppLogger.map.notice("🗻 Contour source from style JSON: \(hasSource)")
 
-        // Verify layers exist (from style JSON)
-        let hasMinor = style.layer(withIdentifier: "contour-lines-minor") != nil
-        let hasMajor = style.layer(withIdentifier: "contour-lines-major") != nil
-        let hasLabels = style.layer(withIdentifier: "contour-labels") != nil
+        // Verify layers exist (from style JSON) using LayerID for type safety
+        let hasContour = style.layer(withIdentifier: LayerID.contour.identifier) != nil
+        let hasIndex = style.layer(withIdentifier: LayerID.contourIndex.identifier) != nil
+        let hasLabels = style.layer(withIdentifier: LayerID.contourLabel.identifier) != nil
         AppLogger.map.notice(
-            "🗻 LAYER VERIFICATION: minor=\(hasMinor), major=\(hasMajor), labels=\(hasLabels)"
+            "🗻 LAYER VERIFICATION: contour=\(hasContour), index=\(hasIndex), labels=\(hasLabels)"
         )
 
-        // Log layer positions
+        // Log layer positions using LayerID namespace prefix
         let allLayerIDs = style.layers.map(\.identifier)
         let contourIndices = allLayerIDs.enumerated()
-            .filter { $0.element.hasPrefix("contour") }
+            .filter { $0.element.hasPrefix(LayerID.Namespace.contour.rawValue) }
             .map { "[\($0.offset)]=\($0.element)" }
             .joined(separator: ", ")
-        AppLogger.map.notice("🗻 Contour layer positions: \(contourIndices)")
+        AppLogger.map.notice("🗻 Contour layer positions: \(contourIndices.isEmpty ? "NONE FOUND" : contourIndices)")
         AppLogger.map.notice("🗻 Total layers: \(allLayerIDs.count)")
+
+        // Log all sources for debugging
+        let allSources = style.sources.map(\.identifier)
+        AppLogger.map.notice("🗻 All sources: \(allSources.joined(separator: ", "))")
+
+        // Log last 10 layer IDs to see if contours are at the end
+        let lastLayers = allLayerIDs.suffix(10)
+        AppLogger.map.notice("🗻 Last 10 layers: \(lastLayers.joined(separator: ", "))")
     }
 }

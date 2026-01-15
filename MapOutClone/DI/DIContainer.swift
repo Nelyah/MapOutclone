@@ -40,10 +40,15 @@ final class DIContainer {
         return repository
     }()
 
+    /// Network blocking policy for offline map operations.
+    /// Uses the shared OfflineNetworkBlocker singleton by default.
+    lazy var networkBlockingPolicy: NetworkBlockingPolicy = OfflineNetworkBlocker.shared
+
     /// Manager for offline map region downloads and persistence.
     /// Returns concrete type to preserve @Observable tracking in SwiftUI views.
     lazy var offlineManager: OfflineManager = OfflineManager(
-        regionRepository: offlineRegionRepository
+        regionRepository: offlineRegionRepository,
+        networkPolicy: networkBlockingPolicy
     )
 
     /// Manager for map style/layer selection.

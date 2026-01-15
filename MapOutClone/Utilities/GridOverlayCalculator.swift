@@ -2,10 +2,13 @@ import CoreLocation
 import Foundation
 import MapLibre
 
-/// Pure logic service for calculating grid overlay state and geometry.
+/// MapLibre adapter for calculating grid overlay screen positions.
 ///
-/// This service determines which grid cells are visible on screen
-/// and which cells have been downloaded (should be shown as cutouts).
+/// This adapter handles the MapLibre-specific coordinate conversion needed
+/// to display grid cells on screen. Pure business logic (download status,
+/// cutout calculation) is delegated to `GrayscaleOverlayService` in the Domain layer.
+///
+/// - Note: For pure logic without MapLibre dependencies, see `GrayscaleOverlayService`.
 enum GridOverlayCalculator {
     // MARK: - Grid Cell Calculation
 
@@ -103,8 +106,7 @@ enum GridOverlayCalculator {
 
     /// Determines if a grid cell has been downloaded at the current zoom level.
     ///
-    /// A cell is considered downloaded if there's a completed download region
-    /// that contains the cell's center and covers the current zoom level.
+    /// Delegates to GrayscaleOverlayService to avoid duplicating download check logic.
     ///
     /// - Parameters:
     ///   - cell: The grid cell to check
@@ -117,26 +119,20 @@ enum GridOverlayCalculator {
         downloadedRegions: [OfflineRegion]
     ) -> Bool {
         let cellCenter = cell.bounds.center
-        let zoomInt = Int(currentZoom)
-
-        return downloadedRegions.contains { region in
-            // Only consider complete downloads
-            guard region.state == .complete else { return false }
-
-            // Check if the download covers the current zoom level
-            guard zoomInt >= region.minZoom, zoomInt <= region.maxZoom else { return false }
-
-            // Check if the download contains the cell center
-            return region.bounds.contains(cellCenter)
-        }
+        let coordinate = CoordinateBounds.Coordinate(
+            latitude: cellCenter.latitude,
+            longitude: cellCenter.longitude
+        )
+        return GrayscaleOverlayService.hasOfflineData(
+            at: coordinate,
+            currentZoom: currentZoom,
+            downloadedRegions: downloadedRegions
+        )
     }
 
     /// Calculates cutout bounds for downloaded regions that intersect visible area.
     ///
-    /// This returns the bounds of downloaded regions that should be "cut out"
-    /// from the gray overlay, allowing the map tiles to show through.
-    /// Cutouts are shown for all completed downloads regardless of the current zoom level,
-    /// since a downloaded region represents available offline data.
+    /// Delegates to GrayscaleOverlayService to avoid duplicating cutout logic.
     ///
     /// - Parameters:
     ///   - visibleBounds: The currently visible map bounds
@@ -145,17 +141,13 @@ enum GridOverlayCalculator {
     /// - Returns: Array of bounds representing downloaded areas to cut out
     static func calculateCutoutRegions(
         visibleBounds: CoordinateBounds,
-        currentZoom _: Double,
+        currentZoom: Double,
         downloadedRegions: [OfflineRegion]
     ) -> [CoordinateBounds] {
-        downloadedRegions
-            .filter { region in
-                // Only include complete downloads
-                guard region.state == .complete else { return false }
-
-                // Only include regions that intersect with visible bounds
-                return visibleBounds.intersects(region.bounds)
-            }
-            .map(\.bounds)
+        GrayscaleOverlayService.calculateCutoutRegions(
+            visibleBounds: visibleBounds,
+            currentZoom: currentZoom,
+            downloadedRegions: downloadedRegions
+        )
     }
 }

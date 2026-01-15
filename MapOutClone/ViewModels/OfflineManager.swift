@@ -15,6 +15,9 @@ final class OfflineManager: OfflineManaging {
     /// Repository for persisting region metadata.
     private let regionRepository: OfflineRegionRepository
 
+    /// Policy for controlling network blocking during downloads.
+    private var networkPolicy: NetworkBlockingPolicy
+
     var activeDownloadCount: Int {
         activePacks.count
     }
@@ -43,7 +46,7 @@ final class OfflineManager: OfflineManaging {
     var isDownloadModeEnabled: Bool = false {
         didSet {
             // Sync network blocker state: blocking should be DISABLED when downloads are ENABLED
-            OfflineNetworkBlocker.shared.isBlockingEnabled = !isDownloadModeEnabled
+            networkPolicy.isBlockingEnabled = !isDownloadModeEnabled
             Self.logDebug("isDownloadModeEnabled changed from \(oldValue) to \(isDownloadModeEnabled)")
         }
     }
@@ -71,11 +74,17 @@ final class OfflineManager: OfflineManaging {
 
     // MARK: - Initialization
 
-    /// Creates an OfflineManager with the given repository for persistence.
+    /// Creates an OfflineManager with the given dependencies.
     ///
-    /// - Parameter regionRepository: Repository for storing region metadata.
-    init(regionRepository: OfflineRegionRepository = FileOfflineRegionRepository()) {
+    /// - Parameters:
+    ///   - regionRepository: Repository for storing region metadata.
+    ///   - networkPolicy: Policy for controlling network blocking during downloads.
+    init(
+        regionRepository: OfflineRegionRepository = FileOfflineRegionRepository(),
+        networkPolicy: NetworkBlockingPolicy = OfflineNetworkBlocker.shared
+    ) {
         self.regionRepository = regionRepository
+        self.networkPolicy = networkPolicy
         Self.logDebug("OfflineManager init, instance=\(ObjectIdentifier(self))")
         loadRegionsFromStorage()
         syncWithOfflineStorage()

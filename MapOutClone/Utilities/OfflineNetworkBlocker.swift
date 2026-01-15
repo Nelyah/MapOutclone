@@ -7,7 +7,7 @@ import Foundation
 
     /// Blocks network tile requests to enforce offline-only map display.
     /// Downloaded tiles are served from MLNOfflineStorage cache, but new tile requests are blocked.
-    final class OfflineNetworkBlocker: NSObject, MLNNetworkConfigurationDelegate {
+    final class OfflineNetworkBlocker: NSObject, MLNNetworkConfigurationDelegate, NetworkBlockingPolicy {
         /// Singleton instance.
         static let shared = OfflineNetworkBlocker()
 
@@ -95,7 +95,7 @@ import Foundation
     }
 #else
     // Stub for unit tests that don't have MapLibre
-    final class OfflineNetworkBlocker {
+    final class OfflineNetworkBlocker: NetworkBlockingPolicy {
         static let shared = OfflineNetworkBlocker()
         var isBlockingEnabled: Bool = true
 

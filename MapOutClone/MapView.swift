@@ -36,9 +36,11 @@ struct MapView: UIViewRepresentable {
         // Get the style URL BEFORE creating the map view to prevent MapLibre
         // from defaulting to demo tiles while we configure the view.
         let initialStyleURL = getInitialStyleURL()
+        AppLogger.map.notice("🚀 makeUIView: Creating MLNMapView with style URL: \(initialStyleURL?.absoluteString ?? "nil")")
 
         let mapView = MLNMapView(frame: .zero, styleURL: initialStyleURL)
         mapView.delegate = context.coordinator
+        AppLogger.map.notice("🚀 makeUIView: Delegate set to coordinator")
         mapView.automaticallyAdjustsContentInset = false
 
         // Set initial camera to a reasonable location
@@ -108,7 +110,10 @@ struct MapView: UIViewRepresentable {
             for: styleManager.currentStyle,
             context: .display
         ) {
+            AppLogger.map.notice("🎨 configureMapView: Setting styleURL to \(styleURL.absoluteString)")
             mapView.styleURL = styleURL
+        } else {
+            AppLogger.map.error("🎨 configureMapView: Failed to resolve style URL!")
         }
     }
 
@@ -155,8 +160,39 @@ struct MapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+            let currentZoom = mapView.zoomLevel
+            AppLogger.map.notice("🗺️ STYLE LOADED: zoom=\(currentZoom), styleName=\(style.name ?? "unnamed")")
+            AppLogger.map.notice(
+                "🗺️ Blocking status: \(OfflineNetworkBlocker.shared.isBlockingEnabled ? "BLOCKING" : "ALLOWING")"
+            )
+
+            // Add bundled MBTiles source and layers for zoom 0-6
+            // (not included in style JSON to avoid mbtiles:// URL issues during downloads)
+            MapLayerConfigurator.addBundledMBTilesLayers(to: style)
+
             MapLayerConfigurator.addHillshadeLayer(to: style)
-            MapLayerConfigurator.addContourLayers(to: style)
+            // Create provider directly to avoid @MainActor isolation issues
+            let contourProvider = MapTilerContourProvider()
+            AppLogger.map.notice(
+                "🗻 About to add contours - zoom=\(currentZoom), minZoomRequired=\(contourProvider.minZoom)"
+            )
+            MapLayerConfigurator.addContourLayers(to: style, using: contourProvider)
+            let hasContourSource = style.source(withIdentifier: "contours") != nil
+            let contourLayerIDs = style.layers
+                .compactMap { $0.identifier }
+                .filter { $0.hasPrefix("contour-") }
+                .joined(separator: ",")
+            AppLogger.map.notice(
+                "🗻 POST-ADD CHECK: source=\(hasContourSource), layers=\(contourLayerIDs)"
+            )
+
+            // Log current zoom vs required zoom prominently
+            if currentZoom < Double(contourProvider.minZoom) {
+                AppLogger.map.warning(
+                    "⚠️ ZOOM TOO LOW for contours: current=\(currentZoom), required>=\(contourProvider.minZoom)"
+                )
+            }
+
             updateGrayscaleOverlay(for: mapView)
         }
 
@@ -172,6 +208,15 @@ struct MapView: UIViewRepresentable {
             // some can fire synchronously during initial map configuration.
             let center = mapView.centerCoordinate
             let zoom = mapView.zoomLevel
+
+            // Log zoom level changes for contour debugging (minZoom=9)
+            let contourMinZoom = 9.0
+            if zoom >= contourMinZoom {
+                AppLogger.map.debug("🔍 Zoom=\(String(format: "%.1f", zoom)) - contours SHOULD be visible")
+            } else {
+                AppLogger.map.debug("🔍 Zoom=\(String(format: "%.1f", zoom)) - contours hidden (need >=\(contourMinZoom))")
+            }
+
             DispatchQueue.main.async { [weak self] in
                 self?.onCameraChanged?(center, zoom)
             }

@@ -43,6 +43,9 @@ enum OfflineStyleLoader {
     // MARK: - Private Implementation
 
     /// Creates the offline style by modifying the bundled style JSON.
+    /// The style file is cached and only regenerated if missing or invalid.
+    /// This is critical for MLNOfflineStorage cache matching - the same file must be used
+    /// for both download and display to ensure cache keys match.
     private static func createOfflineStyle() throws -> URL {
         // Ensure cache directory exists
         try FileManager.default.createDirectory(
@@ -50,7 +53,22 @@ enum OfflineStyleLoader {
             withIntermediateDirectories: true
         )
 
-        // Load bundled style JSON
+        // v6: Contour layers in style JSON (not programmatic) for reliable rendering
+        let modifiedStyleURL = cacheDirectory.appendingPathComponent("offline-style-v6.json")
+
+        // Return existing file if valid - don't regenerate!
+        // Regenerating changes file timestamp which breaks MLNOfflineStorage cache key matching.
+        if FileManager.default.fileExists(atPath: modifiedStyleURL.path) {
+            if let data = try? Data(contentsOf: modifiedStyleURL),
+               let _ = try? JSONSerialization.jsonObject(with: data)
+            {
+                print("OfflineStyleLoader: Using existing cached style file")
+                return modifiedStyleURL
+            }
+            print("OfflineStyleLoader: Existing style file invalid, regenerating")
+        }
+
+        // Only create new file if doesn't exist or is invalid
         guard let bundledStyleURL = Bundle.main.url(
             forResource: bundledStyleName,
             withExtension: "json"
@@ -68,60 +86,48 @@ enum OfflineStyleLoader {
         // Modify sources to use local MBTiles
         styleJSON = modifySourcesForOffline(styleJSON)
 
-        // Write modified style to cache (versioned to invalidate old styles)
-        let modifiedStyleURL = cacheDirectory.appendingPathComponent("offline-style-v2.json")
+        // Write modified style to cache
         let modifiedData = try JSONSerialization.data(
             withJSONObject: styleJSON,
             options: [.prettyPrinted, .sortedKeys]
         )
         try modifiedData.write(to: modifiedStyleURL)
+        print("OfflineStyleLoader: Created new offline style file")
 
         return modifiedStyleURL
     }
 
-    /// Modifies the style JSON for hybrid offline/online operation.
-    /// Creates two sources: bundled MBTiles (zoom 0-6) and online URL (zoom 7+).
-    /// MLNOfflineStorage will serve cached tiles for the online source when available.
+    /// Modifies the style JSON for offline operation.
+    /// Creates base layers for zoom 0-6 that reference a source added programmatically after style loads.
+    /// The mbtiles source is NOT included here to avoid download failures (mbtiles:// URLs can't be fetched).
     private static func modifySourcesForOffline(_ style: [String: Any]) -> [String: Any] {
         var modifiedStyle = style
 
         guard var sources = style["sources"] as? [String: Any],
-              var layers = style["layers"] as? [[String: Any]]
+              let layers = style["layers"] as? [[String: Any]]
         else {
             return modifiedStyle
         }
 
-        // 1. Create hybrid sources: bundled MBTiles (zoom 0-6) + online (zoom 7+)
+        // Configure online source for zoom 7+ (MLNOfflineStorage serves cached tiles)
         if var vectorSource = sources[vectorSourceID] as? [String: Any] {
-            // Create base source pointing to bundled MBTiles (zoom 0-6)
-            var baseSource = vectorSource
-            if let mbtilesPath = Bundle.main.path(
-                forResource: baseTilesMBTilesName,
-                ofType: "mbtiles"
-            ) {
-                baseSource["url"] = "mbtiles://\(mbtilesPath)"
-                baseSource["maxzoom"] = 6
-                sources["\(vectorSourceID)-base"] = baseSource
-                print("OfflineStyleLoader: Created base source from bundled MBTiles (zoom 0-6)")
-            }
-
-            // Keep online source for zoom 7+ (MLNOfflineStorage serves cached tiles)
             vectorSource["minzoom"] = 7
             sources[vectorSourceID] = vectorSource
             print("OfflineStyleLoader: Configured online source for zoom 7+ (cached tiles)")
         }
 
-        // 2. Duplicate layers for hybrid zoom handling
+        // Create base layers for zoom 0-6 that reference mbtiles source (added after style loads)
+        // These layers preserve the original predicates/filters from the style JSON
         var newLayers: [[String: Any]] = []
         for var layer in layers {
             if let source = layer["source"] as? String, source == vectorSourceID {
-                // Create base layer (zoom 0-6) pointing to bundled MBTiles
+                // Create base layer (zoom 0-6) pointing to mbtiles source (added later)
                 var baseLayer = layer
                 let layerID = layer["id"] as? String ?? "unknown"
                 baseLayer["id"] = "\(layerID)-base"
                 baseLayer["source"] = "\(vectorSourceID)-base"
 
-                // Merge zoom constraints: don't exceed zoom 6 for base layer
+                // Set zoom constraints: only zoom 0-6 for base layer
                 let existingMaxZoom = layer["maxzoom"] as? Int ?? Int.max
                 baseLayer["maxzoom"] = min(6, existingMaxZoom)
                 newLayers.append(baseLayer)
@@ -129,17 +135,104 @@ enum OfflineStyleLoader {
                 // Original layer becomes online layer (zoom 7+)
                 let existingMinZoom = layer["minzoom"] as? Int ?? 0
                 layer["minzoom"] = max(7, existingMinZoom)
-                // Keep existing maxzoom if present
             }
             newLayers.append(layer)
         }
 
+        // Add contour source for offline contour tiles
+        let contourProvider = MapTilerContourProvider()
+        sources["contours"] = [
+            "type": "vector",
+            "tiles": [contourProvider.tileURLTemplate],
+            "minzoom": contourProvider.minZoom,
+            "maxzoom": contourProvider.maxZoom,
+        ]
+        print("OfflineStyleLoader: Added contour source (zoom \(contourProvider.minZoom)-\(contourProvider.maxZoom))")
+
+        // Add contour layers to style JSON (not programmatically)
+        // This ensures source and layers are both in JSON, which MapLibre handles reliably.
+        let contourLayers: [[String: Any]] = [
+            [
+                "id": "contour-lines-minor",
+                "type": "line",
+                "source": "contours",
+                "source-layer": contourProvider.sourceLayerIdentifier,
+                "minzoom": contourProvider.minZoom,
+                "paint": [
+                    "line-color": "rgba(139, 90, 43, 0.6)",
+                    "line-width": 1.0,
+                ],
+            ],
+            [
+                "id": "contour-lines-major",
+                "type": "line",
+                "source": "contours",
+                "source-layer": contourProvider.sourceLayerIdentifier,
+                "minzoom": contourProvider.minZoom,
+                "filter": ["==", ["%", ["get", contourProvider.elevationProperty], 50], 0],
+                "paint": [
+                    "line-color": "rgba(139, 90, 43, 0.8)",
+                    "line-width": 2.0,
+                ],
+            ],
+            [
+                "id": "contour-labels",
+                "type": "symbol",
+                "source": "contours",
+                "source-layer": contourProvider.sourceLayerIdentifier,
+                "minzoom": contourProvider.minZoom + 2,
+                "filter": ["==", ["%", ["get", contourProvider.elevationProperty], 50], 0],
+                "layout": [
+                    "symbol-placement": "line",
+                    "text-field": ["concat", ["to-string", ["get", contourProvider.elevationProperty]], "m"],
+                    "text-size": 10,
+                    "text-max-angle": 25,
+                ],
+                "paint": [
+                    "text-color": "rgba(139, 90, 43, 1)",
+                    "text-halo-color": "rgba(255, 255, 255, 0.8)",
+                    "text-halo-width": 1.5,
+                ],
+            ],
+        ]
+        newLayers.append(contentsOf: contourLayers)
+        print("OfflineStyleLoader: Added \(contourLayers.count) contour layers to style JSON")
+
         modifiedStyle["sources"] = sources
         modifiedStyle["layers"] = newLayers
 
-        print("OfflineStyleLoader: Created \(newLayers.count) layers (hybrid base + online)")
+        print("OfflineStyleLoader: Created \(newLayers.count) layers (base + online + contours)")
         return modifiedStyle
     }
+
+    // MARK: - MBTiles Configuration
+
+    /// Configuration for the bundled MBTiles source.
+    /// Used by MapView to add the source programmatically after style loads.
+    struct MBTilesConfig {
+        let sourceID: String
+        let mbtilesURL: URL
+        let maxZoom: Int
+    }
+
+    /// Returns the configuration for the bundled MBTiles, if available.
+    /// MapView uses this to add the mbtiles source programmatically after style loads.
+    static var mbtilesConfig: MBTilesConfig? {
+        guard let mbtilesPath = Bundle.main.path(
+            forResource: baseTilesMBTilesName,
+            ofType: "mbtiles"
+        ) else {
+            return nil
+        }
+        return MBTilesConfig(
+            sourceID: "\(vectorSourceID)-base",
+            mbtilesURL: URL(string: "mbtiles://\(mbtilesPath)")!,
+            maxZoom: 6
+        )
+    }
+
+    /// The source ID for the main vector tiles (used for duplicating layers).
+    static var mainVectorSourceID: String { vectorSourceID }
 }
 
 // MARK: - Errors

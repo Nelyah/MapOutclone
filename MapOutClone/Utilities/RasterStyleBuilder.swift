@@ -6,14 +6,32 @@ import os
 /// Centralizes the creation of raster tile style definitions used across
 /// the app for map views and offline downloads.
 enum RasterStyleBuilder {
-    /// Creates a MapLibre-compatible style JSON string for raster tiles.
+    /// Creates a MapLibre-compatible style JSON string for raster tiles with contour support.
     ///
     /// - Parameters:
     ///   - tileURLTemplate: The URL template for raster tiles (e.g., "https://tile.opentopomap.org/{z}/{x}/{y}.png")
     ///   - styleName: Optional name for the style (default: "RasterStyle")
+    ///   - includeContours: Whether to include the contour source (default: true for terrain styles)
     /// - Returns: A JSON string containing the MapLibre style definition
-    static func buildStyleJSON(tileURLTemplate: String, styleName: String = "RasterStyle") -> String {
-        """
+    static func buildStyleJSON(
+        tileURLTemplate: String,
+        styleName: String = "RasterStyle",
+        includeContours: Bool = true
+    ) -> String {
+        let contourProvider = MapTilerContourProvider()
+
+        // Build contour source JSON if enabled
+        let contourSourceJSON = includeContours ? """
+            ,
+                "contours": {
+                    "type": "vector",
+                    "tiles": ["\(contourProvider.tileURLTemplate)"],
+                    "minzoom": \(contourProvider.minZoom),
+                    "maxzoom": \(contourProvider.maxZoom)
+                }
+        """ : ""
+
+        return """
         {
             "version": 8,
             "name": "\(styleName)",
@@ -24,7 +42,7 @@ enum RasterStyleBuilder {
                     "tileSize": 256,
                     "minzoom": 0,
                     "maxzoom": 17
-                }
+                }\(contourSourceJSON)
             },
             "layers": [
                 {

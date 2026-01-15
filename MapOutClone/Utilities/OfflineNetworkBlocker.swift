@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // This file requires MapLibre which is not available in unit tests.
 // The entire implementation is conditionally compiled out for unit tests.
@@ -11,10 +12,20 @@ import Foundation
         /// Singleton instance.
         static let shared = OfflineNetworkBlocker()
 
+        /// Logger for network blocking operations.
+        private static let logger = Logger(
+            subsystem: Bundle.main.bundleIdentifier ?? "MapOutClone",
+            category: "NetworkBlocker"
+        )
+
         /// Whether network blocking is enabled.
         /// When true, tile requests are blocked (offline-only mode).
         /// When false, all network requests are allowed (download mode).
-        var isBlockingEnabled: Bool = true
+        var isBlockingEnabled: Bool = true {
+            didSet {
+                Self.logger.notice("⚙️ BLOCKING STATE CHANGED: \(self.isBlockingEnabled ? "ENABLED" : "DISABLED")")
+            }
+        }
 
         override private init() {
             super.init()
@@ -54,13 +65,24 @@ import Foundation
         /// Intercepts outgoing network requests.
         /// Blocks tile requests when offline-only mode is enabled by returning an invalid URL.
         @objc func willSend(_ request: NSMutableURLRequest) -> NSMutableURLRequest {
+            let urlString = request.url?.absoluteString ?? ""
+            let isContourRequest = urlString.contains("contours")
+
+            // Log ALL contour requests prominently
+            if isContourRequest {
+                Self.logger.warning(
+                    "🗻 CONTOUR REQUEST: blocking=\(self.isBlockingEnabled), url=\(urlString.prefix(120))"
+                )
+            }
+
             guard isBlockingEnabled else {
                 // Download mode: allow all requests
                 Self.logDebug("ALLOW (download mode): \(request.url?.absoluteString.prefix(80) ?? "nil")")
+                if isContourRequest {
+                    Self.logger.notice("✅ CONTOUR ALLOWED (download mode): \(urlString.prefix(100))")
+                }
                 return request
             }
-
-            let urlString = request.url?.absoluteString ?? ""
 
             // Allow style JSON, sprites, and glyphs to load from network
             // These are needed for initial style setup
@@ -72,6 +94,17 @@ import Foundation
                 print("OfflineNetworkBlocker: Allowing resource request: \(urlString.prefix(80))...")
                 Self.logDebug("ALLOW (resource): \(urlString.prefix(80))")
                 return request
+            }
+
+            // Block contour requests - they should be served from offline cache
+            // If willSend is called, it means the tile is NOT in cache
+            if isContourRequest {
+                Self.logger.error(
+                    "❌ CONTOUR NOT IN CACHE (blocking): \(urlString.prefix(100))"
+                )
+                Self.logDebug("BLOCK (contours - not in cache): \(urlString)")
+                let blockedRequest = NSMutableURLRequest(url: URL(string: "about:blank")!)
+                return blockedRequest
             }
 
             // Block tile requests (.pbf, .png tile URLs)

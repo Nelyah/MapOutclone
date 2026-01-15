@@ -1,17 +1,18 @@
 import Foundation
 import Testing
 
-// Note: DIContainer tests are in the integration test target since DIContainer
-// creates concrete types (OfflineManager, MapStyleManager) that require MapLibre.
+// MARK: - Mock Conformance Tests
 
-// MARK: - Protocol Injection Tests
-
-/// Tests for protocol-based dependency injection.
-/// These tests verify that mock implementations can be used for testing.
-@Suite("Protocol Injection Tests")
-struct ProtocolInjectionTests {
-    @Test("Views can accept mock implementations")
-    func viewsAcceptMocks() {
+/// Tests for mock implementations of Domain protocols.
+///
+/// These tests verify that mocks correctly implement protocol contracts,
+/// enabling unit testing of components that depend on these protocols.
+/// Views use concrete types for @Observable tracking, but internal
+/// dependencies (repositories, services) still use protocol injection.
+@Suite("Mock Conformance Tests")
+struct MockConformanceTests {
+    @Test("Mocks conform to Domain protocols")
+    func mocksConformToProtocols() {
         // Create mocks
         let mockStyle = MockMapStyleProvider()
         let mockOffline = MockOfflineManager()

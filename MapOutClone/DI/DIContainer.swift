@@ -7,10 +7,17 @@ import Foundation
 /// - Dependencies only created when needed
 /// - Single source of truth for dependency creation
 ///
-/// For unit testing, inject mock dependencies directly into views rather than
-/// using this container. Views accept protocol types, enabling easy testing.
+/// ## Design Decision: Concrete Types for SwiftUI Observation
 ///
-/// Usage in app:
+/// Views use concrete types (`MapStyleManager`, `OfflineManager`) rather than
+/// protocol types (`any MapStyleProviding`, `any OfflineManaging`) to preserve
+/// SwiftUI's `@Observable` tracking. Type erasure with `any` breaks observation.
+///
+/// Protocols are still used for internal dependencies (e.g., `OfflineRegionRepository`,
+/// `NetworkBlockingPolicy`) where observation is not needed.
+///
+/// ## Usage
+///
 /// ```swift
 /// let container = DIContainer.shared
 /// ContentView(
@@ -19,13 +26,8 @@ import Foundation
 /// )
 /// ```
 ///
-/// Usage in tests:
-/// ```swift
-/// ContentView(
-///     styleManager: MockMapStyleProvider(),
-///     offlineManager: MockOfflineManager()
-/// )
-/// ```
+/// For integration tests requiring the full dependency graph, use this container.
+/// For unit tests of individual components, inject mocks at the repository/service level.
 @MainActor
 final class DIContainer {
     /// Shared container instance.

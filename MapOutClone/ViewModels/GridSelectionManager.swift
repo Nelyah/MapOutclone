@@ -141,7 +141,7 @@ final class GridSelectionManager: GridSelecting {
                 name: "Grid \(cell.displayName)",
                 style: style,
                 bounds: cell.bounds,
-                minZoom: Int(MapConstants.maxOnlineZoomLevel),
+                minZoom: Int(MapConstants.grayscaleThresholdZoom),
                 maxZoom: Int(MapConstants.maxOfflineZoomLevel),
                 parentCellID: cell.minimumZoomAncestor.id
             )

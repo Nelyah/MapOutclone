@@ -125,7 +125,7 @@ final class GridSelectionManager: GridSelecting {
             total + offlineManager.estimateSize(
                 bounds: cell.bounds,
                 style: style,
-                maxZoom: Int(MapConstants.maxOfflineZoomLevel)
+                maxZoom: Int(MapConfig.maxOfflineDownloadZoom)
             )
         }
     }
@@ -141,8 +141,8 @@ final class GridSelectionManager: GridSelecting {
                 name: "Grid \(cell.displayName)",
                 style: style,
                 bounds: cell.bounds,
-                minZoom: Int(MapConstants.grayscaleThresholdZoom),
-                maxZoom: Int(MapConstants.maxOfflineZoomLevel),
+                minZoom: Int(MapConfig.grayscaleThreshold),
+                maxZoom: Int(MapConfig.maxOfflineDownloadZoom),
                 parentCellID: cell.minimumZoomAncestor.id
             )
         }

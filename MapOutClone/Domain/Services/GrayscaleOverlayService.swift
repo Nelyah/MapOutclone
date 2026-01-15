@@ -5,9 +5,6 @@ import Foundation
 /// This service determines when to show the desaturation overlay and which
 /// regions should be "cut out" (shown in full color) as downloaded areas.
 enum GrayscaleOverlayService {
-    /// The default zoom level threshold at which grayscale overlay becomes active.
-    static let defaultGrayscaleThreshold: Double = 10
-
     /// Determines whether the grayscale overlay should be shown.
     ///
     /// The overlay is shown when:
@@ -17,12 +14,12 @@ enum GrayscaleOverlayService {
     /// - Parameters:
     ///   - currentZoom: The current map zoom level
     ///   - isInDownloadMode: Whether the user is in the download/selection UI
-    ///   - grayscaleThreshold: The zoom level at which grayscale activates (default: 10)
+    ///   - grayscaleThreshold: The zoom level at which grayscale activates (default from MapConfig)
     /// - Returns: True if the grayscale overlay should be visible
     static func shouldShowGrayscale(
         currentZoom: Double,
         isInDownloadMode: Bool,
-        grayscaleThreshold: Double = defaultGrayscaleThreshold
+        grayscaleThreshold: Double = MapConfig.grayscaleThreshold
     ) -> Bool {
         isInDownloadMode || currentZoom > grayscaleThreshold
     }

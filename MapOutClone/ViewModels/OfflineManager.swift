@@ -83,7 +83,7 @@ final class OfflineManager: OfflineManaging {
 
     func estimateSize(bounds: CoordinateBounds, style _: MapStyle, maxZoom: Int) -> Int64 {
         // Use grayscale threshold as min zoom - downloads start from where online tiles become grayscale
-        let minZoom = Int(MapView.grayscaleThresholdZoom)
+        let minZoom = Int(MapConfig.grayscaleThreshold)
         return TileSizeEstimator.estimateSize(bounds: bounds, minZoom: minZoom, maxZoom: maxZoom)
     }
 

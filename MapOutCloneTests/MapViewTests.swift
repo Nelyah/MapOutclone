@@ -73,29 +73,29 @@ struct MapViewCoordinatorTests {
     }
 }
 
-@Suite("MapView Zoom Configuration Tests")
-struct MapViewZoomConfigurationTests {
-    @Test("Max online zoom level is 17 (overzoom enabled)")
-    func maxOnlineZoomLevelIsSeventeen() {
+@Suite("MapConfig Zoom Configuration Tests")
+struct MapConfigZoomConfigurationTests {
+    @Test("Max map zoom level is 17 (overzoom enabled)")
+    func maxMapZoomLevelIsSeventeen() {
         // With overzoom, online and offline limits are the same
-        #expect(MapView.maxOnlineZoomLevel == 17)
+        #expect(MapConfig.maxMapZoom == 17)
     }
 
-    @Test("Max offline zoom level is 17")
-    func maxOfflineZoomLevelIsSeventeen() {
-        #expect(MapView.maxOfflineZoomLevel == 17)
+    @Test("Max offline download zoom level is 17")
+    func maxOfflineDownloadZoomLevelIsSeventeen() {
+        #expect(MapConfig.maxOfflineDownloadZoom == 17)
     }
 
     @Test("Grayscale threshold is at zoom 10")
     func grayscaleThresholdIsTen() {
         // Grayscale overlay activates at zoom 10 to indicate non-downloaded areas
-        #expect(MapView.grayscaleThresholdZoom == 10)
+        #expect(MapConfig.grayscaleThreshold == 10)
     }
 
     @Test("Offline zoom level allows street-level detail")
     func offlineZoomAllowsStreetLevel() {
         // Zoom level 17+ provides street-level detail
-        #expect(MapView.maxOfflineZoomLevel >= 17)
+        #expect(MapConfig.maxOfflineDownloadZoom >= 17)
     }
 }
 

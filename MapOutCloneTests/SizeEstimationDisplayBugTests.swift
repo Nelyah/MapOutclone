@@ -121,10 +121,10 @@ struct BoundsCalculationBugTests {
 
 @Suite("Initial Display State Tests")
 struct InitialDisplayStateTests {
-    @Test("MapView maxOfflineZoomLevel constant is correct")
-    func maxOfflineZoomLevelConstantIsCorrect() {
-        // Download views use MapView.maxOfflineZoomLevel for tile downloads
-        #expect(MapView.maxOfflineZoomLevel == 17)
+    @Test("MapConfig maxOfflineDownloadZoom constant is correct")
+    func maxOfflineDownloadZoomConstantIsCorrect() {
+        // Download views use MapConfig.maxOfflineDownloadZoom for tile downloads
+        #expect(MapConfig.maxOfflineDownloadZoom == 17)
     }
 
     @Test("Default center coordinates are valid for estimation")

@@ -165,7 +165,7 @@ struct ZoomUnlockIntegrationTests {
         let centerCoordinate = CLLocationCoordinate2D(latitude: 46.25, longitude: 7.25)
         let isDownloaded = manager.isRegionDownloaded(
             at: centerCoordinate,
-            zoom: Int(MapView.maxOfflineZoomLevel), // Zoom 17
+            zoom: Int(MapConfig.maxOfflineDownloadZoom), // Zoom 17
             style: styleManager.currentStyle
         )
 
@@ -173,8 +173,8 @@ struct ZoomUnlockIntegrationTests {
 
         // With overzoom enabled, both levels are now equal at 17
         // The distinction is now based on grayscale overlay, not zoom blocking
-        #expect(MapView.maxOfflineZoomLevel == MapView.maxOnlineZoomLevel)
-        #expect(MapView.grayscaleThresholdZoom < MapView.maxOfflineZoomLevel)
+        #expect(MapConfig.maxOfflineDownloadZoom == MapConfig.maxMapZoom)
+        #expect(MapConfig.grayscaleThreshold < MapConfig.maxOfflineDownloadZoom)
 
         manager.clearRegionsForTesting()
     }
@@ -207,7 +207,7 @@ struct ZoomUnlockIntegrationTests {
         let centerCoordinate = CLLocationCoordinate2D(latitude: 46.25, longitude: 7.25)
         let isDownloaded = manager.isRegionDownloaded(
             at: centerCoordinate,
-            zoom: Int(MapView.maxOfflineZoomLevel),
+            zoom: Int(MapConfig.maxOfflineDownloadZoom),
             style: styleManager.currentStyle
         )
 

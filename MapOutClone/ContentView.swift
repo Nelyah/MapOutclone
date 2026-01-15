@@ -164,7 +164,7 @@ struct ContentView: View {
         Button {
             // Capture current camera position at moment of tap
             downloadSheetData = DownloadSheetData(
-                center: currentMapCenter ?? MapDefaults.defaultCenter,
+                center: currentMapCenter ?? MapConfig.defaultCenter,
                 zoom: currentMapZoom
             )
         } label: {

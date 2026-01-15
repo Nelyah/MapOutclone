@@ -4,17 +4,6 @@ import os
 import SwiftUI
 
 struct MapView: UIViewRepresentable {
-    /// Maximum zoom level allowed for map viewing.
-    /// With overzoom enabled, tiles will scale up beyond their native resolution.
-    static let maxOnlineZoomLevel: Double = MapConstants.maxOnlineZoomLevel
-
-    /// Maximum zoom level for downloaded offline regions.
-    static let maxOfflineZoomLevel: Double = MapConstants.maxOfflineZoomLevel
-
-    /// Zoom level threshold at which the grayscale overlay activates.
-    /// When zoom exceeds this level without offline data, non-downloaded areas appear desaturated.
-    static let grayscaleThresholdZoom: Double = MapConstants.grayscaleThresholdZoom
-
     var styleManager: any MapStyleProviding
     var offlineManager: (any OfflineManaging)?
 
@@ -51,8 +40,8 @@ struct MapView: UIViewRepresentable {
         mapView.automaticallyAdjustsContentInset = false
 
         // Set initial camera to a reasonable location
-        let initialCenter = MapDefaults.defaultCenter
-        let initialZoom = MapDefaults.initialZoom
+        let initialCenter = MapConfig.defaultCenter
+        let initialZoom = MapConfig.initialZoom
         mapView.setCenter(initialCenter, zoomLevel: initialZoom, animated: false)
 
         // Defer initial camera position report to avoid modifying SwiftUI state during view update.
@@ -63,7 +52,7 @@ struct MapView: UIViewRepresentable {
         }
 
         // Allow full zoom range - overzoom will scale tiles beyond their native resolution
-        mapView.maximumZoomLevel = Self.maxOnlineZoomLevel
+        mapView.maximumZoomLevel = MapConfig.maxMapZoom
 
         // Add interactive grid overlay for non-downloaded areas
         let gridOverlay = InteractiveGridOverlayView.create(for: mapView)
@@ -232,7 +221,7 @@ struct MapView: UIViewRepresentable {
             let shouldShowGrayscale = GrayscaleOverlayService.shouldShowGrayscale(
                 currentZoom: currentZoom,
                 isInDownloadMode: isInDownloadMode,
-                grayscaleThreshold: MapView.grayscaleThresholdZoom
+                grayscaleThreshold: MapConfig.grayscaleThreshold
             )
 
             // Calculate cutout regions and grid cells if showing overlay

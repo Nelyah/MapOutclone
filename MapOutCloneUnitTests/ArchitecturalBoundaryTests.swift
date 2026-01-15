@@ -39,8 +39,8 @@ struct ArchitecturalBoundaryTests {
         let style = MapStyle.standard
         #expect(style.displayName == "Standard")
 
-        // MapDefaults - pure domain constants
-        #expect(MapDefaults.initialZoom > 0)
+        // MapConfig - pure domain constants
+        #expect(MapConfig.initialZoom > 0)
     }
 
     /// Verifies that Domain layer services can be used without MapLibre.

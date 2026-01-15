@@ -346,7 +346,7 @@ extension GridOverlayRenderer {
                 context.offlineManager.estimateSize(
                     bounds: cellBounds,
                     style: context.style,
-                    maxZoom: Int(MapView.maxOfflineZoomLevel)
+                    maxZoom: Int(MapConfig.maxOfflineDownloadZoom)
                 )
             } else {
                 0

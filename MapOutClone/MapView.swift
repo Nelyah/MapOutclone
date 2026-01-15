@@ -15,8 +15,8 @@ struct MapView: UIViewRepresentable {
     /// When zoom exceeds this level without offline data, non-downloaded areas appear desaturated.
     static let grayscaleThresholdZoom: Double = MapConstants.grayscaleThresholdZoom
 
-    @Bindable var styleManager: MapStyleManager
-    var offlineManager: OfflineManaging?
+    var styleManager: any MapStyleProviding
+    var offlineManager: (any OfflineManaging)?
 
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
@@ -165,12 +165,12 @@ struct MapView: UIViewRepresentable {
         /// The interactive grid overlay view for showing non-downloaded areas.
         weak var gridOverlay: InteractiveGridOverlayView?
 
-        private let styleManager: MapStyleManager
+        private let styleManager: any MapStyleProviding
         private var lastGrayscaleState = false
 
         init(
-            styleManager: MapStyleManager,
-            offlineManager: OfflineManaging?,
+            styleManager: any MapStyleProviding,
+            offlineManager: (any OfflineManaging)?,
             isInDownloadMode: Bool,
             onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?,
             onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?,

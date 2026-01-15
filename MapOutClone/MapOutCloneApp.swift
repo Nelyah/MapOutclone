@@ -9,6 +9,9 @@ import SwiftUI
 
 @main
 struct MapOutCloneApp: App {
+    /// Shared dependency container for the application.
+    private let container = DIContainer.shared
+
     init() {
         // Configure network blocker before any map views are created.
         // This ensures tile requests are blocked in offline-only mode by default.
@@ -17,7 +20,10 @@ struct MapOutCloneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(
+                styleManager: container.styleManager,
+                offlineManager: container.offlineManager
+            )
         }
     }
 }

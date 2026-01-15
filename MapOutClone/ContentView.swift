@@ -24,14 +24,33 @@ struct DownloadSheetData: Identifiable {
 }
 
 struct ContentView: View {
-    @State private var styleManager = MapStyleManager()
-    @State private var offlineManager = OfflineManager()
+    // MARK: - Dependencies (injected)
+
+    let styleManager: any MapStyleProviding
+    let offlineManager: any OfflineManaging
+
+    // MARK: - State
+
     @State private var showingStyleSheet = false
     @State private var downloadSheetData: DownloadSheetData?
     @State private var showingRegionsSheet = false
     @State private var showingDeleteAllConfirmation = false
     @State private var currentMapCenter: CLLocationCoordinate2D?
     @State private var currentMapZoom: Double = 8
+
+    // MARK: - Initialization
+
+    /// Creates a ContentView with injected dependencies.
+    /// - Parameters:
+    ///   - styleManager: Manager for map style selection
+    ///   - offlineManager: Manager for offline region downloads
+    init(
+        styleManager: any MapStyleProviding,
+        offlineManager: any OfflineManaging
+    ) {
+        self.styleManager = styleManager
+        self.offlineManager = offlineManager
+    }
 
     var body: some View {
         ZStack {
@@ -235,5 +254,8 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView(
+        styleManager: MapStyleManager(),
+        offlineManager: OfflineManager()
+    )
 }

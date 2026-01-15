@@ -10,8 +10,8 @@ struct GridDownloadView: View {
 
     // MARK: - Properties
 
-    let styleManager: MapStyleManager
-    let offlineManager: OfflineManaging
+    let styleManager: any MapStyleProviding
+    let offlineManager: any OfflineManaging
     let initialCenter: CLLocationCoordinate2D?
     let initialZoom: Double?
     /// Optional cell to pre-select when the view appears (when user taps a grid cell).
@@ -28,8 +28,8 @@ struct GridDownloadView: View {
     // MARK: - Initialization
 
     init(
-        styleManager: MapStyleManager,
-        offlineManager: OfflineManaging,
+        styleManager: any MapStyleProviding,
+        offlineManager: any OfflineManaging,
         initialCenter: CLLocationCoordinate2D? = nil,
         initialZoom: Double? = nil,
         preSelectedCell: GridCell? = nil

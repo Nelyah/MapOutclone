@@ -40,7 +40,6 @@
 				ViewModels/OfflineManager.swift,
 				Views/CombinedDownloadProgressView.swift,
 				Views/DesaturationOverlayView.swift,
-				Views/DownloadPromptView.swift,
 				Views/GridDownloadView.swift,
 				Views/GridOverlayRenderer.swift,
 				Views/GridSelectionMapView.swift,

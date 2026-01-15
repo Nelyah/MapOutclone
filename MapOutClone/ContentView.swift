@@ -29,7 +29,6 @@ struct ContentView: View {
     @State private var showingStyleSheet = false
     @State private var downloadSheetData: DownloadSheetData?
     @State private var showingRegionsSheet = false
-    @State private var showingDownloadPrompt = false
     @State private var showingDeleteAllConfirmation = false
     @State private var currentMapCenter: CLLocationCoordinate2D?
     @State private var currentMapZoom: Double = 8
@@ -39,10 +38,6 @@ struct ContentView: View {
             MapView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
-                onZoomLimitReached: { _ in
-                    // Show the download prompt when reaching grayscale threshold
-                    showingDownloadPrompt = true
-                },
                 onCameraChanged: { center, zoom in
                     currentMapCenter = center
                     currentMapZoom = zoom
@@ -86,27 +81,7 @@ struct ContentView: View {
                     .padding(.bottom, 8)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-
-                // Download prompt
-                if showingDownloadPrompt {
-                    DownloadPromptView(
-                        onDownloadTapped: {
-                            showingDownloadPrompt = false
-                            // Capture current camera position at moment of tap
-                            downloadSheetData = DownloadSheetData(
-                                center: currentMapCenter ?? MapDefaults.defaultCenter,
-                                zoom: currentMapZoom
-                            )
-                        },
-                        onDismiss: {
-                            showingDownloadPrompt = false
-                        }
-                    )
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .padding(.bottom, 40)
-                }
             }
-            .animation(.easeInOut(duration: 0.3), value: showingDownloadPrompt)
             .animation(.easeInOut(duration: 0.3), value: offlineManager.activeDownloadCount)
         }
         .sheet(isPresented: $showingStyleSheet) {

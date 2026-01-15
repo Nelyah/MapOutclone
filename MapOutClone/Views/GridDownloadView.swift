@@ -10,8 +10,10 @@ struct GridDownloadView: View {
 
     // MARK: - Properties
 
-    let styleManager: any MapStyleProviding
-    let offlineManager: any OfflineManaging
+    /// Style manager - uses concrete type to preserve @Observable tracking.
+    let styleManager: MapStyleManager
+    /// Offline manager - uses concrete type to preserve @Observable tracking.
+    let offlineManager: OfflineManager
     let initialCenter: CLLocationCoordinate2D?
     let initialZoom: Double?
     /// Optional cell to pre-select when the view appears (when user taps a grid cell).
@@ -28,8 +30,8 @@ struct GridDownloadView: View {
     // MARK: - Initialization
 
     init(
-        styleManager: any MapStyleProviding,
-        offlineManager: any OfflineManaging,
+        styleManager: MapStyleManager,
+        offlineManager: OfflineManager,
         initialCenter: CLLocationCoordinate2D? = nil,
         initialZoom: Double? = nil,
         preSelectedCell: GridCell? = nil

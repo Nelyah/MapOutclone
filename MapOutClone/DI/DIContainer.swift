@@ -41,12 +41,14 @@ final class DIContainer {
     }()
 
     /// Manager for offline map region downloads and persistence.
-    lazy var offlineManager: any OfflineManaging = OfflineManager(
+    /// Returns concrete type to preserve @Observable tracking in SwiftUI views.
+    lazy var offlineManager: OfflineManager = OfflineManager(
         regionRepository: offlineRegionRepository
     )
 
     /// Manager for map style/layer selection.
-    lazy var styleManager: any MapStyleProviding = MapStyleManager()
+    /// Returns concrete type to preserve @Observable tracking in SwiftUI views.
+    lazy var styleManager: MapStyleManager = MapStyleManager()
 
     private init() {}
 }

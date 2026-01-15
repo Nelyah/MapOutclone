@@ -330,4 +330,44 @@ struct GridSelectionManagerTests {
         #expect(regions.first?.parentCellID != nil)
         #expect(regions.first?.parentCellID == cell.minimumZoomAncestor.id)
     }
+
+    @Test("Created regions have minZoom set to grayscale threshold")
+    func createdRegionsHaveMinZoomSetToGrayscaleThreshold() {
+        // Regression test: minZoom must match grayscaleThreshold so downloads
+        // start where online tiles become grayscale
+        let manager = createManager()
+        let cell = GridCell(tileX: 1064, tileY: 720, zoom: 13)
+
+        manager.toggleCell(cell)
+
+        let regions = manager.regionsToDownload(style: .standard)
+
+        #expect(regions.first?.minZoom == Int(MapConfig.grayscaleThreshold))
+    }
+
+    @Test("Created regions have maxZoom set to max offline download zoom")
+    func createdRegionsHaveMaxZoomSetToMaxOfflineDownloadZoom() {
+        let manager = createManager()
+        let cell = GridCell(tileX: 1064, tileY: 720, zoom: 13)
+
+        manager.toggleCell(cell)
+
+        let regions = manager.regionsToDownload(style: .standard)
+
+        #expect(regions.first?.maxZoom == Int(MapConfig.maxOfflineDownloadZoom))
+    }
+
+    @Test("Created regions have correct style")
+    func createdRegionsHaveCorrectStyle() {
+        let manager = createManager()
+        let cell = GridCell(tileX: 1064, tileY: 720, zoom: 13)
+
+        manager.toggleCell(cell)
+
+        let standardRegions = manager.regionsToDownload(style: .standard)
+        let terrainRegions = manager.regionsToDownload(style: .terrain)
+
+        #expect(standardRegions.first?.style == .standard)
+        #expect(terrainRegions.first?.style == .terrain)
+    }
 }

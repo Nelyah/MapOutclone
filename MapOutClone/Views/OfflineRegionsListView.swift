@@ -5,7 +5,8 @@ import SwiftUI
 struct OfflineRegionsListView: View {
     @Environment(\.dismiss) private var dismiss
 
-    let offlineManager: OfflineManaging
+    /// Offline manager - uses concrete type to preserve @Observable tracking.
+    let offlineManager: OfflineManager
     let onRegionSelected: ((OfflineRegion) -> Void)?
 
     @State private var regionToDelete: OfflineRegion?
@@ -14,7 +15,7 @@ struct OfflineRegionsListView: View {
     @State private var isDeletingAll = false
 
     init(
-        offlineManager: OfflineManaging,
+        offlineManager: OfflineManager,
         onRegionSelected: ((OfflineRegion) -> Void)? = nil
     ) {
         self.offlineManager = offlineManager

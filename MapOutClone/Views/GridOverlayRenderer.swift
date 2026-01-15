@@ -12,7 +12,7 @@ final class GridOverlayRenderer: UIView {
     struct RenderContext {
         let mapView: MLNMapView
         let selectionManager: GridSelectionManager
-        let offlineManager: OfflineManaging
+        let offlineManager: OfflineManager
         let style: MapStyle
     }
 
@@ -233,7 +233,7 @@ extension GridOverlayRenderer {
         selectionManager: GridSelectionManager,
         cellProvider: GridCellProviding,
         style: MapStyle,
-        offlineManager: OfflineManaging
+        offlineManager: OfflineManager
     ) -> [CellRenderData] {
         // Determine grid zoom level based on map zoom
         let gridZoom = cellProvider.displayGridZoom(forMapZoom: mapView.zoomLevel)

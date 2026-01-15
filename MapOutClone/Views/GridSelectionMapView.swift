@@ -7,9 +7,11 @@ import SwiftUI
 struct GridSelectionMapView: UIViewRepresentable {
     // MARK: - Properties
 
-    let styleManager: any MapStyleProviding
+    /// Style manager - uses concrete type for consistency.
+    let styleManager: MapStyleManager
     let selectionManager: GridSelectionManager
-    let offlineManager: any OfflineManaging
+    /// Offline manager - uses concrete type to preserve @Observable tracking.
+    let offlineManager: OfflineManager
     let initialCenter: CLLocationCoordinate2D?
     let initialZoom: Double?
     let onZoomChanged: ((Double) -> Void)?
@@ -17,9 +19,9 @@ struct GridSelectionMapView: UIViewRepresentable {
     // MARK: - Initialization
 
     init(
-        styleManager: any MapStyleProviding,
+        styleManager: MapStyleManager,
         selectionManager: GridSelectionManager,
-        offlineManager: any OfflineManaging,
+        offlineManager: OfflineManager,
         initialCenter: CLLocationCoordinate2D? = nil,
         initialZoom: Double? = nil,
         onZoomChanged: ((Double) -> Void)? = nil
@@ -105,7 +107,7 @@ struct GridSelectionMapView: UIViewRepresentable {
 
     class Coordinator: NSObject, MLNMapViewDelegate {
         let selectionManager: GridSelectionManager
-        let offlineManager: any OfflineManaging
+        let offlineManager: OfflineManager
         let cellProvider: GridCellProvider
         let onZoomChanged: ((Double) -> Void)?
 
@@ -115,7 +117,7 @@ struct GridSelectionMapView: UIViewRepresentable {
 
         init(
             selectionManager: GridSelectionManager,
-            offlineManager: any OfflineManaging,
+            offlineManager: OfflineManager,
             style: MapStyle,
             onZoomChanged: ((Double) -> Void)?
         ) {

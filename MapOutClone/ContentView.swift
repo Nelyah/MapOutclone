@@ -26,8 +26,10 @@ struct DownloadSheetData: Identifiable {
 struct ContentView: View {
     // MARK: - Dependencies (injected)
 
-    let styleManager: any MapStyleProviding
-    let offlineManager: any OfflineManaging
+    /// Style manager - uses concrete type to preserve @Observable tracking.
+    let styleManager: MapStyleManager
+    /// Offline manager - uses concrete type to preserve @Observable tracking.
+    let offlineManager: OfflineManager
 
     // MARK: - State
 
@@ -41,12 +43,13 @@ struct ContentView: View {
     // MARK: - Initialization
 
     /// Creates a ContentView with injected dependencies.
+    /// Uses concrete types to preserve SwiftUI's @Observable tracking.
     /// - Parameters:
     ///   - styleManager: Manager for map style selection
     ///   - offlineManager: Manager for offline region downloads
     init(
-        styleManager: any MapStyleProviding,
-        offlineManager: any OfflineManaging
+        styleManager: MapStyleManager,
+        offlineManager: OfflineManager
     ) {
         self.styleManager = styleManager
         self.offlineManager = offlineManager

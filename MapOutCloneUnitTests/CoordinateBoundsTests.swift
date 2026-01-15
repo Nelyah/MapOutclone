@@ -75,6 +75,120 @@ struct CoordinateBoundsTests {
         #expect(bounds.contains(onBoundary))
     }
 
+    // MARK: - Intersection Tests
+
+    @Test("Overlapping bounds intersect")
+    func overlappingBoundsIntersect() {
+        let bounds1 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 9.0)
+        )
+
+        let bounds2 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 49.0, longitude: 10.0)
+        )
+
+        #expect(bounds1.intersects(bounds2))
+        #expect(bounds2.intersects(bounds1))
+    }
+
+    @Test("Non-overlapping bounds do not intersect")
+    func nonOverlappingBoundsDoNotIntersect() {
+        let bounds1 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        let bounds2 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 50.0, longitude: 10.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 51.0, longitude: 11.0)
+        )
+
+        #expect(!bounds1.intersects(bounds2))
+        #expect(!bounds2.intersects(bounds1))
+    }
+
+    @Test("Adjacent bounds sharing edge intersect")
+    func adjacentBoundsSharingEdgeIntersect() {
+        let bounds1 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        // Shares eastern edge with bounds1
+        let bounds2 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 8.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 9.0)
+        )
+
+        #expect(bounds1.intersects(bounds2))
+    }
+
+    @Test("Bounds fully containing another intersect")
+    func boundsFullyContainingAnotherIntersect() {
+        let outer = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 45.0, longitude: 6.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 49.0, longitude: 10.0)
+        )
+
+        let inner = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        #expect(outer.intersects(inner))
+        #expect(inner.intersects(outer))
+    }
+
+    @Test("Bounds with only latitude overlap do not intersect")
+    func boundsWithOnlyLatitudeOverlapDoNotIntersect() {
+        let bounds1 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 8.0)
+        )
+
+        // Same latitude range, different longitude
+        let bounds2 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 10.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 11.0)
+        )
+
+        #expect(!bounds1.intersects(bounds2))
+    }
+
+    @Test("Bounds with only longitude overlap do not intersect")
+    func boundsWithOnlyLongitudeOverlapDoNotIntersect() {
+        let bounds1 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 9.0)
+        )
+
+        // Same longitude range, different latitude
+        let bounds2 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 50.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 51.0, longitude: 9.0)
+        )
+
+        #expect(!bounds1.intersects(bounds2))
+    }
+
+    @Test("Bounds sharing single corner point intersect")
+    func boundsSharingSingleCornerPointIntersect() {
+        let bounds1 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        // Shares northeast corner with bounds1's southwest
+        let bounds2 = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 9.0)
+        )
+
+        #expect(bounds1.intersects(bounds2))
+    }
+
     // MARK: - Area Calculation Tests
 
     @Test("Approximate area is positive")

@@ -4,8 +4,10 @@ import os
 import SwiftUI
 
 struct MapView: UIViewRepresentable {
-    var styleManager: any MapStyleProviding
-    var offlineManager: (any OfflineManaging)?
+    /// Style manager - uses concrete type for consistency.
+    var styleManager: MapStyleManager
+    /// Offline manager - optional, uses concrete type when provided.
+    var offlineManager: OfflineManager?
 
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
@@ -114,7 +116,7 @@ struct MapView: UIViewRepresentable {
 
     class Coordinator: NSObject, MLNMapViewDelegate {
         var currentStyle: MapStyle
-        var offlineManager: OfflineManaging?
+        var offlineManager: OfflineManager?
         var isInDownloadMode: Bool = false
         var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
         var onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?
@@ -124,12 +126,12 @@ struct MapView: UIViewRepresentable {
         /// The interactive grid overlay view for showing non-downloaded areas.
         weak var gridOverlay: InteractiveGridOverlayView?
 
-        private let styleManager: any MapStyleProviding
+        private let styleManager: MapStyleManager
         private var lastGrayscaleState = false
 
         init(
-            styleManager: any MapStyleProviding,
-            offlineManager: (any OfflineManaging)?,
+            styleManager: MapStyleManager,
+            offlineManager: OfflineManager?,
             isInDownloadMode: Bool,
             onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?,
             onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?,

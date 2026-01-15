@@ -307,7 +307,6 @@ struct MapView: UIViewRepresentable {
                 hasNotifiedZoomLimit = false
             }
         }
-
     }
 }
 

@@ -95,48 +95,18 @@ struct MapView: UIViewRepresentable {
     /// Returns the initial style URL based on the current style setting.
     /// This is called before creating the MLNMapView to prevent default demo tiles.
     private func getInitialStyleURL() -> URL? {
-        let style = styleManager.currentStyle
-
-        if style == .standard {
-            // Use offline-only style for standard map
-            if let offlineStyleURL = OfflineStyleLoader.offlineStyleURL() {
-                return offlineStyleURL
-            }
-            // Fallback to online style if offline setup fails
-            return style.styleURL
-        } else if let tileURLTemplate = style.tileURL {
-            // Raster tiles - create style JSON with raster source
-            return RasterStyleBuilder.createStyleURL(
-                tileURLTemplate: tileURLTemplate,
-                styleName: "OpenTopoMap",
-                filename: "raster_style.json"
-            )
-        }
-        return nil
+        try? MapStyleResolver.resolveStyleURL(
+            for: styleManager.currentStyle,
+            context: .display
+        )
     }
 
     private func configureMapView(_ mapView: MLNMapView) {
-        let style = styleManager.currentStyle
-
-        if style == .standard {
-            // Use offline-only style for standard map
-            // This ensures NO network tile requests are made
-            if let offlineStyleURL = OfflineStyleLoader.offlineStyleURL() {
-                mapView.styleURL = offlineStyleURL
-            } else if let styleURL = style.styleURL {
-                // Fallback to online style if offline setup fails
-                // This should only happen during development before MBTiles is bundled
-                mapView.styleURL = styleURL
-            }
-        } else if let tileURLTemplate = style.tileURL {
-            // Raster tiles - create style JSON with raster source
-            if let styleURL = RasterStyleBuilder.createStyleURL(
-                tileURLTemplate: tileURLTemplate,
-                styleName: "OpenTopoMap",
-                filename: "raster_style.json"
-            ) {
-                mapView.styleURL = styleURL
-            }
+        if let styleURL = try? MapStyleResolver.resolveStyleURL(
+            for: styleManager.currentStyle,
+            context: .display
+        ) {
+            mapView.styleURL = styleURL
         }
     }
 

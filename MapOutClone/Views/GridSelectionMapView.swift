@@ -91,18 +91,13 @@ struct GridSelectionMapView: UIViewRepresentable {
     // MARK: - Style Configuration
 
     private func configureStyle(_ mapView: MLNMapView) {
-        let style = styleManager.currentStyle
-
-        if let styleURL = style.styleURL {
+        // Use MapStyleResolver for consistent style URL resolution across the app.
+        // This now uses offline-first approach matching MapView behavior.
+        if let styleURL = try? MapStyleResolver.resolveStyleURL(
+            for: styleManager.currentStyle,
+            context: .display
+        ) {
             mapView.styleURL = styleURL
-        } else if let tileURLTemplate = style.tileURL {
-            if let styleURL = RasterStyleBuilder.createStyleURL(
-                tileURLTemplate: tileURLTemplate,
-                styleName: "GridSelectionRaster",
-                filename: "grid_selection_raster_style.json"
-            ) {
-                mapView.styleURL = styleURL
-            }
         }
     }
 

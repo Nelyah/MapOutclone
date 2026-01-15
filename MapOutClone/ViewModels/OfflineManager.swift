@@ -231,18 +231,9 @@ final class OfflineManager: OfflineManaging {
     // MARK: - Private Helpers
 
     private func getStyleURL(for style: MapStyle) throws -> URL {
-        if let url = style.styleURL {
-            return url
-        } else if let tileURL = style.tileURL {
-            // For raster styles, we need to create and save a style JSON
-            return try RasterStyleBuilder.createStyleURLThrowing(
-                tileURLTemplate: tileURL,
-                styleName: "OfflineRaster",
-                filename: "offline_raster_style.json"
-            )
-        } else {
-            throw OfflineError.invalidStyle
-        }
+        // Use MapStyleResolver for consistent style URL resolution.
+        // Download context uses online URLs to fetch tiles from server.
+        try MapStyleResolver.resolveStyleURL(for: style, context: .download)
     }
 
     private func observePackProgress(_ pack: MLNOfflinePack, for regionID: UUID) {

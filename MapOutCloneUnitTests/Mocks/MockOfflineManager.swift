@@ -10,6 +10,7 @@ final class MockOfflineManager: OfflineManaging {
     var combinedProgress: Double = 0
     var totalDownloadedBytes: Int64 = 0
     var totalDownloadedSize: Int64 = 0
+    var isDownloadModeEnabled: Bool = false
 
     /// Estimates the download size for the given bounds and style.
     /// Returns the fixed estimate value set on this mock.

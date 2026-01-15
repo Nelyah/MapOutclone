@@ -34,6 +34,38 @@ final class OfflineManager: OfflineManaging {
         regions.filter { $0.state == .complete }.reduce(0) { $0 + $1.sizeBytes }
     }
 
+    /// Whether download mode is enabled. Downloads are only allowed when this is true.
+    /// This prevents any tile downloads from occurring outside of the explicit download UI.
+    /// When enabled, also unblocks network tile requests for downloading.
+    var isDownloadModeEnabled: Bool = false {
+        didSet {
+            // Sync network blocker state: blocking should be DISABLED when downloads are ENABLED
+            OfflineNetworkBlocker.shared.isBlockingEnabled = !isDownloadModeEnabled
+            Self.logDebug("isDownloadModeEnabled changed from \(oldValue) to \(isDownloadModeEnabled)")
+        }
+    }
+
+    /// Debug log file for troubleshooting.
+    private static let debugLogURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("offline_manager_debug.txt")
+
+    /// Writes debug info to a file.
+    private static func logDebug(_ message: String) {
+        let timestamp = ISO8601DateFormatter().string(from: Date())
+        let line = "[\(timestamp)] \(message)\n"
+        if let data = line.data(using: .utf8) {
+            if FileManager.default.fileExists(atPath: debugLogURL.path) {
+                if let handle = try? FileHandle(forWritingTo: debugLogURL) {
+                    handle.seekToEndOfFile()
+                    handle.write(data)
+                    handle.closeFile()
+                }
+            } else {
+                try? data.write(to: debugLogURL)
+            }
+        }
+    }
+
     // MARK: - Constants
 
     /// Storage key for persisting regions metadata.
@@ -42,6 +74,7 @@ final class OfflineManager: OfflineManaging {
     // MARK: - Initialization
 
     init() {
+        Self.logDebug("OfflineManager init, instance=\(ObjectIdentifier(self))")
         loadRegionsFromStorage()
         syncWithOfflineStorage()
     }
@@ -56,7 +89,15 @@ final class OfflineManager: OfflineManaging {
 
     // MARK: - Download Management
 
+    /// Starts downloading a region. Throws if download mode is not enabled.
     func downloadRegion(_ region: OfflineRegion) async throws {
+        // ENFORCEMENT: No downloads allowed unless explicitly in download mode
+        Self.logDebug("downloadRegion called, isDownloadModeEnabled=\(isDownloadModeEnabled)")
+        guard isDownloadModeEnabled else {
+            Self.logDebug("ERROR - download mode is disabled!")
+            throw OfflineError.downloadModeDisabled
+        }
+
         var mutableRegion = region
         mutableRegion.state = .downloading
 
@@ -143,7 +184,11 @@ final class OfflineManager: OfflineManaging {
         updateRegion(mutableRegion)
     }
 
+    /// Resumes a paused download. Does nothing if download mode is not enabled.
     func resumeDownload(_ region: OfflineRegion) {
+        // ENFORCEMENT: No downloads allowed unless explicitly in download mode
+        guard isDownloadModeEnabled else { return }
+
         if let pack = activePacks[region.id] {
             pack.resume()
             var mutableRegion = region
@@ -246,6 +291,9 @@ final class OfflineManager: OfflineManaging {
         // Saving on every progress notification causes severe CPU usage.
         if isComplete {
             saveRegionsToStorage()
+            // Note: Download mode is disabled by GridDownloadView.onDisappear when user exits
+            // and no downloads are active. We don't auto-disable here to avoid race conditions
+            // where a quick-completing pack could disable download mode before all downloads start.
         }
     }
 
@@ -318,24 +366,5 @@ final class OfflineManager: OfflineManaging {
 
         // Save any state changes we made during sync
         saveRegionsToStorage()
-    }
-}
-
-// MARK: - Errors
-
-enum OfflineError: Error, LocalizedError {
-    case packCreationFailed
-    case invalidStyle
-    case downloadFailed(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .packCreationFailed:
-            "Failed to create offline pack"
-        case .invalidStyle:
-            "Invalid map style for offline download"
-        case let .downloadFailed(message):
-            "Download failed: \(message)"
-        }
     }
 }

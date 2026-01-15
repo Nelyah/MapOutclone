@@ -13,6 +13,7 @@ final class ScreenshotOfflineManager: OfflineManaging {
     var combinedProgress: Double = 0
     var totalDownloadedBytes: Int64 = 0
     var totalDownloadedSize: Int64 = 0
+    var isDownloadModeEnabled: Bool = false
 
     /// Creates a mock offline manager with the specified regions.
     /// - Parameter regions: The regions to display in screenshots.

@@ -109,6 +109,7 @@ final class MockOfflineManager: OfflineManaging {
     var combinedProgress: Double = 0
     var totalDownloadedBytes: Int64 = 0
     var totalDownloadedSize: Int64 = 0
+    var isDownloadModeEnabled: Bool = false
 
     func estimateSize(bounds _: CoordinateBounds, style _: MapStyle, maxZoom _: Int) -> Int64 {
         fixedSizeEstimate

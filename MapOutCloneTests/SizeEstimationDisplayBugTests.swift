@@ -7,7 +7,7 @@ import Testing
 // MARK: - Bug: Size Estimation Shows "Zero KB"
 
 /// Tests to expose the size estimation display bug.
-/// Bug observed: MapDownloadView shows "Zero KB" for size estimation instead
+/// Bug observed: Download view showed "Zero KB" for size estimation instead
 /// of showing the actual estimated size.
 ///
 /// Root cause hypothesis: The onBoundsChanged callback doesn't fire on initial
@@ -121,9 +121,9 @@ struct BoundsCalculationBugTests {
 
 @Suite("Initial Display State Tests")
 struct InitialDisplayStateTests {
-    @Test("MapDownloadView maxZoom constant is correct")
-    func mapDownloadViewMaxZoomConstantIsCorrect() {
-        // The MapDownloadView uses MapView.maxOfflineZoomLevel
+    @Test("MapView maxOfflineZoomLevel constant is correct")
+    func maxOfflineZoomLevelConstantIsCorrect() {
+        // Download views use MapView.maxOfflineZoomLevel for tile downloads
         #expect(MapView.maxOfflineZoomLevel == 17)
     }
 

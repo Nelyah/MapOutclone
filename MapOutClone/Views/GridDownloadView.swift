@@ -97,6 +97,19 @@ struct GridDownloadView: View {
                     selectionManager.selectCell(cell)
                 }
             }
+            .onAppear {
+                // Enable download mode when this view appears
+                offlineManager.isDownloadModeEnabled = true
+            }
+            .onDisappear {
+                // Only disable download mode if no downloads are in progress.
+                // Active downloads need network access to complete.
+                if offlineManager.activeDownloadCount == 0 {
+                    offlineManager.isDownloadModeEnabled = false
+                }
+                // Note: Download mode will be disabled when all downloads complete
+                // via the progress observer in OfflineManager.
+            }
         }
     }
 

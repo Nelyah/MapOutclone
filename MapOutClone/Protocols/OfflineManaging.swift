@@ -19,6 +19,9 @@ protocol OfflineManaging: AnyObject {
     /// Total size of all completed downloaded regions.
     var totalDownloadedSize: Int64 { get }
 
+    /// Whether download mode is enabled. Downloads are only allowed when this is true.
+    var isDownloadModeEnabled: Bool { get set }
+
     /// Estimates the download size for a region.
     func estimateSize(bounds: CoordinateBounds, style: MapStyle, maxZoom: Int) -> Int64
 

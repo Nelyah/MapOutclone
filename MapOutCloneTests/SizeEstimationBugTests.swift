@@ -7,7 +7,7 @@ import Testing
 // MARK: - Bug 2: Size Estimation Tests
 
 /// Tests for the size estimation bug fix.
-/// Bug: MapDownloadView showed "Zero KB" size estimation.
+/// Bug: Download view showed "Zero KB" size estimation.
 /// Root cause: onBoundsChanged callback wasn't firing on initial view load
 /// because bounds were calculated before the map had valid dimensions.
 @Suite("Size Estimation Bug Tests")

@@ -45,7 +45,6 @@
 				Views/GridOverlayRenderer.swift,
 				Views/GridSelectionMapView.swift,
 				Views/InteractiveGridOverlayView.swift,
-				Views/MapDownloadView.swift,
 				Views/OfflineRegionsListView.swift,
 			);
 			target = 891987F42F14390000DF8FCA /* MapOutCloneUnitTests */;

@@ -54,6 +54,68 @@ struct OfflineStyleLoaderTests {
         }
     }
 
+    /// Ensures styles with a tileJSON URL are marked invalid.
+    @Test("TileJSON URL marks offline style invalid")
+    func tileJSONURLMarksStyleInvalid() throws {
+        let url = expectedOfflineStyleURL()
+        removeOfflineStyleFile(at: url)
+        let styleJSON = """
+        {
+          "version": 8,
+          "sources": {
+            "openmaptiles": {
+              "type": "vector",
+              "url": "file:///tmp/tilejson.json"
+            }
+          },
+          "layers": []
+        }
+        """
+        try writeOfflineStyle(at: url, contents: styleJSON)
+        defer { removeOfflineStyleFile(at: url) }
+
+        let status = OfflineStyleLoader.offlineStyleStatus()
+        switch status {
+        case let .invalid(_, error):
+            guard let offlineError = error as? OfflineStyleError else {
+                Issue.record("Expected OfflineStyleError, got \(error)")
+                return
+            }
+            switch offlineError {
+            case .tileJSONNotResolved:
+                #expect(true)
+            default:
+                Issue.record("Expected tileJSONNotResolved, got \(offlineError)")
+            }
+        default:
+            Issue.record("Expected invalid status, got \(status)")
+        }
+    }
+
+    /// Ensures TileJSON parsing returns tile templates.
+    @Test("TileJSON parsing returns tiles")
+    func tileJSONParsingReturnsTiles() throws {
+        let tileJSON = """
+        {
+          "tiles": [
+            "https://tiles.example.com/{z}/{x}/{y}.pbf"
+          ]
+        }
+        """
+        let data = Data(tileJSON.utf8)
+        let tiles = try OfflineStyleLoader.parseTileURLs(from: data)
+        #expect(tiles == ["https://tiles.example.com/{z}/{x}/{y}.pbf"])
+    }
+
+    /// Ensures missing TileJSON tiles throws.
+    @Test("TileJSON parsing missing tiles throws")
+    func tileJSONParsingMissingTilesThrows() {
+        let data = Data("{\"name\":\"missing\"}".utf8)
+        #expect(throws: OfflineStyleError.self) {
+            _ = try OfflineStyleLoader.parseTileURLs(from: data)
+        }
+    }
+
     /// Ensures the MBTiles config matches the expected defaults.
     @Test("MBTiles config uses expected defaults")
     func mbtilesConfigUsesExpectedDefaults() {

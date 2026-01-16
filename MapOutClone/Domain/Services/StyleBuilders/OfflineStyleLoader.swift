@@ -64,10 +64,13 @@ enum OfflineStyleLoader {
 
         do {
             let data = try Data(contentsOf: expectedURL)
-            if (try? JSONSerialization.jsonObject(with: data)) != nil {
-                return .available(expectedURL)
+            guard let styleJSON = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                return .invalid(expectedURL, OfflineStyleError.invalidStyleJSON)
             }
-            return .invalid(expectedURL, OfflineStyleError.invalidStyleJSON)
+            if hasUnresolvedTileJSON(in: styleJSON) {
+                return .invalid(expectedURL, OfflineStyleError.tileJSONNotResolved)
+            }
+            return .available(expectedURL)
         } catch {
             return .invalid(expectedURL, error)
         }
@@ -142,7 +145,7 @@ enum OfflineStyleLoader {
         }
 
         // Modify sources to use local MBTiles
-        styleJSON = modifySourcesForOffline(
+        styleJSON = try modifySourcesForOffline(
             styleJSON,
             contourProvider: contourProvider,
             includeContours: includeContours
@@ -171,7 +174,7 @@ enum OfflineStyleLoader {
         _ style: [String: Any],
         contourProvider: ContourTileProviding?,
         includeContours: Bool
-    ) -> [String: Any] {
+    ) throws -> [String: Any] {
         var modifiedStyle = style
 
         guard var sources = style["sources"] as? [String: Any],
@@ -182,6 +185,7 @@ enum OfflineStyleLoader {
 
         // Configure online source for zoom 7+ (MLNOfflineStorage serves cached tiles)
         if var vectorSource = sources[vectorSourceID] as? [String: Any] {
+            try resolveTileJSONIfNeeded(&vectorSource)
             vectorSource["minzoom"] = 7
             sources[vectorSourceID] = vectorSource
             print("OfflineStyleLoader: Configured online source for zoom 7+ (cached tiles)")
@@ -228,6 +232,53 @@ enum OfflineStyleLoader {
         return modifiedStyle
     }
 
+    /// Returns true if the style JSON still contains a tileJSON URL for the main vector source.
+    private static func hasUnresolvedTileJSON(in styleJSON: [String: Any]) -> Bool {
+        guard let sources = styleJSON["sources"] as? [String: Any],
+              let vectorSource = sources[vectorSourceID] as? [String: Any]
+        else {
+            return false
+        }
+        return vectorSource["url"] != nil
+    }
+
+    /// Resolves tileJSON URLs to explicit tile URL templates for offline stability.
+    private static func resolveTileJSONIfNeeded(_ vectorSource: inout [String: Any]) throws {
+        guard vectorSource["tiles"] == nil,
+              let urlString = vectorSource["url"] as? String,
+              let tileJSONURL = URL(string: urlString)
+        else {
+            return
+        }
+
+        do {
+            let tiles = try resolveTileURLs(from: tileJSONURL)
+            vectorSource["tiles"] = tiles
+            vectorSource.removeValue(forKey: "url")
+            print("OfflineStyleLoader: Resolved tileJSON to fixed tile URLs")
+        } catch {
+            print("OfflineStyleLoader: Failed to resolve tileJSON: \(error)")
+            throw OfflineStyleError.tileJSONResolutionFailed
+        }
+    }
+
+    /// Loads a TileJSON document and returns its tile URL templates.
+    static func resolveTileURLs(from tileJSONURL: URL) throws -> [String] {
+        let data = try Data(contentsOf: tileJSONURL)
+        return try parseTileURLs(from: data)
+    }
+
+    /// Parses a TileJSON payload and returns its tile URL templates.
+    static func parseTileURLs(from data: Data) throws -> [String] {
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let tiles = json["tiles"] as? [String],
+              !tiles.isEmpty
+        else {
+            throw OfflineStyleError.tileJSONMissingTiles
+        }
+        return tiles
+    }
+
     // MARK: - MBTiles Configuration
 
     /// Configuration for the bundled MBTiles source.
@@ -268,6 +319,12 @@ enum OfflineStyleError: Error, LocalizedError {
     case invalidStyleJSON
     /// The MBTiles file was not found.
     case mbtilesNotFound
+    /// The cached style file still references a tileJSON URL.
+    case tileJSONNotResolved
+    /// The tileJSON URL could not be resolved into tile templates.
+    case tileJSONResolutionFailed
+    /// The tileJSON payload did not contain tile templates.
+    case tileJSONMissingTiles
 
     var errorDescription: String? {
         switch self {
@@ -277,6 +334,12 @@ enum OfflineStyleError: Error, LocalizedError {
             "Style JSON could not be parsed"
         case .mbtilesNotFound:
             "MBTiles file not found in app bundle"
+        case .tileJSONNotResolved:
+            "Offline style still references a tileJSON URL"
+        case .tileJSONResolutionFailed:
+            "TileJSON URL could not be resolved into tile templates"
+        case .tileJSONMissingTiles:
+            "TileJSON payload did not include tile templates"
         }
     }
 }

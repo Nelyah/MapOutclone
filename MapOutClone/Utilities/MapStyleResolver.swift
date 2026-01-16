@@ -24,9 +24,9 @@ enum MapStyleResolver {
     static func resolveStyleURL(for style: MapStyle, context: StyleResolutionContext) throws -> URL {
         switch style {
         case .standard:
-            return try resolveStandardStyle(context: context)
+            try resolveStandardStyle(context: context)
         case .terrain:
-            return try resolveRasterStyle(style: style)
+            try resolveRasterStyle(style: style)
         }
     }
 
@@ -59,12 +59,14 @@ enum MapStyleResolver {
         guard let tileURL = style.tileURL else {
             throw StyleResolutionError.missingTileURL(style: style)
         }
+        let contourProvider = MapTilerContourProvider()
         // Raster styles are dynamically generated JSON files.
         // The filename is deterministic based on style to allow caching.
         return try RasterStyleBuilder.createStyleURLThrowing(
             tileURLTemplate: tileURL,
             styleName: style.displayName,
-            filename: "raster_\(style.rawValue)_style.json"
+            filename: "raster_\(style.rawValue)_style.json",
+            contourProvider: contourProvider
         )
     }
 }

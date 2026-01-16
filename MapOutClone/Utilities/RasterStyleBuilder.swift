@@ -14,16 +14,19 @@ enum RasterStyleBuilder {
     ///   - tileURLTemplate: The URL template for raster tiles (e.g., "https://tile.opentopomap.org/{z}/{x}/{y}.png")
     ///   - styleName: Optional name for the style (default: "RasterStyle")
     ///   - includeContours: Whether to include the contour source (default: true for terrain styles)
+    ///   - contourProvider: Optional contour provider used when contours are included
     /// - Returns: A JSON string containing the MapLibre style definition
     static func buildStyleJSON(
         tileURLTemplate: String,
         styleName: String = "RasterStyle",
-        includeContours: Bool = true
+        includeContours: Bool = true,
+        contourProvider: ContourTileProviding? = nil
     ) -> String {
         guard let data = try? StyleJSONBuilder.buildRasterStyle(
             tileURL: tileURLTemplate,
             name: styleName,
-            includeContours: includeContours
+            includeContours: includeContours,
+            contourProvider: contourProvider
         ),
             let string = String(data: data, encoding: .utf8)
         else {
@@ -59,13 +62,19 @@ enum RasterStyleBuilder {
     ///   - tileURLTemplate: The URL template for raster tiles
     ///   - styleName: Optional name for the style
     ///   - filename: The filename for the temporary file
+    ///   - contourProvider: Optional contour provider used when contours are included
     /// - Returns: The URL to the temporary style file, or nil if creation failed
     static func createStyleURL(
         tileURLTemplate: String,
         styleName: String = "RasterStyle",
-        filename: String = "raster_style.json"
+        filename: String = "raster_style.json",
+        contourProvider: ContourTileProviding? = nil
     ) -> URL? {
-        let json = buildStyleJSON(tileURLTemplate: tileURLTemplate, styleName: styleName)
+        let json = buildStyleJSON(
+            tileURLTemplate: tileURLTemplate,
+            styleName: styleName,
+            contourProvider: contourProvider
+        )
         return saveToTemporaryFile(json, filename: filename)
     }
 
@@ -75,14 +84,20 @@ enum RasterStyleBuilder {
     ///   - tileURLTemplate: The URL template for raster tiles
     ///   - styleName: Optional name for the style
     ///   - filename: The filename for the temporary file
+    ///   - contourProvider: Optional contour provider used when contours are included
     /// - Returns: The URL to the temporary style file
     /// - Throws: `RasterStyleError.failedToSaveStyle` if the file cannot be written
     static func createStyleURLThrowing(
         tileURLTemplate: String,
         styleName: String = "RasterStyle",
-        filename: String = "raster_style.json"
+        filename: String = "raster_style.json",
+        contourProvider: ContourTileProviding? = nil
     ) throws -> URL {
-        let json = buildStyleJSON(tileURLTemplate: tileURLTemplate, styleName: styleName)
+        let json = buildStyleJSON(
+            tileURLTemplate: tileURLTemplate,
+            styleName: styleName,
+            contourProvider: contourProvider
+        )
         let tempDir = FileManager.default.temporaryDirectory
         let styleURL = tempDir.appendingPathComponent(filename)
         try json.write(to: styleURL, atomically: true, encoding: .utf8)

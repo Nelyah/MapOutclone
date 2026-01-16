@@ -216,8 +216,10 @@ struct StyleJSONBuilderTests {
 
     @Test("Raster style includes contours by default")
     func rasterStyleIncludesContoursByDefault() throws {
+        let contourProvider = MapTilerContourProvider()
         let data = try StyleJSONBuilder.buildRasterStyle(
-            tileURL: "https://example.com/{z}/{x}/{y}.png"
+            tileURL: "https://example.com/{z}/{x}/{y}.png",
+            contourProvider: contourProvider
         )
 
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -239,6 +241,23 @@ struct StyleJSONBuilderTests {
 
         #expect(sources?[SourceID.contours.identifier] == nil)
         #expect(sources?[SourceID.rasterTiles.identifier] != nil)
+    }
+
+    /// Ensures contour layers are omitted when no contour provider is supplied.
+    @Test("Raster style omits contour layers without provider")
+    func rasterStyleOmitsContourLayersWithoutProvider() throws {
+        let data = try StyleJSONBuilder.buildRasterStyle(
+            tileURL: "https://example.com/{z}/{x}/{y}.png",
+            includeContours: true,
+            contourProvider: nil
+        )
+
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+
+        #expect(layers.contains { ($0["id"] as? String) == LayerID.contour.identifier } == false)
+        #expect(layers.contains { ($0["id"] as? String) == LayerID.contourIndex.identifier } == false)
+        #expect(layers.contains { ($0["id"] as? String) == LayerID.contourLabel.identifier } == false)
     }
 
     // MARK: - Contour Only Style

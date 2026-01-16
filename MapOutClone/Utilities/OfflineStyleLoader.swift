@@ -26,8 +26,23 @@ enum OfflineStyleLoader {
     /// The style is modified to reference local MBTiles for vector tiles.
     /// - Returns: File URL to the modified style JSON, or nil if setup fails.
     static func offlineStyleURL() -> URL? {
+        offlineStyleURL(contourProvider: nil, includeContours: true)
+    }
+
+    /// Returns URL to the offline-ready style JSON with optional contour support.
+    /// - Parameters:
+    ///   - contourProvider: Optional contour tile provider for contour layers.
+    ///   - includeContours: Whether contour layers should be included.
+    /// - Returns: File URL to the modified style JSON, or nil if setup fails.
+    static func offlineStyleURL(
+        contourProvider: ContourTileProviding?,
+        includeContours: Bool
+    ) -> URL? {
         do {
-            return try createOfflineStyle()
+            return try createOfflineStyle(
+                contourProvider: contourProvider,
+                includeContours: includeContours
+            )
         } catch {
             print("OfflineStyleLoader: Failed to create offline style: \(error)")
             return nil
@@ -60,7 +75,23 @@ enum OfflineStyleLoader {
 
     /// Regenerates the offline style file and returns the new URL.
     static func regenerateOfflineStyle() throws -> URL {
-        try createOfflineStyle(forceRegenerate: true)
+        try regenerateOfflineStyle(contourProvider: nil, includeContours: true)
+    }
+
+    /// Regenerates the offline style file and returns the new URL.
+    /// - Parameters:
+    ///   - contourProvider: Optional contour tile provider for contour layers.
+    ///   - includeContours: Whether contour layers should be included.
+    /// - Returns: The regenerated offline style URL.
+    static func regenerateOfflineStyle(
+        contourProvider: ContourTileProviding?,
+        includeContours: Bool
+    ) throws -> URL {
+        try createOfflineStyle(
+            forceRegenerate: true,
+            contourProvider: contourProvider,
+            includeContours: includeContours
+        )
     }
 
     // MARK: - Private Implementation
@@ -69,7 +100,11 @@ enum OfflineStyleLoader {
     /// The style file is cached and only regenerated if missing or invalid.
     /// This is critical for MLNOfflineStorage cache matching - the same file must be used
     /// for both download and display to ensure cache keys match.
-    private static func createOfflineStyle(forceRegenerate: Bool = false) throws -> URL {
+    private static func createOfflineStyle(
+        forceRegenerate: Bool = false,
+        contourProvider: ContourTileProviding?,
+        includeContours: Bool
+    ) throws -> URL {
         // Ensure cache directory exists
         try FileManager.default.createDirectory(
             at: cacheDirectory,
@@ -107,7 +142,11 @@ enum OfflineStyleLoader {
         }
 
         // Modify sources to use local MBTiles
-        styleJSON = modifySourcesForOffline(styleJSON)
+        styleJSON = modifySourcesForOffline(
+            styleJSON,
+            contourProvider: contourProvider,
+            includeContours: includeContours
+        )
 
         // Write modified style to cache
         let modifiedData = try JSONSerialization.data(
@@ -128,7 +167,11 @@ enum OfflineStyleLoader {
     /// Modifies the style JSON for offline operation.
     /// Creates base layers for zoom 0-6 that reference a source added programmatically after style loads.
     /// The mbtiles source is NOT included here to avoid download failures (mbtiles:// URLs can't be fetched).
-    private static func modifySourcesForOffline(_ style: [String: Any]) -> [String: Any] {
+    private static func modifySourcesForOffline(
+        _ style: [String: Any],
+        contourProvider: ContourTileProviding?,
+        includeContours: Bool
+    ) -> [String: Any] {
         var modifiedStyle = style
 
         guard var sources = style["sources"] as? [String: Any],
@@ -167,14 +210,16 @@ enum OfflineStyleLoader {
             newLayers.append(layer)
         }
 
-        // Add contour source and layers via StyleJSONBuilder for consistency
-        let contourProvider = MapTilerContourProvider()
-        sources[SourceID.contours.identifier] = StyleJSONBuilder.contourSourceJSON(using: contourProvider)
-        print("OfflineStyleLoader: Added contour source (zoom \(contourProvider.minZoom)-\(contourProvider.maxZoom))")
+        if includeContours, let contourProvider {
+            // Add contour source and layers via StyleJSONBuilder for consistency
+            sources[SourceID.contours.identifier] = StyleJSONBuilder.contourSourceJSON(using: contourProvider)
+            let contourZoomRange = "\(contourProvider.minZoom)-\(contourProvider.maxZoom)"
+            print("OfflineStyleLoader: Added contour source (zoom \(contourZoomRange))")
 
-        let contourLayers = StyleJSONBuilder.contourLayersJSON(using: contourProvider)
-        newLayers.append(contentsOf: contourLayers)
-        print("OfflineStyleLoader: Added \(contourLayers.count) contour layers to style JSON")
+            let contourLayers = StyleJSONBuilder.contourLayersJSON(using: contourProvider)
+            newLayers.append(contentsOf: contourLayers)
+            print("OfflineStyleLoader: Added \(contourLayers.count) contour layers to style JSON")
+        }
 
         modifiedStyle["sources"] = sources
         modifiedStyle["layers"] = newLayers

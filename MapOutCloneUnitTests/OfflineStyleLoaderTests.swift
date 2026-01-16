@@ -92,6 +92,35 @@ struct OfflineStyleLoaderTests {
         }
     }
 
+    /// Ensures styles with explicit tile templates are marked available.
+    @Test("Explicit tile templates keep offline style available")
+    func explicitTilesKeepStyleAvailable() throws {
+        let url = expectedOfflineStyleURL()
+        removeOfflineStyleFile(at: url)
+        let styleJSON = """
+        {
+          "version": 8,
+          "sources": {
+            "openmaptiles": {
+              "type": "vector",
+              "tiles": ["https://tiles.example.com/{z}/{x}/{y}.pbf"]
+            }
+          },
+          "layers": []
+        }
+        """
+        try writeOfflineStyle(at: url, contents: styleJSON)
+        defer { removeOfflineStyleFile(at: url) }
+
+        let status = OfflineStyleLoader.offlineStyleStatus()
+        switch status {
+        case let .available(availableURL):
+            #expect(availableURL == url)
+        default:
+            Issue.record("Expected available status, got \(status)")
+        }
+    }
+
     /// Ensures TileJSON parsing returns tile templates.
     @Test("TileJSON parsing returns tiles")
     func tileJSONParsingReturnsTiles() throws {

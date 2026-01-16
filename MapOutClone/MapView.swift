@@ -9,9 +9,7 @@ struct MapView: UIViewRepresentable {
     /// Offline manager - optional, uses concrete type when provided.
     var offlineManager: OfflineManager?
     /// Factory for resolving style URLs without exposing style internals.
-    var styleProviderFactory: (MapStyle) -> StyleProviding = { style in
-        MapStyleResolverStyleProvider(style: style, context: .display)
-    }
+    var styleProviderFactory: (MapStyle) -> StyleProviding
 
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
@@ -170,29 +168,7 @@ struct MapView: UIViewRepresentable {
             MapLayerConfigurator.addBundledMBTilesLayers(to: style)
 
             MapLayerConfigurator.addHillshadeLayer(to: style)
-            // Create provider directly to avoid @MainActor isolation issues
-            let contourProvider = MapTilerContourProvider()
-            AppLogger.map.notice(
-                "🗻 About to add contours - zoom=\(currentZoom), minZoomRequired=\(contourProvider.minZoom)"
-            )
-            MapLayerConfigurator.addContourLayers(to: style, using: contourProvider)
-
-            // Verify contour layers using LayerRegistry
-            let hasContourSource = style.source(withIdentifier: "contours") != nil
-            let contourLayerIDs = style.layers
-                .compactMap(\.identifier)
-                .filter { $0.hasPrefix(LayerID.Namespace.contour.rawValue) }
-                .joined(separator: ",")
-            AppLogger.map.notice(
-                "🗻 POST-ADD CHECK: source=\(hasContourSource), layers=\(contourLayerIDs)"
-            )
-
-            // Log current zoom vs required zoom prominently
-            if currentZoom < Double(contourProvider.minZoom) {
-                AppLogger.map.warning(
-                    "⚠️ ZOOM TOO LOW for contours: current=\(currentZoom), required>=\(contourProvider.minZoom)"
-                )
-            }
+            MapLayerConfigurator.verifyContourLayers(in: style)
 
             updateGrayscaleOverlay(for: mapView)
         }
@@ -209,15 +185,6 @@ struct MapView: UIViewRepresentable {
             // some can fire synchronously during initial map configuration.
             let center = mapView.centerCoordinate
             let zoom = mapView.zoomLevel
-
-            // Log zoom level changes for contour debugging (minZoom=9)
-            let contourMinZoom = 9.0
-            let zoomString = String(format: "%.1f", zoom)
-            if zoom >= contourMinZoom {
-                AppLogger.map.debug("🔍 Zoom=\(zoomString) - contours SHOULD be visible")
-            } else {
-                AppLogger.map.debug("🔍 Zoom=\(zoomString) - contours hidden (need >=\(contourMinZoom))")
-            }
 
             DispatchQueue.main.async { [weak self] in
                 self?.onCameraChanged?(center, zoom)
@@ -288,6 +255,11 @@ struct MapView: UIViewRepresentable {
 }
 
 #Preview {
-    MapView(styleManager: MapStyleManager())
-        .edgesIgnoringSafeArea(.all)
+    let container = DIContainer.shared
+    return MapView(
+        styleManager: container.styleManager,
+        offlineManager: container.offlineManager,
+        styleProviderFactory: container.styleProviderFactory
+    )
+    .edgesIgnoringSafeArea(.all)
 }

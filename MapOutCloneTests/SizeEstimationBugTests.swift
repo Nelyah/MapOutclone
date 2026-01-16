@@ -14,7 +14,7 @@ import Testing
 struct SizeEstimationBugTests {
     @Test("Size estimation returns non-zero for valid bounds")
     func sizeEstimationReturnsNonZeroForValidBounds() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -27,7 +27,7 @@ struct SizeEstimationBugTests {
 
     @Test("Size estimation for small area returns reasonable size")
     func sizeEstimationForSmallAreaIsReasonable() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         // Small area: approximately 10km x 10km
         let bounds = CoordinateBounds(
@@ -46,7 +46,7 @@ struct SizeEstimationBugTests {
 
     @Test("Size estimation for 1 degree square is reasonable")
     func sizeEstimationForOneDegreeSquareIsReasonable() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         // 1 degree x 1 degree (roughly 111km x 85km at latitude 46)
         let bounds = CoordinateBounds(
@@ -64,7 +64,7 @@ struct SizeEstimationBugTests {
 
     @Test("Size estimation increases with larger bounds")
     func sizeEstimationIncreasesWithLargerBounds() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         let smallBounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -84,7 +84,7 @@ struct SizeEstimationBugTests {
 
     @Test("Size estimation increases with higher max zoom")
     func sizeEstimationIncreasesWithHigherMaxZoom() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -101,7 +101,7 @@ struct SizeEstimationBugTests {
 
     @Test("Size estimation at minimum zoom range returns positive")
     func sizeEstimationAtMinimumZoomRangeReturnsPositive() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),

@@ -178,6 +178,7 @@ struct ScreenshotTests {
                 GridDownloadView(
                     styleManager: styleManager,
                     offlineManager: offlineManager,
+                    styleProviderFactory: TestStyleProviderFactory.make(),
                     initialCenter: scenario.mapCenter,
                     initialZoom: scenario.mapZoom,
                     preSelectedCell: nil
@@ -210,7 +211,8 @@ private struct ScreenshotMapView: View {
             // Map background
             MapView(
                 styleManager: styleManager,
-                offlineManager: offlineManager
+                offlineManager: offlineManager,
+                styleProviderFactory: TestStyleProviderFactory.make()
             )
             .edgesIgnoringSafeArea(.all)
 

@@ -53,9 +53,7 @@ struct ContentView: View {
     init(
         styleManager: MapStyleManager,
         offlineManager: OfflineManager,
-        styleProviderFactory: @escaping (MapStyle) -> StyleProviding = { style in
-            MapStyleResolverStyleProvider(style: style, context: .display)
-        }
+        styleProviderFactory: @escaping (MapStyle) -> StyleProviding
     ) {
         self.styleManager = styleManager
         self.offlineManager = offlineManager
@@ -121,6 +119,7 @@ struct ContentView: View {
             GridDownloadView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
+                styleProviderFactory: styleProviderFactory,
                 initialCenter: data.center,
                 initialZoom: data.zoom,
                 preSelectedCell: data.preSelectedCell
@@ -265,8 +264,10 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView(
-        styleManager: MapStyleManager(),
-        offlineManager: OfflineManager()
+    let container = DIContainer.shared
+    return ContentView(
+        styleManager: container.styleManager,
+        offlineManager: container.offlineManager,
+        styleProviderFactory: container.styleProviderFactory
     )
 }

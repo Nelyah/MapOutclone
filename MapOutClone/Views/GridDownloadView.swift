@@ -14,6 +14,8 @@ struct GridDownloadView: View {
     let styleManager: MapStyleManager
     /// Offline manager - uses concrete type to preserve @Observable tracking.
     let offlineManager: OfflineManager
+    /// Factory for resolving style URLs without exposing style internals.
+    let styleProviderFactory: (MapStyle) -> StyleProviding
     let initialCenter: CLLocationCoordinate2D?
     let initialZoom: Double?
     /// Optional cell to pre-select when the view appears (when user taps a grid cell).
@@ -29,15 +31,18 @@ struct GridDownloadView: View {
 
     // MARK: - Initialization
 
+    /// Creates a grid download view with injected dependencies.
     init(
         styleManager: MapStyleManager,
         offlineManager: OfflineManager,
+        styleProviderFactory: @escaping (MapStyle) -> StyleProviding,
         initialCenter: CLLocationCoordinate2D? = nil,
         initialZoom: Double? = nil,
         preSelectedCell: GridCell? = nil
     ) {
         self.styleManager = styleManager
         self.offlineManager = offlineManager
+        self.styleProviderFactory = styleProviderFactory
         self.initialCenter = initialCenter
         self.initialZoom = initialZoom
         self.preSelectedCell = preSelectedCell
@@ -55,6 +60,7 @@ struct GridDownloadView: View {
                     styleManager: styleManager,
                     selectionManager: selectionManager,
                     offlineManager: offlineManager,
+                    styleProviderFactory: styleProviderFactory,
                     initialCenter: initialCenter,
                     initialZoom: initialZoom,
                     onZoomChanged: { zoom in
@@ -217,9 +223,11 @@ extension GridDownloadView {
 }
 
 #Preview {
-    GridDownloadView(
-        styleManager: MapStyleManager(),
-        offlineManager: OfflineManager(),
+    let container = DIContainer.shared
+    return GridDownloadView(
+        styleManager: container.styleManager,
+        offlineManager: container.offlineManager,
+        styleProviderFactory: container.styleProviderFactory,
         initialCenter: CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2)
     )
 }

@@ -209,12 +209,12 @@ struct OfflineRegionsListView: View {
 }
 
 #Preview("With Regions") {
-    let manager = OfflineManager()
+    let manager = DIContainer.shared.offlineManager
     return OfflineRegionsListView(offlineManager: manager)
 }
 
 #Preview("Empty") {
     // Create a mock empty manager
-    let manager = OfflineManager()
+    let manager = DIContainer.shared.offlineManager
     return OfflineRegionsListView(offlineManager: manager)
 }

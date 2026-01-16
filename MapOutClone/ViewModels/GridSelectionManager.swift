@@ -179,19 +179,3 @@ final class GridSelectionManager: GridSelecting {
         }
     }
 }
-
-// MARK: - Convenience Methods
-
-#if !UNIT_TESTS
-    extension GridSelectionManager {
-        /// Creates a manager with the default offline manager.
-        ///
-        /// - Warning: Prefer using `init(offlineManager:)` for better testability
-        ///   and dependency injection. This convenience initializer creates a concrete
-        ///   `OfflineManager` instance, which makes unit testing more difficult.
-        @available(*, deprecated, message: "Use init(offlineManager:) for better testability")
-        convenience init() {
-            self.init(offlineManager: OfflineManager())
-        }
-    }
-#endif

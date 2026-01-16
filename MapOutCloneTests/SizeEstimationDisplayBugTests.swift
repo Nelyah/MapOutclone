@@ -16,7 +16,7 @@ import Testing
 struct SizeEstimationDisplayBugTests {
     @Test("Size estimation returns non-zero for any valid bounds")
     func sizeEstimationReturnsNonZeroForAnyValidBounds() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         // Even a tiny area should have some estimated size
         let bounds = CoordinateBounds(
@@ -31,7 +31,7 @@ struct SizeEstimationDisplayBugTests {
 
     @Test("Size estimation is non-zero at minimum zoom range")
     func sizeEstimationIsNonZeroAtMinimumZoomRange() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -46,7 +46,7 @@ struct SizeEstimationDisplayBugTests {
 
     @Test("Size estimation grows with zoom level")
     func sizeEstimationGrowsWithZoomLevel() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -109,7 +109,7 @@ struct BoundsCalculationBugTests {
             northeast: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0) // Same point!
         )
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let size = manager.estimateSize(bounds: bounds, style: .terrain, maxZoom: 17)
 
         // Even a point should estimate at least 1 tile per zoom level
@@ -144,7 +144,7 @@ struct InitialDisplayStateTests {
 struct TileCountCalculationTests {
     @Test("Tile count increases exponentially with zoom")
     func tileCountIncreasesExponentiallyWithZoom() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -161,7 +161,7 @@ struct TileCountCalculationTests {
 
     @Test("Estimate accounts for hillshade DEM tiles")
     func estimateAccountsForHillshadeDEMTiles() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),

@@ -12,16 +12,20 @@ struct GridSelectionMapView: UIViewRepresentable {
     let selectionManager: GridSelectionManager
     /// Offline manager - uses concrete type to preserve @Observable tracking.
     let offlineManager: OfflineManager
+    /// Factory for resolving style URLs without exposing style internals.
+    let styleProviderFactory: (MapStyle) -> StyleProviding
     let initialCenter: CLLocationCoordinate2D?
     let initialZoom: Double?
     let onZoomChanged: ((Double) -> Void)?
 
     // MARK: - Initialization
 
+    /// Creates a grid selection map view with injected dependencies.
     init(
         styleManager: MapStyleManager,
         selectionManager: GridSelectionManager,
         offlineManager: OfflineManager,
+        styleProviderFactory: @escaping (MapStyle) -> StyleProviding,
         initialCenter: CLLocationCoordinate2D? = nil,
         initialZoom: Double? = nil,
         onZoomChanged: ((Double) -> Void)? = nil
@@ -29,6 +33,7 @@ struct GridSelectionMapView: UIViewRepresentable {
         self.styleManager = styleManager
         self.selectionManager = selectionManager
         self.offlineManager = offlineManager
+        self.styleProviderFactory = styleProviderFactory
         self.initialCenter = initialCenter
         self.initialZoom = initialZoom
         self.onZoomChanged = onZoomChanged
@@ -92,13 +97,9 @@ struct GridSelectionMapView: UIViewRepresentable {
 
     // MARK: - Style Configuration
 
+    /// Configures the map's style URL using the style provider.
     private func configureStyle(_ mapView: MLNMapView) {
-        // Use MapStyleResolver for consistent style URL resolution across the app.
-        // This now uses offline-first approach matching MapView behavior.
-        if let styleURL = try? MapStyleResolver.resolveStyleURL(
-            for: styleManager.currentStyle,
-            context: .display
-        ) {
+        if let styleURL = try? styleProviderFactory(styleManager.currentStyle).currentStyleURL() {
             mapView.styleURL = styleURL
         }
     }
@@ -226,10 +227,12 @@ struct GridSelectionMapView: UIViewRepresentable {
 }
 
 #Preview {
-    GridSelectionMapView(
-        styleManager: MapStyleManager(),
-        selectionManager: GridSelectionManager(offlineManager: OfflineManager()),
-        offlineManager: OfflineManager(),
+    let container = DIContainer.shared
+    return GridSelectionMapView(
+        styleManager: container.styleManager,
+        selectionManager: GridSelectionManager(offlineManager: container.offlineManager),
+        offlineManager: container.offlineManager,
+        styleProviderFactory: container.styleProviderFactory,
         initialCenter: CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2)
     )
 }

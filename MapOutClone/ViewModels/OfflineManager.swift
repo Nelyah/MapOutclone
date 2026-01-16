@@ -11,9 +11,7 @@ final class OfflineManager: OfflineManaging {
 
     private(set) var regions: [OfflineRegion] = []
     private var activePacks: [UUID: MLNOfflinePack] = [:]
-    private var contourPacks: [UUID: MLNOfflinePack] = [:]
     private var packObservers: [UUID: NSObjectProtocol] = [:]
-    private var contourObservers: [UUID: NSObjectProtocol] = [:]
 
     /// Repository for persisting region metadata.
     private let regionRepository: OfflineRegionRepository
@@ -89,9 +87,7 @@ final class OfflineManager: OfflineManaging {
     init(
         regionRepository: OfflineRegionRepository = FileOfflineRegionRepository(),
         networkPolicy: NetworkBlockingPolicy = OfflineNetworkBlocker.shared,
-        styleProviderFactory: @escaping (MapStyle) -> StyleProviding = { style in
-            MapStyleResolverStyleProvider(style: style, context: .display)
-        }
+        styleProviderFactory: @escaping (MapStyle) -> StyleProviding
     ) {
         self.regionRepository = regionRepository
         self.networkPolicy = networkPolicy
@@ -100,6 +96,72 @@ final class OfflineManager: OfflineManaging {
         loadRegionsFromStorage()
         syncWithOfflineStorage()
     }
+
+    // MARK: - Region Persistence
+
+    /// Updates a region entry in memory if it already exists.
+    func updateRegion(_ region: OfflineRegion) {
+        if let index = regions.firstIndex(where: { $0.id == region.id }) {
+            regions[index] = region
+        }
+    }
+
+    /// Persists regions using the configured repository.
+    func saveRegionsToStorage() {
+        do {
+            try regionRepository.saveRegions(regions)
+        } catch {
+            Self.logDebug("Failed to save regions: \(error.localizedDescription)")
+        }
+    }
+
+    /// Loads regions from the configured repository.
+    func loadRegionsFromStorage() {
+        do {
+            regions = try regionRepository.loadRegions()
+        } catch {
+            Self.logDebug("Failed to load regions: \(error.localizedDescription)")
+            regions = []
+        }
+    }
+
+    // MARK: - Pack Tracking
+
+    /// Tracks an active offline pack for the given region.
+    func trackActivePack(_ pack: MLNOfflinePack, for regionID: UUID) {
+        activePacks[regionID] = pack
+    }
+
+    /// Removes the active offline pack for the given region.
+    func clearActivePack(for regionID: UUID) {
+        activePacks.removeValue(forKey: regionID)
+    }
+
+    /// Stores the observer token for pack progress updates.
+    func storePackObserver(_ observer: NSObjectProtocol, for regionID: UUID) {
+        packObservers[regionID] = observer
+    }
+
+    /// Removes and returns the observer token for pack progress updates.
+    func removePackObserver(for regionID: UUID) -> NSObjectProtocol? {
+        packObservers.removeValue(forKey: regionID)
+    }
+
+    #if UNIT_TESTS
+        /// Updates a region entry for tests without touching persistence.
+        func applyRegionForTesting(_ region: OfflineRegion) {
+            if let index = regions.firstIndex(where: { $0.id == region.id }) {
+                regions[index] = region
+            } else {
+                regions.append(region)
+            }
+        }
+
+        /// Clears all regions for tests without touching persistence.
+        func applyClearRegionsForTesting() {
+            regions.removeAll()
+        }
+    #endif
 
     // MARK: - Size Estimation
 
@@ -112,7 +174,6 @@ final class OfflineManager: OfflineManaging {
     // MARK: - Download Management
 
     /// Starts downloading a region. Throws if download mode is not enabled.
-    /// Downloads both the main map tiles and contour tiles for the region.
     func downloadRegion(_ region: OfflineRegion) async throws {
         // ENFORCEMENT: No downloads allowed unless explicitly in download mode
         Self.logDebug("downloadRegion called, isDownloadModeEnabled=\(isDownloadModeEnabled)")
@@ -142,9 +203,12 @@ final class OfflineManager: OfflineManaging {
         } catch {
             throw OfflineError.downloadFailed("Failed to get style URL for region \(region.id): \(error)")
         }
-        let mainPackMessage = "📦 Main pack using style URL: \(styleURL.lastPathComponent) " +
-            "(style: \(region.style.rawValue))"
-        AppLogger.offline.info(mainPackMessage)
+        AppLogger.offline.info(
+            "📦 Main pack using style URL: \(styleURL.lastPathComponent, privacy: .public)"
+        )
+        AppLogger.offline.info(
+            "📦 Main pack style: \(region.style.rawValue, privacy: .public)"
+        )
 
         let mlnRegion = MLNTilePyramidOfflineRegion(
             styleURL: styleURL,
@@ -175,81 +239,21 @@ final class OfflineManager: OfflineManaging {
                 continuation.resume()
             }
         }
-
-        // Start contour tiles download in parallel
-        try await downloadContourPack(for: region, context: context)
-    }
-
-    /// Downloads contour tiles for a region.
-    /// Uses the same style URL as the map display so tiles are cached correctly.
-    private func downloadContourPack(for region: OfflineRegion, context: Data) async throws {
-        let contourProvider = MapTilerContourProvider()
-        let contourRange = "\(contourProvider.minZoom)-\(contourProvider.maxZoom)"
-        let contourStartMessage = "Starting contour pack download for region \(region.id) " +
-            "(minZoom-maxZoom=\(contourRange))"
-        AppLogger.offline.info(contourStartMessage)
-
-        // IMPORTANT: Use the SAME style URL that the map uses for display.
-        // MLNOfflineStorage caches tiles per style URL, so we must match exactly.
-        let styleURL: URL
-        do {
-            styleURL = try styleProviderFactory(region.style).currentStyleURL()
-        } catch {
-            AppLogger.offline.warning("Failed to get style URL for contour pack: \(error) - skipping")
-            return
-        }
-        let contourPackMessage = "🗻 Contour pack using style URL: \(styleURL.lastPathComponent) " +
-            "(style: \(region.style.rawValue))"
-        AppLogger.offline.info(contourPackMessage)
-
-        let contourRegion = MLNTilePyramidOfflineRegion(
-            styleURL: styleURL,
-            bounds: region.bounds.mlnCoordinateBounds,
-            fromZoomLevel: Double(contourProvider.minZoom),
-            toZoomLevel: Double(contourProvider.maxZoom)
-        )
-
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            MLNOfflineStorage.shared.addPack(for: contourRegion, withContext: context) { [weak self] pack, error in
-                if let error {
-                    // Log but don't fail - contour download is supplementary
-                    AppLogger.offline.warning("Failed to create contour pack: \(error.localizedDescription)")
-                    continuation.resume()
-                    return
-                }
-
-                guard let pack else {
-                    AppLogger.offline.warning("Contour pack creation returned nil")
-                    continuation.resume()
-                    return
-                }
-
-                self?.contourPacks[region.id] = pack
-                self?.observeContourPackProgress(pack, for: region.id)
-                pack.resume()
-                AppLogger.offline.info("Contour pack resumed for region \(region.id)")
-                continuation.resume()
-            }
-        }
     }
 
     func deleteRegion(_ region: OfflineRegion) async throws {
         // Remove from our tracking
         regions.removeAll { $0.id == region.id }
         activePacks.removeValue(forKey: region.id)
-        contourPacks.removeValue(forKey: region.id)
 
         if let observer = packObservers.removeValue(forKey: region.id) {
-            NotificationCenter.default.removeObserver(observer)
-        }
-        if let observer = contourObservers.removeValue(forKey: region.id) {
             NotificationCenter.default.removeObserver(observer)
         }
 
         saveRegionsToStorage()
 
         // Find and remove ALL matching packs from MLNOfflineStorage
-        // (includes both main map pack and contour pack)
+        // (includes all packs associated with the region context)
         let packs = MLNOfflineStorage.shared.packs ?? []
 
         for pack in packs {
@@ -321,5 +325,4 @@ final class OfflineManager: OfflineManaging {
                 region.bounds.contains(coordinate)
         }
     }
-
 }

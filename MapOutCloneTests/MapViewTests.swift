@@ -9,20 +9,29 @@ struct MapViewTests {
     @Test("MapView can be instantiated with style manager")
     func mapViewCanBeInstantiatedWithStyleManager() {
         let styleManager = MapStyleManager()
-        let mapView = MapView(styleManager: styleManager)
+        let mapView = MapView(
+            styleManager: styleManager,
+            styleProviderFactory: TestStyleProviderFactory.make()
+        )
         #expect(mapView != nil)
     }
 
     @Test("MapView conforms to UIViewRepresentable")
     func mapViewConformsToUIViewRepresentable() {
         let styleManager = MapStyleManager()
-        let _: any UIViewRepresentable = MapView(styleManager: styleManager)
+        let _: any UIViewRepresentable = MapView(
+            styleManager: styleManager,
+            styleProviderFactory: TestStyleProviderFactory.make()
+        )
     }
 
     @Test("MapView creates coordinator with style manager")
     func mapViewCreatesCoordinatorWithStyleManager() {
         let styleManager = MapStyleManager()
-        let mapView = MapView(styleManager: styleManager)
+        let mapView = MapView(
+            styleManager: styleManager,
+            styleProviderFactory: TestStyleProviderFactory.make()
+        )
         let coordinator = mapView.makeCoordinator()
         #expect(coordinator.currentStyle == styleManager.currentStyle)
     }
@@ -34,7 +43,10 @@ struct MapViewCoordinatorTests {
     func coordinatorInitializesWithCurrentStyle() {
         let styleManager = MapStyleManager()
         styleManager.setStyle(.standard)
-        let mapView = MapView(styleManager: styleManager)
+        let mapView = MapView(
+            styleManager: styleManager,
+            styleProviderFactory: TestStyleProviderFactory.make()
+        )
         let coordinator = mapView.makeCoordinator()
         #expect(coordinator.currentStyle == .standard)
     }
@@ -42,7 +54,10 @@ struct MapViewCoordinatorTests {
     @Test("Coordinator tracks style changes")
     func coordinatorTracksStyleChanges() {
         let styleManager = MapStyleManager()
-        let mapView = MapView(styleManager: styleManager)
+        let mapView = MapView(
+            styleManager: styleManager,
+            styleProviderFactory: TestStyleProviderFactory.make()
+        )
         let coordinator = mapView.makeCoordinator()
 
         // Initially standard (default)
@@ -56,8 +71,12 @@ struct MapViewCoordinatorTests {
     @Test("Coordinator accepts offline manager")
     func coordinatorAcceptsOfflineManager() {
         let styleManager = MapStyleManager()
-        let offlineManager = OfflineManager()
-        let mapView = MapView(styleManager: styleManager, offlineManager: offlineManager)
+        let offlineManager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
+        let mapView = MapView(
+            styleManager: styleManager,
+            offlineManager: offlineManager,
+            styleProviderFactory: TestStyleProviderFactory.make()
+        )
         let coordinator = mapView.makeCoordinator()
 
         #expect(coordinator.offlineManager != nil)
@@ -66,7 +85,10 @@ struct MapViewCoordinatorTests {
     @Test("Coordinator works without offline manager")
     func coordinatorWorksWithoutOfflineManager() {
         let styleManager = MapStyleManager()
-        let mapView = MapView(styleManager: styleManager)
+        let mapView = MapView(
+            styleManager: styleManager,
+            styleProviderFactory: TestStyleProviderFactory.make()
+        )
         let coordinator = mapView.makeCoordinator()
 
         #expect(coordinator.offlineManager == nil)

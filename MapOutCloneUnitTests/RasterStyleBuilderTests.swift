@@ -3,72 +3,64 @@ import Testing
 
 @Suite("RasterStyleBuilder Tests")
 struct RasterStyleBuilderTests {
-    // MARK: - buildStyleJSON
-
-    /// Ensures buildStyleJSON returns valid JSON with expected top-level keys.
-    @Test("Raster style JSON contains version and name")
-    func rasterStyleJSONContainsVersionAndName() throws {
-        let json = RasterStyleBuilder.buildStyleJSON(
+    /// Ensures buildStyleJSON returns valid JSON containing the style name.
+    @Test("buildStyleJSON returns valid JSON with name")
+    func buildStyleJSONReturnsValidJSONWithName() throws {
+        let jsonString = RasterStyleBuilder.buildStyleJSON(
             tileURLTemplate: "https://example.com/{z}/{x}/{y}.png",
-            styleName: "TestStyle",
-            includeContours: false
+            styleName: "RasterTest"
         )
 
-        let data = try #require(json.data(using: .utf8))
-        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        #expect(object?["version"] as? Int == 8)
-        #expect(object?["name"] as? String == "TestStyle")
+        let data = try #require(jsonString.data(using: .utf8))
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+
+        #expect(json?["name"] as? String == "RasterTest")
     }
 
-    /// Ensures raster sources are present when building JSON.
-    @Test("Raster style JSON includes raster source")
-    func rasterStyleJSONIncludesRasterSource() throws {
-        let json = RasterStyleBuilder.buildStyleJSON(
-            tileURLTemplate: "https://example.com/{z}/{x}/{y}.png",
-            includeContours: false
+    /// Ensures buildStyleJSON includes the raster tile URL template.
+    @Test("buildStyleJSON includes raster tile URL template")
+    func buildStyleJSONIncludesTileURLTemplate() throws {
+        let tileURL = "https://example.com/{z}/{x}/{y}.png"
+        let jsonString = RasterStyleBuilder.buildStyleJSON(
+            tileURLTemplate: tileURL
         )
 
-        let data = try #require(json.data(using: .utf8))
-        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        let sources = object?["sources"] as? [String: Any]
-        #expect(sources?[SourceID.rasterTiles.identifier] != nil)
+        let data = try #require(jsonString.data(using: .utf8))
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let sources = json?["sources"] as? [String: Any]
+        let rasterSource = sources?[SourceID.rasterTiles.identifier] as? [String: Any]
+        let tiles = rasterSource?["tiles"] as? [String]
+
+        #expect(tiles?.first == tileURL)
     }
 
-    // MARK: - saveToTemporaryFile
-
-    /// Ensures saveToTemporaryFile writes JSON to disk.
-    @Test("saveToTemporaryFile writes file to temp directory")
-    func saveToTemporaryFileWritesFile() throws {
-        let json = "{\"version\": 8}"
-        let filename = "raster_style_test.json"
-        let url = RasterStyleBuilder.saveToTemporaryFile(json, filename: filename)
-
-        let savedURL = try #require(url)
-        #expect(FileManager.default.fileExists(atPath: savedURL.path))
-        #expect(savedURL.lastPathComponent == filename)
-    }
-
-    // MARK: - createStyleURL
-
-    /// Ensures createStyleURL returns a non-nil URL for valid inputs.
-    @Test("createStyleURL returns a URL for valid inputs")
-    func createStyleURLReturnsURL() {
-        let url = RasterStyleBuilder.createStyleURL(
+    /// Ensures createStyleURL writes a JSON file to disk.
+    @Test("createStyleURL writes a file")
+    func createStyleURLWritesAFile() throws {
+        let url = try #require(RasterStyleBuilder.createStyleURL(
             tileURLTemplate: "https://example.com/{z}/{x}/{y}.png",
-            styleName: "TestStyle",
-            filename: "raster_style_create.json"
-        )
-        #expect(url != nil)
+            styleName: "RasterTest",
+            filename: "raster_test.json"
+        ))
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        let data = try Data(contentsOf: url)
+        #expect(!data.isEmpty)
     }
 
-    /// Ensures createStyleURLThrowing creates a file and returns its URL.
-    @Test("createStyleURLThrowing writes file and returns URL")
-    func createStyleURLThrowingWritesFile() throws {
+    /// Ensures createStyleURLThrowing writes a JSON file and returns its URL.
+    @Test("createStyleURLThrowing writes a file")
+    func createStyleURLThrowingWritesAFile() throws {
         let url = try RasterStyleBuilder.createStyleURLThrowing(
             tileURLTemplate: "https://example.com/{z}/{x}/{y}.png",
-            styleName: "TestStyle",
-            filename: "raster_style_throwing.json"
+            styleName: "RasterTestThrowing",
+            filename: "raster_test_throwing.json"
         )
-        #expect(FileManager.default.fileExists(atPath: url.path))
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let data = try Data(contentsOf: url)
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        #expect(json?["name"] as? String == "RasterTestThrowing")
     }
 }

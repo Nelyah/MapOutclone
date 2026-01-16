@@ -13,7 +13,7 @@ struct OfflineManagerTests {
         // Clear any persisted data for testing
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         #expect(manager.regions.isEmpty)
     }
 
@@ -25,7 +25,7 @@ struct OfflineManagerTests {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
         // Create a fresh manager
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         // A fresh manager with no downloads should start with zero active
         // Even if regions are loaded from storage, activePacks is only populated
@@ -37,7 +37,7 @@ struct OfflineManagerTests {
 
     @Test("Size estimation returns positive value")
     func sizeEstimationReturnsPositiveValue() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -49,7 +49,7 @@ struct OfflineManagerTests {
 
     @Test("Higher max zoom results in larger estimated size")
     func higherMaxZoomResultsInLargerEstimatedSize() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -63,7 +63,7 @@ struct OfflineManagerTests {
 
     @Test("Larger bounds result in larger estimated size")
     func largerBoundsResultInLargerEstimatedSize() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         let smallBounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -88,7 +88,7 @@ struct OfflineManagerTests {
         // Clear any persisted data for testing
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let coordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
 
         #expect(!manager.isRegionDownloaded(at: coordinate, zoom: 15, style: .terrain))
@@ -99,7 +99,7 @@ struct OfflineManagerTests {
         // Clear any persisted data for testing
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let coordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
 
         #expect(manager.regionsContaining(coordinate: coordinate, style: .terrain).isEmpty)
@@ -109,7 +109,7 @@ struct OfflineManagerTests {
 
     @Test("Manager conforms to OfflineManaging protocol")
     func managerConformsToOfflineManagingProtocol() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let _: any OfflineManaging = manager
     }
 }
@@ -118,7 +118,7 @@ struct OfflineManagerTests {
 struct OfflineManagerSizeEstimationTests {
     @Test("Estimation includes hillshade tiles")
     func estimationIncludesHillshadeTiles() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 46.1, longitude: 7.1)
@@ -131,7 +131,7 @@ struct OfflineManagerSizeEstimationTests {
 
     @Test("Estimation handles zoom level at online max")
     func estimationHandlesZoomLevelAtOnlineMax() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -174,7 +174,7 @@ struct OfflineManagerIntegrationTests {
 
     private func createCleanManager() -> OfflineManager {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
-        return OfflineManager()
+        return OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
     }
 
     private func createTestRegion(

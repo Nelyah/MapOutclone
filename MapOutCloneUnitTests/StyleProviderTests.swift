@@ -35,6 +35,42 @@ struct StyleProviderStatusTests {
         #expect(try provider.currentStyleURL().path == "/tmp/regenerated.json")
         #expect(stub.regenerateCalled)
     }
+
+    /// Verifies missing offline styles fall back to the online provider.
+    @Test("Missing offline style uses online URL")
+    func missingOfflineStyleUsesOnlineURL() throws {
+        let stub = StubOfflineStyleStatusProvider(
+            status: .missing(URL(fileURLWithPath: "/tmp/missing.json"))
+        )
+        let provider = StyleProvider(
+            style: .standard,
+            contourEnabled: false,
+            offlineStatusProvider: stub,
+            contourProvider: nil,
+            onlineStyleURLProvider: { URL(string: "https://example.com/online.json")! }
+        )
+
+        #expect(try provider.currentStyleURL().absoluteString == "https://example.com/online.json")
+    }
+
+    /// Verifies errors from the online provider are surfaced.
+    @Test("Online provider error is propagated")
+    func onlineProviderErrorIsPropagated() {
+        let stub = StubOfflineStyleStatusProvider(
+            status: .missing(URL(fileURLWithPath: "/tmp/missing.json"))
+        )
+        let provider = StyleProvider(
+            style: .standard,
+            contourEnabled: false,
+            offlineStatusProvider: stub,
+            contourProvider: nil,
+            onlineStyleURLProvider: { throw OnlineError() }
+        )
+
+        #expect(throws: OnlineError.self) {
+            _ = try provider.currentStyleURL()
+        }
+    }
 }
 
 final class StubOfflineStyleStatusProvider: OfflineStyleStatusProviding {
@@ -61,3 +97,6 @@ final class StubOfflineStyleStatusProvider: OfflineStyleStatusProviding {
 }
 
 struct StubError: Error {}
+
+/// Error used to test online provider failures.
+struct OnlineError: Error {}

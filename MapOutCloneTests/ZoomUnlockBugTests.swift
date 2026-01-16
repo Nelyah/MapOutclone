@@ -16,7 +16,7 @@ struct ZoomUnlockBugTests {
         // Clear any persisted data
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -50,7 +50,7 @@ struct ZoomUnlockBugTests {
     func isRegionDownloadedReturnsFalseForDownloadingRegion() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -82,7 +82,7 @@ struct ZoomUnlockBugTests {
     func isRegionDownloadedReturnsFalseForPendingRegion() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -112,7 +112,7 @@ struct ZoomUnlockBugTests {
     func isRegionDownloadedReturnsFalseForCoordinateOutsideBounds() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -143,7 +143,7 @@ struct ZoomUnlockBugTests {
     func isRegionDownloadedRespectsStyleMatching() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -179,7 +179,7 @@ struct ZoomUnlockBugTests {
     func isRegionDownloadedRespectsZoomRange() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -215,7 +215,7 @@ struct ZoomUnlockBugTests {
     func regionsContainingReturnsMatchingCompleteRegions() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -246,7 +246,7 @@ struct ZoomUnlockBugTests {
     func regionsContainingExcludesIncompleteRegions() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -295,7 +295,7 @@ struct TestingHelpersTests {
     func addRegionForTestingAddsRegion() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -320,7 +320,7 @@ struct TestingHelpersTests {
     func clearRegionsForTestingRemovesAllRegions() {
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)

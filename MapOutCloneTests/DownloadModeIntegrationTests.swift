@@ -12,13 +12,13 @@ struct DownloadModeIntegrationTests {
 
     @Test("OfflineManager starts with download mode disabled")
     func offlineManagerStartsWithDownloadModeDisabled() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         #expect(manager.isDownloadModeEnabled == false)
     }
 
     @Test("OfflineManager download mode can be enabled")
     func offlineManagerDownloadModeCanBeEnabled() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
 
         manager.isDownloadModeEnabled = true
 
@@ -29,7 +29,7 @@ struct DownloadModeIntegrationTests {
 
     @Test("downloadRegion throws when download mode is disabled")
     func downloadRegionThrowsWhenDownloadModeDisabled() async {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let region = createTestRegion()
 
         // Ensure download mode is disabled
@@ -43,7 +43,7 @@ struct DownloadModeIntegrationTests {
 
     @Test("downloadRegion succeeds when download mode is enabled")
     func downloadRegionSucceedsWhenDownloadModeEnabled() async throws {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let region = createTestRegion()
 
         // Enable download mode
@@ -65,7 +65,7 @@ struct DownloadModeIntegrationTests {
 
     @Test("resumeDownload does nothing when download mode is disabled")
     func resumeDownloadDoesNothingWhenDownloadModeDisabled() {
-        let manager = OfflineManager()
+        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
         let region = createTestRegion()
 
         // Ensure download mode is disabled

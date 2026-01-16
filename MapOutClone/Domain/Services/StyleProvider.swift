@@ -6,7 +6,7 @@ struct StyleProvider: StyleProviding {
     private let contourEnabled: Bool
     private let offlineStatusProvider: OfflineStyleStatusProviding
     private let contourProvider: ContourTileProviding?
-    private let onlineStyleURLProvider: () -> URL
+    private let onlineStyleURLProvider: () throws -> URL
 
     /// Creates a style provider with explicit offline status and contour configuration.
     init(
@@ -14,7 +14,7 @@ struct StyleProvider: StyleProviding {
         contourEnabled: Bool,
         offlineStatusProvider: OfflineStyleStatusProviding,
         contourProvider: ContourTileProviding?,
-        onlineStyleURLProvider: @escaping () -> URL
+        onlineStyleURLProvider: @escaping () throws -> URL
     ) {
         self.style = style
         self.contourEnabled = contourEnabled
@@ -29,7 +29,7 @@ struct StyleProvider: StyleProviding {
         case let .available(url):
             url
         case .missing:
-            onlineStyleURLProvider()
+            try onlineStyleURLProvider()
         case .invalid:
             try offlineStatusProvider.regenerateOfflineStyle()
         }

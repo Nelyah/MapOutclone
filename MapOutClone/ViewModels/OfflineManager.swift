@@ -21,6 +21,9 @@ final class OfflineManager: OfflineManaging {
     /// Policy for controlling network blocking during downloads.
     private var networkPolicy: NetworkBlockingPolicy
 
+    /// Factory for resolving style URLs without exposing style internals.
+    private let styleProviderFactory: (MapStyle) -> StyleProviding
+
     var activeDownloadCount: Int {
         activePacks.count
     }
@@ -82,12 +85,17 @@ final class OfflineManager: OfflineManaging {
     /// - Parameters:
     ///   - regionRepository: Repository for storing region metadata.
     ///   - networkPolicy: Policy for controlling network blocking during downloads.
+    ///   - styleProviderFactory: Factory for building a style provider per map style.
     init(
         regionRepository: OfflineRegionRepository = FileOfflineRegionRepository(),
-        networkPolicy: NetworkBlockingPolicy = OfflineNetworkBlocker.shared
+        networkPolicy: NetworkBlockingPolicy = OfflineNetworkBlocker.shared,
+        styleProviderFactory: @escaping (MapStyle) -> StyleProviding = { style in
+            MapStyleResolverStyleProvider(style: style, context: .display)
+        }
     ) {
         self.regionRepository = regionRepository
         self.networkPolicy = networkPolicy
+        self.styleProviderFactory = styleProviderFactory
         Self.logDebug("OfflineManager init, instance=\(ObjectIdentifier(self))")
         loadRegionsFromStorage()
         syncWithOfflineStorage()
@@ -130,11 +138,13 @@ final class OfflineManager: OfflineManaging {
         // MLNOfflineStorage caches tiles per style URL, so we must match exactly.
         let styleURL: URL
         do {
-            styleURL = try MapStyleResolver.resolveStyleURL(for: region.style, context: .display)
+            styleURL = try styleProviderFactory(region.style).currentStyleURL()
         } catch {
             throw OfflineError.downloadFailed("Failed to get style URL for region \(region.id): \(error)")
         }
-        AppLogger.offline.info("📦 Main pack using style URL: \(styleURL.lastPathComponent) (style: \(region.style.rawValue))")
+        let mainPackMessage = "📦 Main pack using style URL: \(styleURL.lastPathComponent) " +
+            "(style: \(region.style.rawValue))"
+        AppLogger.offline.info(mainPackMessage)
 
         let mlnRegion = MLNTilePyramidOfflineRegion(
             styleURL: styleURL,
@@ -174,20 +184,23 @@ final class OfflineManager: OfflineManaging {
     /// Uses the same style URL as the map display so tiles are cached correctly.
     private func downloadContourPack(for region: OfflineRegion, context: Data) async throws {
         let contourProvider = MapTilerContourProvider()
-        AppLogger.offline.info(
-            "Starting contour pack download for region \(region.id) (minZoom=\(contourProvider.minZoom), maxZoom=\(contourProvider.maxZoom))"
-        )
+        let contourRange = "\(contourProvider.minZoom)-\(contourProvider.maxZoom)"
+        let contourStartMessage = "Starting contour pack download for region \(region.id) " +
+            "(minZoom-maxZoom=\(contourRange))"
+        AppLogger.offline.info(contourStartMessage)
 
         // IMPORTANT: Use the SAME style URL that the map uses for display.
         // MLNOfflineStorage caches tiles per style URL, so we must match exactly.
         let styleURL: URL
         do {
-            styleURL = try MapStyleResolver.resolveStyleURL(for: region.style, context: .display)
+            styleURL = try styleProviderFactory(region.style).currentStyleURL()
         } catch {
             AppLogger.offline.warning("Failed to get style URL for contour pack: \(error) - skipping")
             return
         }
-        AppLogger.offline.info("🗻 Contour pack using style URL: \(styleURL.lastPathComponent) (style: \(region.style.rawValue))")
+        let contourPackMessage = "🗻 Contour pack using style URL: \(styleURL.lastPathComponent) " +
+            "(style: \(region.style.rawValue))"
+        AppLogger.offline.info(contourPackMessage)
 
         let contourRegion = MLNTilePyramidOfflineRegion(
             styleURL: styleURL,
@@ -309,205 +322,4 @@ final class OfflineManager: OfflineManaging {
         }
     }
 
-    // MARK: - Private Helpers
-
-    private func getStyleURL(for style: MapStyle) throws -> URL {
-        // Use MapStyleResolver for consistent style URL resolution.
-        // Download context uses online URLs to fetch tiles from server.
-        try MapStyleResolver.resolveStyleURL(for: style, context: .download)
-    }
-
-    private func observePackProgress(_ pack: MLNOfflinePack, for regionID: UUID) {
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSNotification.Name.MLNOfflinePackProgressChanged,
-            object: pack,
-            queue: .main
-        ) { [weak self] notification in
-            guard let pack = notification.object as? MLNOfflinePack else { return }
-            self?.handlePackProgress(pack, for: regionID)
-        }
-        packObservers[regionID] = observer
-    }
-
-    private func observeContourPackProgress(_ pack: MLNOfflinePack, for regionID: UUID) {
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSNotification.Name.MLNOfflinePackProgressChanged,
-            object: pack,
-            queue: .main
-        ) { [weak self] notification in
-            guard let pack = notification.object as? MLNOfflinePack else { return }
-            self?.handleContourPackProgress(pack, for: regionID)
-        }
-        contourObservers[regionID] = observer
-    }
-
-    private func handleContourPackProgress(_ pack: MLNOfflinePack, for regionID: UUID) {
-        let isComplete = pack.state == .complete
-        if isComplete {
-            contourPacks.removeValue(forKey: regionID)
-            if let observer = contourObservers.removeValue(forKey: regionID) {
-                NotificationCenter.default.removeObserver(observer)
-            }
-            let progress = pack.progress
-            AppLogger.offline.info(
-                "Contour pack complete for region \(regionID) (resources=\(progress.countOfResourcesCompleted)/\(progress.countOfResourcesExpected), bytes=\(progress.countOfBytesCompleted))"
-            )
-            // Check if main pack is also complete to finalize region
-            checkRegionCompletion(for: regionID)
-        }
-    }
-
-    /// Checks if both main and contour packs are complete and finalizes region state.
-    private func checkRegionCompletion(for regionID: UUID) {
-        // Region is fully complete when both main pack and contour pack are done
-        let mainPackDone = activePacks[regionID] == nil
-        let contourPackDone = contourPacks[regionID] == nil
-
-        if mainPackDone, contourPackDone {
-            guard var region = regions.first(where: { $0.id == regionID }) else { return }
-            if region.state != .complete {
-                region.state = .complete
-                region.downloadProgress = 1.0
-                updateRegion(region)
-                saveRegionsToStorage()
-            }
-        }
-    }
-
-    private func handlePackProgress(_ pack: MLNOfflinePack, for regionID: UUID) {
-        guard var region = regions.first(where: { $0.id == regionID }) else { return }
-
-        let progress = pack.progress
-        let completed = Double(progress.countOfResourcesCompleted)
-        let expected = Double(progress.countOfResourcesExpected)
-
-        // Calculate progress using expected count if available
-        // Note: countOfResourcesExpected is a lower bound that may increase during download
-        if expected > 0 {
-            region.downloadProgress = min(completed / expected, 0.99) // Cap at 99% until truly complete
-        }
-
-        region.sizeBytes = Int64(progress.countOfBytesCompleted)
-
-        // BUGFIX: Check pack.state for completion instead of comparing resource counts
-        // pack.state == .complete (MLNOfflinePackStateComplete = 3) is the reliable indicator
-        // because countOfResourcesExpected is only a lower bound and may increase during download
-        let isComplete = pack.state == .complete
-        if isComplete {
-            activePacks.removeValue(forKey: regionID)
-            if let observer = packObservers.removeValue(forKey: regionID) {
-                NotificationCenter.default.removeObserver(observer)
-            }
-            // Check if contour pack is also complete to finalize region
-            checkRegionCompletion(for: regionID)
-        }
-
-        updateRegion(region)
-    }
-
-    private func updateRegion(_ region: OfflineRegion) {
-        if let index = regions.firstIndex(where: { $0.id == region.id }) {
-            regions[index] = region
-        }
-    }
-
-    // MARK: - Testing Helpers
-
-    /// Adds a region directly for testing purposes.
-    /// This bypasses the actual download process.
-    func addRegionForTesting(_ region: OfflineRegion) {
-        if !regions.contains(where: { $0.id == region.id }) {
-            regions.append(region)
-        } else {
-            updateRegion(region)
-        }
-    }
-
-    /// Clears all regions for testing purposes.
-    func clearRegionsForTesting() {
-        regions.removeAll()
-        try? regionRepository.clearAll()
-    }
-
-    // MARK: - Persistence
-
-    private func saveRegionsToStorage() {
-        do {
-            try regionRepository.saveRegions(regions)
-        } catch {
-            Self.logDebug("Failed to save regions: \(error.localizedDescription)")
-        }
-    }
-
-    private func loadRegionsFromStorage() {
-        do {
-            regions = try regionRepository.loadRegions()
-        } catch {
-            Self.logDebug("Failed to load regions: \(error.localizedDescription)")
-            regions = []
-        }
-    }
-
-    private func syncWithOfflineStorage() {
-        // Sync our metadata with actual MLNOfflineStorage state on launch
-        guard let packs = MLNOfflineStorage.shared.packs else {
-            AppLogger.offline.warning("🗄️ No offline packs found in MLNOfflineStorage")
-            return
-        }
-
-        AppLogger.offline.notice("🗄️ Found \(packs.count) offline packs in MLNOfflineStorage")
-
-        for (index, pack) in packs.enumerated() {
-            let progress = pack.progress
-            let stateStr: String
-            switch pack.state {
-            case .unknown: stateStr = "unknown"
-            case .inactive: stateStr = "inactive"
-            case .active: stateStr = "active"
-            case .complete: stateStr = "complete"
-            case .invalid: stateStr = "invalid"
-            @unknown default: stateStr = "unknown(\(pack.state.rawValue))"
-            }
-
-            // Try to determine if this is a contour pack based on style URL
-            let isContourPack = pack.region.description.contains("contour") ||
-                (pack.region as? MLNTilePyramidOfflineRegion)?.styleURL.absoluteString.contains("contour") == true
-
-            AppLogger.offline.notice(
-                "🗄️ Pack[\(index)]: state=\(stateStr), resources=\(progress.countOfResourcesCompleted)/\(progress.countOfResourcesExpected), bytes=\(progress.countOfBytesCompleted), isContour=\(isContourPack)"
-            )
-
-            if let pyramidRegion = pack.region as? MLNTilePyramidOfflineRegion {
-                AppLogger.offline.notice(
-                    "🗄️ Pack[\(index)] bounds: styleURL=\(pyramidRegion.styleURL.lastPathComponent), zoom=\(pyramidRegion.minimumZoomLevel)-\(pyramidRegion.maximumZoomLevel)"
-                )
-            }
-        }
-
-        for pack in packs {
-            let context = pack.context
-            guard var storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: context) else {
-                continue
-            }
-
-            // Update our tracking with the actual pack
-            activePacks[storedRegion.id] = pack
-
-            // BUGFIX: Sync our stored state with the actual pack state
-            // This handles cases where download completed while app was closed/backgrounded
-            if pack.state == .complete && storedRegion.state != .complete {
-                storedRegion.state = .complete
-                storedRegion.downloadProgress = 1.0
-                storedRegion.sizeBytes = Int64(pack.progress.countOfBytesCompleted)
-                updateRegion(storedRegion)
-                activePacks.removeValue(forKey: storedRegion.id)
-            } else if pack.state == .active || storedRegion.state == .downloading {
-                // Pack is actively downloading or was downloading - resume observation
-                observePackProgress(pack, for: storedRegion.id)
-            }
-        }
-
-        // Save any state changes we made during sync
-        saveRegionsToStorage()
-    }
 }

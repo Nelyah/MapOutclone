@@ -48,14 +48,58 @@ final class DIContainer {
 
     /// Manager for offline map region downloads and persistence.
     /// Returns concrete type to preserve @Observable tracking in SwiftUI views.
-    lazy var offlineManager: OfflineManager = OfflineManager(
+    lazy var offlineManager: OfflineManager = .init(
         regionRepository: offlineRegionRepository,
-        networkPolicy: networkBlockingPolicy
+        networkPolicy: networkBlockingPolicy,
+        styleProviderFactory: styleProviderFactory
     )
 
     /// Manager for map style/layer selection.
     /// Returns concrete type to preserve @Observable tracking in SwiftUI views.
-    lazy var styleManager: MapStyleManager = MapStyleManager()
+    lazy var styleManager: MapStyleManager = .init()
+
+    /// Factory for creating style providers per map style.
+    var styleProviderFactory: (MapStyle) -> StyleProvider {
+        { [unowned self] style in
+            makeStyleProvider(for: style)
+        }
+    }
 
     private init() {}
+
+    /// Builds a style provider for the given style selection.
+    private func makeStyleProvider(for style: MapStyle) -> StyleProvider {
+        let contourEnabled = true
+        let contourProvider = contourEnabled ? MapTilerContourProvider() : nil
+        let offlineStatusProvider = OfflineStyleStatusProvider(
+            contourProvider: contourProvider,
+            includeContours: contourEnabled
+        )
+        let onlineStyleURLProvider: () throws -> URL = {
+            switch style {
+            case .standard:
+                guard let url = style.styleURL else {
+                    throw StyleResolutionError.missingStyleURL(style: style)
+                }
+                return url
+            case .terrain:
+                guard let tileURL = style.tileURL else {
+                    throw StyleResolutionError.missingTileURL(style: style)
+                }
+                return try RasterStyleBuilder.createStyleURLThrowing(
+                    tileURLTemplate: tileURL,
+                    styleName: style.displayName,
+                    filename: "raster_\(style.rawValue)_style.json",
+                    contourProvider: contourProvider
+                )
+            }
+        }
+        return StyleProvider(
+            style: style,
+            contourEnabled: contourEnabled,
+            offlineStatusProvider: offlineStatusProvider,
+            contourProvider: contourProvider,
+            onlineStyleURLProvider: onlineStyleURLProvider
+        )
+    }
 }

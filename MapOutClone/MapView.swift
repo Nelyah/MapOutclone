@@ -8,6 +8,10 @@ struct MapView: UIViewRepresentable {
     var styleManager: MapStyleManager
     /// Offline manager - optional, uses concrete type when provided.
     var offlineManager: OfflineManager?
+    /// Factory for resolving style URLs without exposing style internals.
+    var styleProviderFactory: (MapStyle) -> StyleProviding = { style in
+        MapStyleResolverStyleProvider(style: style, context: .display)
+    }
 
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
@@ -36,7 +40,8 @@ struct MapView: UIViewRepresentable {
         // Get the style URL BEFORE creating the map view to prevent MapLibre
         // from defaulting to demo tiles while we configure the view.
         let initialStyleURL = getInitialStyleURL()
-        AppLogger.map.notice("🚀 makeUIView: Creating MLNMapView with style URL: \(initialStyleURL?.absoluteString ?? "nil")")
+        let styleURLString = initialStyleURL?.absoluteString ?? "nil"
+        AppLogger.map.notice("🚀 makeUIView: Creating MLNMapView with style URL: \(styleURLString)")
 
         let mapView = MLNMapView(frame: .zero, styleURL: initialStyleURL)
         mapView.delegate = context.coordinator
@@ -99,17 +104,11 @@ struct MapView: UIViewRepresentable {
     /// Returns the initial style URL based on the current style setting.
     /// This is called before creating the MLNMapView to prevent default demo tiles.
     private func getInitialStyleURL() -> URL? {
-        try? MapStyleResolver.resolveStyleURL(
-            for: styleManager.currentStyle,
-            context: .display
-        )
+        try? styleProviderFactory(styleManager.currentStyle).currentStyleURL()
     }
 
     private func configureMapView(_ mapView: MLNMapView) {
-        if let styleURL = try? MapStyleResolver.resolveStyleURL(
-            for: styleManager.currentStyle,
-            context: .display
-        ) {
+        if let styleURL = try? styleProviderFactory(styleManager.currentStyle).currentStyleURL() {
             AppLogger.map.notice("🎨 configureMapView: Setting styleURL to \(styleURL.absoluteString)")
             mapView.styleURL = styleURL
         } else {
@@ -181,7 +180,7 @@ struct MapView: UIViewRepresentable {
             // Verify contour layers using LayerRegistry
             let hasContourSource = style.source(withIdentifier: "contours") != nil
             let contourLayerIDs = style.layers
-                .compactMap { $0.identifier }
+                .compactMap(\.identifier)
                 .filter { $0.hasPrefix(LayerID.Namespace.contour.rawValue) }
                 .joined(separator: ",")
             AppLogger.map.notice(
@@ -213,10 +212,11 @@ struct MapView: UIViewRepresentable {
 
             // Log zoom level changes for contour debugging (minZoom=9)
             let contourMinZoom = 9.0
+            let zoomString = String(format: "%.1f", zoom)
             if zoom >= contourMinZoom {
-                AppLogger.map.debug("🔍 Zoom=\(String(format: "%.1f", zoom)) - contours SHOULD be visible")
+                AppLogger.map.debug("🔍 Zoom=\(zoomString) - contours SHOULD be visible")
             } else {
-                AppLogger.map.debug("🔍 Zoom=\(String(format: "%.1f", zoom)) - contours hidden (need >=\(contourMinZoom))")
+                AppLogger.map.debug("🔍 Zoom=\(zoomString) - contours hidden (need >=\(contourMinZoom))")
             }
 
             DispatchQueue.main.async { [weak self] in

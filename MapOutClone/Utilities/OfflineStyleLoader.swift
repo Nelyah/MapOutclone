@@ -40,13 +40,36 @@ enum OfflineStyleLoader {
         Bundle.main.path(forResource: baseTilesMBTilesName, ofType: "mbtiles") != nil
     }
 
+    /// Returns the explicit availability status of the cached offline style file.
+    static func offlineStyleStatus() -> OfflineStyleStatus {
+        let expectedURL = offlineStyleFileURL()
+        if !FileManager.default.fileExists(atPath: expectedURL.path) {
+            return .missing(expectedURL)
+        }
+
+        do {
+            let data = try Data(contentsOf: expectedURL)
+            if (try? JSONSerialization.jsonObject(with: data)) != nil {
+                return .available(expectedURL)
+            }
+            return .invalid(expectedURL, OfflineStyleError.invalidStyleJSON)
+        } catch {
+            return .invalid(expectedURL, error)
+        }
+    }
+
+    /// Regenerates the offline style file and returns the new URL.
+    static func regenerateOfflineStyle() throws -> URL {
+        try createOfflineStyle(forceRegenerate: true)
+    }
+
     // MARK: - Private Implementation
 
     /// Creates the offline style by modifying the bundled style JSON.
     /// The style file is cached and only regenerated if missing or invalid.
     /// This is critical for MLNOfflineStorage cache matching - the same file must be used
     /// for both download and display to ensure cache keys match.
-    private static func createOfflineStyle() throws -> URL {
+    private static func createOfflineStyle(forceRegenerate: Bool = false) throws -> URL {
         // Ensure cache directory exists
         try FileManager.default.createDirectory(
             at: cacheDirectory,
@@ -54,13 +77,13 @@ enum OfflineStyleLoader {
         )
 
         // v12: Fix layer ID verification, force regeneration
-        let modifiedStyleURL = cacheDirectory.appendingPathComponent("offline-style-v12.json")
+        let modifiedStyleURL = offlineStyleFileURL()
 
         // Return existing file if valid - don't regenerate!
         // Regenerating changes file timestamp which breaks MLNOfflineStorage cache key matching.
-        if FileManager.default.fileExists(atPath: modifiedStyleURL.path) {
+        if !forceRegenerate, FileManager.default.fileExists(atPath: modifiedStyleURL.path) {
             if let data = try? Data(contentsOf: modifiedStyleURL),
-               let _ = try? JSONSerialization.jsonObject(with: data)
+               (try? JSONSerialization.jsonObject(with: data)) != nil
             {
                 print("OfflineStyleLoader: Using existing cached style file")
                 return modifiedStyleURL
@@ -95,6 +118,11 @@ enum OfflineStyleLoader {
         print("OfflineStyleLoader: Created new offline style file")
 
         return modifiedStyleURL
+    }
+
+    /// Returns the expected file URL for the cached offline style.
+    private static func offlineStyleFileURL() -> URL {
+        cacheDirectory.appendingPathComponent("offline-style-v12.json")
     }
 
     /// Modifies the style JSON for offline operation.

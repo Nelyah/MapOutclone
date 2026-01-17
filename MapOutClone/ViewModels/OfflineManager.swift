@@ -19,8 +19,8 @@ final class OfflineManager: OfflineManaging {
     /// Policy for controlling network blocking during downloads.
     private var networkPolicy: NetworkBlockingPolicy
 
-    /// Factory for resolving style URLs without exposing style internals.
-    private let styleProviderFactory: (MapStyle) -> StyleProviding
+    /// Manager for map style resolution and download style URLs.
+    private let styleManager: MapStyleManager
 
     var activeDownloadCount: Int {
         activePacks.count
@@ -83,15 +83,15 @@ final class OfflineManager: OfflineManaging {
     /// - Parameters:
     ///   - regionRepository: Repository for storing region metadata.
     ///   - networkPolicy: Policy for controlling network blocking during downloads.
-    ///   - styleProviderFactory: Factory for building a style provider per map style.
+    ///   - styleManager: Manager for resolving download style URLs.
     init(
         regionRepository: OfflineRegionRepository = FileOfflineRegionRepository(),
         networkPolicy: NetworkBlockingPolicy = OfflineNetworkBlocker.shared,
-        styleProviderFactory: @escaping (MapStyle) -> StyleProviding
+        styleManager: MapStyleManager
     ) {
         self.regionRepository = regionRepository
         self.networkPolicy = networkPolicy
-        self.styleProviderFactory = styleProviderFactory
+        self.styleManager = styleManager
         Self.logDebug("OfflineManager init, instance=\(ObjectIdentifier(self))")
         loadRegionsFromStorage()
         syncWithOfflineStorage()
@@ -195,11 +195,11 @@ final class OfflineManager: OfflineManaging {
         saveRegionsToStorage()
 
         // Create the offline region for main map tiles
-        // IMPORTANT: Use the SAME style URL that the map uses for display.
-        // MLNOfflineStorage caches tiles per style URL, so we must match exactly.
+        // IMPORTANT: Use the download style URL which includes ALL sources for caching.
+        // MLNOfflineStorage caches tiles per style URL, so consistency matters.
         let styleURL: URL
         do {
-            styleURL = try styleProviderFactory(region.style).currentStyleURL()
+            styleURL = try await styleManager.downloadStyleURLAsync(for: region.style)
         } catch {
             throw OfflineError.downloadFailed("Failed to get style URL for region \(region.id): \(error)")
         }

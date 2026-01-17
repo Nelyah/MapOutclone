@@ -51,7 +51,7 @@ final class DIContainer {
     lazy var offlineManager: OfflineManager = .init(
         regionRepository: offlineRegionRepository,
         networkPolicy: networkBlockingPolicy,
-        styleProviderFactory: styleProviderFactory
+        styleManager: styleManager
     )
 
     /// Manager for map style/layer selection.

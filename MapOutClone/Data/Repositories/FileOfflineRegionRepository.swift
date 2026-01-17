@@ -37,7 +37,7 @@ final class FileOfflineRegionRepository: OfflineRegionRepository {
     // MARK: - OfflineRegionRepository
 
     func loadRegions() throws -> [OfflineRegion] {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+        guard FileManager.default.fileExists(atPath: self.fileURL.path) else {
             Self.logger.debug("No stored regions file found at \(self.fileURL.path)")
             return []
         }

@@ -75,7 +75,7 @@ import os
                 )
             }
 
-            guard isBlockingEnabled else {
+            guard self.isBlockingEnabled else {
                 // Download mode: allow all requests
                 Self.logDebug("ALLOW (download mode): \(request.url?.absoluteString.prefix(80) ?? "nil")")
                 if isContourRequest {

@@ -1,6 +1,6 @@
-#if UNIT_TESTS
-    import Foundation
+import Foundation
 
+#if UNIT_TESTS
     extension OfflineManager {
         /// Adds a region directly for testing purposes.
         /// This bypasses the actual download process.

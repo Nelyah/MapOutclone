@@ -1,0 +1,8 @@
+# SwiftFormat configuration
+
+# Disable removing explicit self - required for Logger string interpolation
+# where the compiler needs explicit self for closure capture semantics
+--disable redundantSelf
+
+# Swift version
+--swiftversion 5.9

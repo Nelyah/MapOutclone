@@ -62,6 +62,18 @@ struct TileSizeEstimatorTests {
         #expect(countZoom12 > countZoom10)
     }
 
+    @Test("Tile count returns zero for invalid bounds")
+    func tileCountReturnsZeroForInvalidBounds() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0)
+        )
+
+        let count = TileSizeEstimator.tileCount(bounds: bounds, zoom: 8)
+
+        #expect(count == 0)
+    }
+
     // MARK: - Size Estimation Tests
 
     @Test("Estimates non-zero size for valid region")
@@ -112,6 +124,18 @@ struct TileSizeEstimatorTests {
 
         #expect(sizeZoom14 > sizeZoom12)
         #expect(sizeZoom16 > sizeZoom14)
+    }
+
+    @Test("Estimate size returns zero when min zoom exceeds max zoom")
+    func estimateSizeReturnsZeroWhenMinZoomExceedsMax() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.5, longitude: 7.5),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        let size = TileSizeEstimator.estimateSize(bounds: bounds, minZoom: 12, maxZoom: 8)
+
+        #expect(size == 0)
     }
 
     // MARK: - Coordinate Conversion Tests

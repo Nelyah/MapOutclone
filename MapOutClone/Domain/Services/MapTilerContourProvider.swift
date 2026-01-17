@@ -2,6 +2,13 @@
 /// Uses URL parameter authentication (MapTiler Tiles API doesn't support header auth).
 /// Reference: https://docs.maptiler.com/schema/contours/
 struct MapTilerContourProvider: ContourTileProviding {
+    /// TileJSON URL for proper MapLibre tile loading.
+    /// Using TileJSON instead of inline tiles fixes tile cancellation issues.
+    var tileJSONURL: String {
+        let key = Secrets.mapTilerAPIKey
+        return "https://api.maptiler.com/tiles/contours-v2/tiles.json?key=\(key)"
+    }
+
     var tileURLTemplate: String {
         let key = Secrets.mapTilerAPIKey
         return "https://api.maptiler.com/tiles/contours-v2/{z}/{x}/{y}.pbf?key=\(key)"

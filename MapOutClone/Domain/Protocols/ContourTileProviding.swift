@@ -1,6 +1,11 @@
 /// Provides contour tile source configuration for map layers.
 /// Implementations can use different tile providers (MapTiler, Thunderforest, etc.).
 protocol ContourTileProviding {
+    /// The TileJSON URL for the contour source.
+    /// Using TileJSON instead of inline tiles ensures MapLibre properly handles tile loading.
+    /// Example: "https://api.maptiler.com/tiles/contours-v2/tiles.json?key=..."
+    var tileJSONURL: String { get }
+
     /// The tile URL template without authentication parameters.
     /// Example: "https://api.maptiler.com/tiles/contours-v2/{z}/{x}/{y}.pbf"
     var tileURLTemplate: String { get }

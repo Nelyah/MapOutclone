@@ -9,12 +9,27 @@ enum StyleJSONBuilder {
 
     /// Creates the contour vector source JSON for inclusion in style definitions.
     ///
+    /// Uses TileJSON URL to let MapLibre fetch proper tile metadata from MapTiler.
+    /// TileJSON provides tile URLs, minzoom/maxzoom, bounds, and other configuration.
+    ///
+    /// MapLibre automatically handles overzooming when viewing at zoom levels beyond
+    /// the tile source's native maxzoom (14 for MapTiler Contours v2).
+    ///
     /// - Parameter provider: The contour tile provider configuration.
     /// - Returns: A dictionary representing the contour source.
     static func contourSourceJSON(using provider: ContourTileProviding) -> [String: Any] {
+        // Use TileJSON URL for proper tile configuration from MapTiler.
+        //
+        // TileJSON provides:
+        // - Correct tile URLs with authentication
+        // - minzoom and maxzoom (tile availability)
+        // - bounds and other metadata
+        //
+        // MapLibre should automatically overzoom at zoom levels beyond the tile maxzoom.
+        // When viewing at zoom 15+, MapLibre uses zoom 14 tiles (the highest available).
         [
             "type": "vector",
-            "tiles": [provider.tileURLTemplate],
+            "url": provider.tileJSONURL,
             "minzoom": provider.minZoom,
             "maxzoom": provider.maxZoom,
         ]
@@ -32,62 +47,88 @@ enum StyleJSONBuilder {
     /// - Returns: An array of layer dictionaries for the contour visualization.
     static func contourLayersJSON(using provider: ContourTileProviding) -> [[String: Any]] {
         [
-            // Main contour layer - all lines
-            [
-                "id": LayerID.contour.identifier,
-                "type": "line",
-                "source": SourceID.contours.identifier,
-                "source-layer": provider.sourceLayerIdentifier,
-                "minzoom": provider.minZoom,
-                "paint": [
-                    "line-color": "rgba(0, 0, 255, 1)",
-                    "line-opacity": 1.0,
-                    "line-width": 2.0,
-                ],
+            contourBaseLayer(using: provider),
+            contourIndexLayer(using: provider),
+            contourLabelLayer(using: provider),
+        ]
+    }
+
+    /// Returns the contour layer for regular (non-index) contour lines.
+    private static func contourBaseLayer(using provider: ContourTileProviding) -> [String: Any] {
+        [
+            "id": LayerID.contour.identifier,
+            "type": "line",
+            "source": SourceID.contours.identifier,
+            "source-layer": provider.sourceLayerIdentifier,
+            "minzoom": provider.minZoom,
+            "maxzoom": provider.maxZoom,
+            "filter": contourRegularFilter(using: provider),
+            "paint": [
+                "line-color": "#8B5A2B",
+                "line-opacity": 0.5,
+                "line-width": 2.5,
             ],
-            // Index contour layer - major contour lines
-            [
-                "id": LayerID.contourIndex.identifier,
-                "type": "line",
-                "source": SourceID.contours.identifier,
-                "source-layer": provider.sourceLayerIdentifier,
-                "minzoom": provider.minZoom,
-                "filter": [
-                    "all",
-                    [">", ["get", "height"], 0],
-                    ["in", ["get", "nth_line"], ["literal", [10, 5]]],
-                ],
-                "paint": [
-                    "line-color": "hsl(28, 30%, 50%)",
-                    "line-opacity": 0.5,
-                    "line-width": 1.2,
-                ],
+        ]
+    }
+
+    /// Returns the contour layer for index contours (nth_line 10 or 5).
+    private static func contourIndexLayer(using provider: ContourTileProviding) -> [String: Any] {
+        [
+            "id": LayerID.contourIndex.identifier,
+            "type": "line",
+            "source": SourceID.contours.identifier,
+            "source-layer": provider.sourceLayerIdentifier,
+            "minzoom": provider.minZoom,
+            "maxzoom": provider.maxZoom,
+            "filter": contourIndexFilter(using: provider),
+            "paint": [
+                "line-color": "#4A2A0A",
+                "line-opacity": 1.0,
+                "line-width": 3.5,
             ],
-            // Contour label layer - elevation text
-            [
-                "id": LayerID.contourLabel.identifier,
-                "type": "symbol",
-                "source": SourceID.contours.identifier,
-                "source-layer": provider.sourceLayerIdentifier,
-                "minzoom": provider.minZoom + 1,
-                "filter": [
-                    "all",
-                    [">", ["get", "height"], 0],
-                    ["in", ["get", "nth_line"], ["literal", [10, 5]]],
-                ],
-                "layout": [
-                    "symbol-placement": "line",
-                    "text-field": ["concat", ["to-string", ["get", "height"]], "m"],
-                    "text-size": 10,
-                    "text-max-angle": 25,
-                    "text-font": ["literal", ["Open Sans Regular"]],
-                ],
-                "paint": [
-                    "text-color": "hsl(28, 30%, 40%)",
-                    "text-halo-color": "rgba(255, 255, 255, 0.8)",
-                    "text-halo-width": 1.5,
-                ],
+        ]
+    }
+
+    /// Returns the symbol layer for contour labels on index contours.
+    private static func contourLabelLayer(using provider: ContourTileProviding) -> [String: Any] {
+        [
+            "id": LayerID.contourLabel.identifier,
+            "type": "symbol",
+            "source": SourceID.contours.identifier,
+            "source-layer": provider.sourceLayerIdentifier,
+            "minzoom": provider.minZoom + 1,
+            "maxzoom": provider.maxZoom,
+            "filter": contourIndexFilter(using: provider),
+            "layout": [
+                "symbol-placement": "line",
+                "text-field": ["concat", ["to-string", ["get", provider.elevationProperty]], "m"],
+                "text-size": 10,
+                "text-max-angle": 25,
+                "text-font": ["literal", ["Open Sans Regular"]],
             ],
+            "paint": [
+                "text-color": "hsl(28, 30%, 40%)",
+                "text-halo-color": "rgba(255, 255, 255, 0.8)",
+                "text-halo-width": 1.5,
+            ],
+        ]
+    }
+
+    /// Returns the filter for regular contours excluding index contours.
+    private static func contourRegularFilter(using provider: ContourTileProviding) -> [Any] {
+        [
+            "all",
+            [">", ["get", provider.elevationProperty], 0],
+            ["!in", ["get", "nth_line"], ["literal", [10, 5]]],
+        ]
+    }
+
+    /// Returns the filter for index contours and their labels.
+    private static func contourIndexFilter(using provider: ContourTileProviding) -> [Any] {
+        [
+            "all",
+            [">", ["get", provider.elevationProperty], 0],
+            ["in", ["get", "nth_line"], ["literal", [10, 5]]],
         ]
     }
 

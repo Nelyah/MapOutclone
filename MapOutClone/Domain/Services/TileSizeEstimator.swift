@@ -28,6 +28,10 @@ enum TileSizeEstimator {
     ///   - maxZoom: The maximum zoom level to download.
     /// - Returns: The estimated size in bytes.
     static func estimateSize(bounds: CoordinateBounds, minZoom: Int, maxZoom: Int) -> Int64 {
+        guard minZoom <= maxZoom else {
+            return 0
+        }
+
         var totalTiles: Int64 = 0
 
         // Count main map tiles
@@ -54,6 +58,12 @@ enum TileSizeEstimator {
     ///   - zoom: The zoom level (0-22).
     /// - Returns: The number of tiles needed to cover the bounds.
     static func tileCount(bounds: CoordinateBounds, zoom: Int) -> Int {
+        if bounds.southwest.latitude > bounds.northeast.latitude ||
+            bounds.southwest.longitude > bounds.northeast.longitude
+        {
+            return 0
+        }
+
         let tilesPerAxis = Double(1 << zoom) // 2^zoom
 
         // Convert longitude to tile X coordinates

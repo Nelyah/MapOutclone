@@ -1,0 +1,114 @@
+// MapOutCloneUnitTests/StyleJSONBuilderUnifiedTests.swift
+import Foundation
+import Testing
+
+@Suite("StyleJSONBuilder Unified Tests")
+struct StyleJSONBuilderUnifiedTests {
+    /// Tests that building a style with raster base includes overlay sources and layers.
+    @Test("buildStyle with raster base includes overlays")
+    func buildStyleWithRasterBaseIncludesOverlays() throws {
+        let provider = MapTilerContourProvider()
+        let overlays: [StyleOverlay] = [ContourOverlay(provider: provider)]
+        let config = MapLayerConfiguration()
+
+        let data = try StyleJSONBuilder.buildStyle(
+            base: .raster(tileURL: "https://tiles.com/{z}/{x}/{y}.png", name: "test"),
+            overlays: overlays,
+            configuration: config,
+            includeAllForDownload: false
+        )
+
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let sources = json?["sources"] as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+
+        #expect(sources?[SourceID.contours.identifier] != nil)
+        #expect(layerIDs.contains(LayerID.contour.identifier))
+    }
+
+    /// Tests that configuration is respected when not downloading (disabled contours excluded).
+    @Test("buildStyle respects configuration when not downloading")
+    func buildStyleRespectsConfigurationWhenNotDownloading() throws {
+        let provider = MapTilerContourProvider()
+        let overlays: [StyleOverlay] = [ContourOverlay(provider: provider)]
+        var config = MapLayerConfiguration()
+        config.contoursEnabled = false
+
+        let data = try StyleJSONBuilder.buildStyle(
+            base: .raster(tileURL: "https://tiles.com/{z}/{x}/{y}.png", name: "test"),
+            overlays: overlays,
+            configuration: config,
+            includeAllForDownload: false
+        )
+
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let sources = json?["sources"] as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+
+        // Source should still be included for cache hits
+        #expect(sources?[SourceID.contours.identifier] != nil)
+        // But layers should be excluded
+        #expect(!layerIDs.contains(LayerID.contour.identifier))
+    }
+
+    /// Tests that all layers are included for download even when disabled in config.
+    @Test("buildStyle includes all layers for download")
+    func buildStyleIncludesAllLayersForDownload() throws {
+        let provider = MapTilerContourProvider()
+        let overlays: [StyleOverlay] = [ContourOverlay(provider: provider)]
+        var config = MapLayerConfiguration()
+        config.contoursEnabled = false // Disabled but should still include for download
+
+        let data = try StyleJSONBuilder.buildStyle(
+            base: .raster(tileURL: "https://tiles.com/{z}/{x}/{y}.png", name: "test"),
+            overlays: overlays,
+            configuration: config,
+            includeAllForDownload: true
+        )
+
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+
+        #expect(layerIDs.contains(LayerID.contour.identifier))
+    }
+
+    /// Tests that vector base style is preserved and overlays are merged.
+    @Test("buildStyle with vector base merges overlays")
+    func buildStyleWithVectorBaseMergesOverlays() throws {
+        let baseStyle: [String: Any] = [
+            "version": 8,
+            "name": "Liberty",
+            "sources": ["base": ["type": "vector"]],
+            "layers": [["id": "background", "type": "background"]],
+        ]
+        let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
+
+        let provider = MapTilerContourProvider()
+        let overlays: [StyleOverlay] = [ContourOverlay(provider: provider)]
+        let config = MapLayerConfiguration()
+
+        let data = try StyleJSONBuilder.buildStyle(
+            base: .vector(baseStyleData: baseData),
+            overlays: overlays,
+            configuration: config,
+            includeAllForDownload: false
+        )
+
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let sources = json?["sources"] as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+
+        // Should preserve base
+        #expect(json?["name"] as? String == "Liberty")
+        #expect(sources?["base"] != nil)
+        #expect(layerIDs.contains("background"))
+
+        // Should add overlays
+        #expect(sources?[SourceID.contours.identifier] != nil)
+        #expect(layerIDs.contains(LayerID.contour.identifier))
+    }
+}

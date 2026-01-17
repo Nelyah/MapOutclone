@@ -267,13 +267,13 @@ enum StyleJSONBuilder {
         tileURL: String,
         contourProvider: ContourTileProviding
     ) throws -> Data {
-        // Download style always includes everything.
-        // For raster styles only - vector styles use addContoursToStyle.
-        try buildRasterStyle(
-            tileURL: tileURL,
-            name: "\(style.rawValue)_download",
-            includeContours: true,
-            contourProvider: contourProvider
+        let overlays = OverlayRegistry.jsonOverlays(contourProvider: contourProvider)
+
+        return try buildStyle(
+            base: .raster(tileURL: tileURL, name: "\(style.rawValue)_download"),
+            overlays: overlays,
+            configuration: MapLayerConfiguration(),  // Ignored due to includeAllForDownload
+            includeAllForDownload: true
         )
     }
 

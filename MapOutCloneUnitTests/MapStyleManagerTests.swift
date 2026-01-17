@@ -115,6 +115,59 @@ struct MapStyleManagerTests {
             #expect(manager.availableStyles.contains(manager.currentStyle))
         }
     }
+
+    // MARK: - Layer Configuration Tests
+
+    @Test("Default layer configuration has contours enabled")
+    func defaultLayerConfigurationHasContoursEnabled() {
+        let manager = MapStyleManager()
+        #expect(manager.layerConfiguration.contoursEnabled == true)
+    }
+
+    @Test("Layer configuration can be modified")
+    func layerConfigurationCanBeModified() {
+        let manager = MapStyleManager()
+        manager.layerConfiguration.contoursEnabled = false
+        #expect(manager.layerConfiguration.contoursEnabled == false)
+    }
+
+    @Test("Download style URL is available for terrain")
+    func downloadStyleURLIsAvailableForTerrain() throws {
+        let manager = MapStyleManager()
+        let url = try manager.downloadStyleURL(for: .terrain)
+        #expect(url.pathExtension == "json")
+    }
+
+    @Test("Render style URL is available for terrain")
+    func renderStyleURLIsAvailableForTerrain() throws {
+        let manager = MapStyleManager()
+        let url = try manager.renderStyleURL(for: .terrain)
+        #expect(url.pathExtension == "json")
+    }
+
+    @Test("Render style URL changes when config changes")
+    func renderStyleURLChangesWhenConfigChanges() throws {
+        let manager = MapStyleManager()
+
+        let url1 = try manager.renderStyleURL(for: .terrain)
+
+        manager.layerConfiguration.contoursEnabled = false
+        let url2 = try manager.renderStyleURL(for: .terrain)
+
+        #expect(url1 != url2)
+    }
+
+    @Test("Download style URL is stable regardless of config")
+    func downloadStyleURLIsStableRegardlessOfConfig() throws {
+        let manager = MapStyleManager()
+
+        let url1 = try manager.downloadStyleURL(for: .terrain)
+
+        manager.layerConfiguration.contoursEnabled = false
+        let url2 = try manager.downloadStyleURL(for: .terrain)
+
+        #expect(url1 == url2)
+    }
 }
 
 // MARK: - Mock Tests

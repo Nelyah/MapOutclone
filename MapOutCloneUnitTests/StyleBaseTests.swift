@@ -7,7 +7,7 @@ struct StyleBaseTests {
     func rasterBaseProvidesCorrectTileURL() {
         let base = StyleBase.raster(tileURL: "https://tiles.com/{z}/{x}/{y}.png", name: "terrain")
 
-        if case .raster(let url, let name) = base {
+        if case let .raster(url, name) = base {
             #expect(url == "https://tiles.com/{z}/{x}/{y}.png")
             #expect(name == "terrain")
         } else {
@@ -21,7 +21,7 @@ struct StyleBaseTests {
         let data = try JSONSerialization.data(withJSONObject: json)
         let base = StyleBase.vector(baseStyleData: data)
 
-        if case .vector(let styleData) = base {
+        if case let .vector(styleData) = base {
             #expect(styleData == data)
         } else {
             Issue.record("Expected vector case")

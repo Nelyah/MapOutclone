@@ -173,12 +173,15 @@ enum OfflineStyleLoader {
         }
 
         if includeContours, let contourProvider {
-            // Add contour source and layers via StyleJSONBuilder for consistency
-            sources[SourceID.contours.identifier] = StyleJSONBuilder.contourSourceJSON(using: contourProvider)
+            // Add contour source and layers via ContourOverlay
+            let contourOverlay = ContourOverlay(provider: contourProvider)
+            if let sourceJSON = contourOverlay.sourceJSON() {
+                sources[SourceID.contours.identifier] = sourceJSON
+            }
             let contourZoomRange = "\(contourProvider.minZoom)-\(contourProvider.maxZoom)"
             print("OfflineStyleLoader: Added contour source (zoom \(contourZoomRange))")
 
-            let contourLayers = StyleJSONBuilder.contourLayersJSON(using: contourProvider)
+            let contourLayers = contourOverlay.layersJSON()
             newLayers.append(contentsOf: contourLayers)
             print("OfflineStyleLoader: Added \(contourLayers.count) contour layers to style JSON")
         }

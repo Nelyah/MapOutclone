@@ -25,11 +25,11 @@ struct MapLayerConfiguration: Equatable, Hashable, Codable {
     func isEnabled(_ overlay: StyleOverlay) -> Bool {
         switch overlay.overlayID {
         case "contours":
-            return contoursEnabled
+            contoursEnabled
         case "hillshade":
-            return hillshadeEnabled
+            hillshadeEnabled
         default:
-            return true // Future overlays default to enabled
+            true // Future overlays default to enabled
         }
     }
 }

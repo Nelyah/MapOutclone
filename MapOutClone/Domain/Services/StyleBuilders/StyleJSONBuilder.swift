@@ -5,115 +5,6 @@ import Foundation
 /// Provides consistent JSON structures for sources and layers across the app.
 /// Uses type-safe `LayerID` and `SourceID` constants for identifier consistency.
 enum StyleJSONBuilder {
-    // MARK: - Contour Source & Layers
-
-    /// Creates the contour vector source JSON for inclusion in style definitions.
-    ///
-    /// Uses TileJSON URL for proper MapLibre tile loading. TileJSON provides
-    /// tile metadata and fixes tile cancellation issues compared to inline tiles.
-    ///
-    /// - Parameter provider: The contour tile provider configuration.
-    /// - Returns: A dictionary representing the contour source.
-    static func contourSourceJSON(using provider: ContourTileProviding) -> [String: Any] {
-        [
-            "type": "vector",
-            "url": provider.tileJSONURL,
-            "minzoom": provider.minZoom,
-            "maxzoom": provider.maxZoom,
-        ]
-    }
-
-    /// Creates the contour layers JSON for inclusion in style definitions.
-    ///
-    /// Uses `LayerID` constants for consistent layer naming across the app.
-    /// Layer structure based on MapTiler terrain style conventions:
-    /// - `contour`: All contour lines (debug: blue, visible)
-    /// - `contour_index`: Index contours (every 50m/100m)
-    /// - `contour_label`: Elevation labels on index contours
-    ///
-    /// - Parameter provider: The contour tile provider configuration.
-    /// - Returns: An array of layer dictionaries for the contour visualization.
-    static func contourLayersJSON(using provider: ContourTileProviding) -> [[String: Any]] {
-        [
-            contourLineLayer(using: provider),
-            contourIndexLayer(using: provider),
-            contourLabelLayer(using: provider),
-        ]
-    }
-
-    /// Builds the main contour line layer definition.
-    private static func contourLineLayer(using provider: ContourTileProviding) -> [String: Any] {
-        [
-            "id": LayerID.contour.identifier,
-            "type": "line",
-            "source": SourceID.contours.identifier,
-            "source-layer": provider.sourceLayerIdentifier,
-            "minzoom": provider.minZoom,
-            "maxzoom": provider.maxZoom,
-            "filter": [
-                "all",
-                [">", ["get", provider.elevationProperty], 0],
-                ["!", ["in", ["get", "nth_line"], ["literal", [10, 5]]]],
-            ],
-            "paint": [
-                "line-color": "rgba(0, 0, 255, 1)",
-                "line-opacity": 1.0,
-                "line-width": 2.0,
-            ],
-        ]
-    }
-
-    /// Builds the index contour line layer definition.
-    private static func contourIndexLayer(using provider: ContourTileProviding) -> [String: Any] {
-        [
-            "id": LayerID.contourIndex.identifier,
-            "type": "line",
-            "source": SourceID.contours.identifier,
-            "source-layer": provider.sourceLayerIdentifier,
-            "minzoom": provider.minZoom,
-            "maxzoom": provider.maxZoom,
-            "filter": [
-                "all",
-                [">", ["get", provider.elevationProperty], 0],
-                ["in", ["get", "nth_line"], ["literal", [10, 5]]],
-            ],
-            "paint": [
-                "line-color": "hsl(28, 30%, 50%)",
-                "line-opacity": 0.5,
-                "line-width": 1.2,
-            ],
-        ]
-    }
-
-    /// Builds the contour label layer definition.
-    private static func contourLabelLayer(using provider: ContourTileProviding) -> [String: Any] {
-        [
-            "id": LayerID.contourLabel.identifier,
-            "type": "symbol",
-            "source": SourceID.contours.identifier,
-            "source-layer": provider.sourceLayerIdentifier,
-            "minzoom": provider.minZoom + 1,
-            "maxzoom": provider.maxZoom,
-            "filter": [
-                "all",
-                [">", ["get", provider.elevationProperty], 0],
-                ["in", ["get", "nth_line"], ["literal", [10, 5]]],
-            ],
-            "layout": [
-                "symbol-placement": "line",
-                "text-field": ["concat", ["to-string", ["get", provider.elevationProperty]], "m"],
-                "text-size": 10,
-                "text-max-angle": 25,
-                "text-font": ["literal", ["Open Sans Regular"]],
-            ],
-            "paint": [
-                "text-color": "hsl(28, 30%, 40%)",
-                "text-halo-color": "rgba(255, 255, 255, 0.8)",
-                "text-halo-width": 1.5,
-            ],
-        ]
-    }
-
     // MARK: - Raster Style
 
     /// Creates a complete raster tile style with optional contour layers.
@@ -152,8 +43,11 @@ enum StyleJSONBuilder {
         ]
 
         if includeContours, let contourProvider {
-            sources[SourceID.contours.identifier] = contourSourceJSON(using: contourProvider)
-            layers.append(contentsOf: contourLayersJSON(using: contourProvider))
+            let contourOverlay = ContourOverlay(provider: contourProvider)
+            if let sourceJSON = contourOverlay.sourceJSON() {
+                sources[SourceID.contours.identifier] = sourceJSON
+            }
+            layers.append(contentsOf: contourOverlay.layersJSON())
         }
 
         let style: [String: Any] = [
@@ -179,13 +73,17 @@ enum StyleJSONBuilder {
     /// - Returns: The style JSON as Data.
     /// - Throws: If JSON serialization fails.
     static func buildContourOnlyStyle(using provider: ContourTileProviding) throws -> Data {
+        let contourOverlay = ContourOverlay(provider: provider)
+        var sources: [String: Any] = [:]
+        if let sourceJSON = contourOverlay.sourceJSON() {
+            sources[SourceID.contours.identifier] = sourceJSON
+        }
+
         let style: [String: Any] = [
             "version": 8,
             "name": "ContourStyle",
-            "sources": [
-                SourceID.contours.identifier: contourSourceJSON(using: provider),
-            ],
-            "layers": contourLayersJSON(using: provider),
+            "sources": sources,
+            "layers": contourOverlay.layersJSON(),
         ]
 
         return try JSONSerialization.data(

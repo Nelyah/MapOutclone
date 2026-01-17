@@ -3,33 +3,34 @@ import os
 
 /// Configures additional map layers like hillshade and contour lines.
 ///
-/// Uses the `PostLoadModifier` protocol to formalize programmatic modifications
-/// that cannot be included in the style JSON file.
+/// Uses the `OverlayRegistry` to determine which programmatic overlays to apply
+/// based on user configuration.
 enum MapLayerConfigurator {
-    // MARK: - Registered Modifiers
-
-    /// All post-load modifiers to apply in order.
-    ///
-    /// These modifiers are applied after the style finishes loading. Each modifier
-    /// documents why it cannot be included in the style JSON.
-    static let modifiers: [PostLoadModifier] = [
-        MBTilesSourceModifier(),
-        HillshadeModifier(),
-    ]
-
     /// Applies all registered post-load modifications to the style.
     ///
-    /// This is the preferred entry point for applying style modifications.
-    /// Modifiers are applied in order and each logs its actions.
+    /// This applies programmatic overlays (like hillshade) that cannot be
+    /// included in the style JSON.
     ///
-    /// - Parameter style: The fully-loaded MLNStyle to modify.
-    static func applyPostLoadModifications(to style: MLNStyle) {
-        for modifier in modifiers {
-            AppLogger.map.debug(
-                "Applying \(type(of: modifier)): \(modifier.reason)"
-            )
-            modifier.apply(to: style)
+    /// - Parameters:
+    ///   - style: The fully-loaded MLNStyle to modify.
+    ///   - configuration: The layer visibility configuration.
+    ///   - contourProvider: The contour tile provider.
+    static func applyPostLoadModifications(
+        to style: MLNStyle,
+        configuration: MapLayerConfiguration,
+        contourProvider: ContourTileProviding
+    ) {
+        let overlays = OverlayRegistry.programmaticOverlays(contourProvider: contourProvider)
+
+        for overlay in overlays where configuration.isEnabled(overlay) {
+            if let hillshade = overlay as? HillshadeOverlay {
+                AppLogger.map.debug("Applying HillshadeOverlay")
+                hillshade.applyAfterLoad(to: style)
+            }
         }
+
+        // MBTiles source is always applied (not configurable)
+        MBTilesSourceModifier().apply(to: style)
     }
 
     // MARK: - Legacy Methods (delegate to modifiers)

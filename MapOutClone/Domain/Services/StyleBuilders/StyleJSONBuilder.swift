@@ -272,7 +272,7 @@ enum StyleJSONBuilder {
         return try buildStyle(
             base: .raster(tileURL: tileURL, name: "\(style.rawValue)_download"),
             overlays: overlays,
-            configuration: MapLayerConfiguration(),  // Ignored due to includeAllForDownload
+            configuration: MapLayerConfiguration(), // Ignored due to includeAllForDownload
             includeAllForDownload: true
         )
     }
@@ -297,43 +297,13 @@ enum StyleJSONBuilder {
         configuration: MapLayerConfiguration,
         contourProvider: ContourTileProviding
     ) throws -> Data {
-        var sources: [String: Any] = [
-            SourceID.rasterTiles.identifier: [
-                "type": "raster",
-                "tiles": [tileURL],
-                "tileSize": 256,
-                "minzoom": 0,
-                "maxzoom": 17,
-            ],
-            // Always include contour source for cache hits
-            SourceID.contours.identifier: contourSourceJSON(using: contourProvider),
-        ]
+        let overlays = OverlayRegistry.jsonOverlays(contourProvider: contourProvider)
 
-        var layers: [[String: Any]] = [
-            [
-                "id": "raster-layer",
-                "type": "raster",
-                "source": SourceID.rasterTiles.identifier,
-                "minzoom": 0,
-                "maxzoom": 22,
-            ],
-        ]
-
-        // Only add contour layers if enabled
-        if configuration.contoursEnabled {
-            layers.append(contentsOf: contourLayersJSON(using: contourProvider))
-        }
-
-        let styleDict: [String: Any] = [
-            "version": 8,
-            "name": "\(style.rawValue)_render",
-            "sources": sources,
-            "layers": layers,
-        ]
-
-        return try JSONSerialization.data(
-            withJSONObject: styleDict,
-            options: [.prettyPrinted, .sortedKeys]
+        return try buildStyle(
+            base: .raster(tileURL: tileURL, name: "\(style.rawValue)_render"),
+            overlays: overlays,
+            configuration: configuration,
+            includeAllForDownload: false
         )
     }
 }

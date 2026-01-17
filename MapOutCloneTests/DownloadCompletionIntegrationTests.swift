@@ -78,7 +78,7 @@ struct DownloadCompletionIntegrationTests {
         // Clear state
         UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager(styleProviderFactory: TestStyleProviderFactory.make())
+        let manager = OfflineManager(styleManager: MapStyleManager())
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 46.5, longitude: 7.5)

@@ -17,9 +17,9 @@ enum LayerRegistry {
         var description: String {
             switch self {
             case .styleJSON:
-                return "Style JSON"
+                "Style JSON"
             case let .programmatic(reason):
-                return "Programmatic: \(reason)"
+                "Programmatic: \(reason)"
             }
         }
     }

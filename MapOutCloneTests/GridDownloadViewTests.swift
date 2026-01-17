@@ -16,8 +16,8 @@ struct GridDownloadViewTests {
         // When: Creating the download view with that center
         let view = GridDownloadView(
             styleManager: MapStyleManager(),
-            offlineManager: MockOfflineManager(),
-            styleProviderFactory: TestStyleProviderFactory.make(),
+            offlineManager: OfflineManager(styleManager: MapStyleManager()),
+
             initialCenter: expectedCenter
         )
 
@@ -35,8 +35,8 @@ struct GridDownloadViewTests {
         // When: Creating the download view with that zoom
         let view = GridDownloadView(
             styleManager: MapStyleManager(),
-            offlineManager: MockOfflineManager(),
-            styleProviderFactory: TestStyleProviderFactory.make(),
+            offlineManager: OfflineManager(styleManager: MapStyleManager()),
+
             initialCenter: CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2),
             initialZoom: expectedZoom
         )
@@ -54,8 +54,8 @@ struct GridDownloadViewTests {
         // When: Creating the download view
         let view = GridDownloadView(
             styleManager: MapStyleManager(),
-            offlineManager: MockOfflineManager(),
-            styleProviderFactory: TestStyleProviderFactory.make(),
+            offlineManager: OfflineManager(styleManager: MapStyleManager()),
+
             initialCenter: farAwayCenter,
             initialZoom: customZoom
         )
@@ -80,9 +80,9 @@ struct GridSelectionMapViewPositionTests {
         // When: Creating the selection map view
         let mapView = GridSelectionMapView(
             styleManager: MapStyleManager(),
-            selectionManager: GridSelectionManager(offlineManager: MockOfflineManager()),
-            offlineManager: MockOfflineManager(),
-            styleProviderFactory: TestStyleProviderFactory.make(),
+            selectionManager: GridSelectionManager(offlineManager: OfflineManager(styleManager: MapStyleManager())),
+            offlineManager: OfflineManager(styleManager: MapStyleManager()),
+
             initialCenter: center,
             initialZoom: zoom
         )
@@ -102,9 +102,9 @@ struct GridSelectionMapViewPositionTests {
         // When: Creating the map view
         let mapView = GridSelectionMapView(
             styleManager: MapStyleManager(),
-            selectionManager: GridSelectionManager(offlineManager: MockOfflineManager()),
-            offlineManager: MockOfflineManager(),
-            styleProviderFactory: TestStyleProviderFactory.make(),
+            selectionManager: GridSelectionManager(offlineManager: OfflineManager(styleManager: MapStyleManager())),
+            offlineManager: OfflineManager(styleManager: MapStyleManager()),
+
             initialCenter: nonDefaultCenter,
             initialZoom: nonDefaultZoom
         )

@@ -62,13 +62,13 @@ struct ScreenshotTests {
 
     @Test("ScreenshotOfflineManager can be instantiated")
     func screenshotMockCreation() {
-        let manager = ScreenshotOfflineManager()
+        let manager = OfflineManager(styleManager: MapStyleManager())
         #expect(manager.regions.count == 0)
     }
 
     @Test("OfflineRegionsListView can be created with mock manager")
     func offlineRegionsListViewCreation() {
-        let manager = ScreenshotOfflineManager()
+        let manager = OfflineManager(styleManager: MapStyleManager())
         let view = OfflineRegionsListView(
             offlineManager: manager,
             onRegionSelected: nil
@@ -158,7 +158,7 @@ struct ScreenshotTests {
         let styleManager = MapStyleManager()
         styleManager.setStyle(scenario.mapStyle)
 
-        let offlineManager = ScreenshotOfflineManager(regions: scenario.offlineRegions)
+        let offlineManager = OfflineManager.createForTesting(regions: scenario.offlineRegions)
 
         switch scenario.viewType {
         case .contentView:
@@ -178,7 +178,7 @@ struct ScreenshotTests {
                 GridDownloadView(
                     styleManager: styleManager,
                     offlineManager: offlineManager,
-                    styleProviderFactory: TestStyleProviderFactory.make(),
+
                     initialCenter: scenario.mapCenter,
                     initialZoom: scenario.mapZoom,
                     preSelectedCell: nil
@@ -202,7 +202,7 @@ struct ScreenshotTests {
 /// Uses the same layout but accepts injected dependencies for testing.
 private struct ScreenshotMapView: View {
     let styleManager: MapStyleManager
-    let offlineManager: ScreenshotOfflineManager
+    let offlineManager: OfflineManager
     let initialCenter: CLLocationCoordinate2D
     let initialZoom: Double
 
@@ -211,8 +211,7 @@ private struct ScreenshotMapView: View {
             // Map background
             MapView(
                 styleManager: styleManager,
-                offlineManager: offlineManager,
-                styleProviderFactory: TestStyleProviderFactory.make()
+                offlineManager: offlineManager
             )
             .edgesIgnoringSafeArea(.all)
 

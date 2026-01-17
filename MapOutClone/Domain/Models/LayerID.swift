@@ -12,9 +12,9 @@ import Foundation
 struct LayerID: Hashable, Equatable, CustomStringConvertible {
     /// Namespace for grouping related layers.
     enum Namespace: String {
-        case contour = "contour"
-        case hillshade = "hillshade"
-        case base = "base"
+        case contour
+        case hillshade
+        case base
     }
 
     let namespace: Namespace

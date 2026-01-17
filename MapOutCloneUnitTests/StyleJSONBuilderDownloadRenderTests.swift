@@ -102,4 +102,111 @@ struct StyleJSONBuilderDownloadRenderTests {
 
         #expect(layerIDs.contains(LayerID.contour.identifier))
     }
+
+    // MARK: - Vector Style Merging Tests
+
+    @Test("Merging contours adds source to vector style")
+    func mergingContoursAddsSourceToVectorStyle() throws {
+        let baseStyle: [String: Any] = [
+            "version": 8,
+            "name": "TestStyle",
+            "sources": ["base": ["type": "vector", "url": "https://example.com"]],
+            "layers": [["id": "background", "type": "background"]],
+        ]
+        let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
+
+        let contourProvider = MapTilerContourProvider()
+        let result = try StyleJSONBuilder.addContoursToStyle(
+            baseStyleData: baseData,
+            contourProvider: contourProvider,
+            includeLayers: true
+        )
+
+        let json = try JSONSerialization.jsonObject(with: result) as? [String: Any]
+        let sources = json?["sources"] as? [String: Any]
+
+        #expect(sources?["base"] != nil, "Should preserve base source")
+        #expect(sources?[SourceID.contours.identifier] != nil, "Should add contour source")
+    }
+
+    @Test("Merging contours adds layers to vector style")
+    func mergingContoursAddsLayersToVectorStyle() throws {
+        let baseStyle: [String: Any] = [
+            "version": 8,
+            "name": "TestStyle",
+            "sources": ["base": ["type": "vector", "url": "https://example.com"]],
+            "layers": [["id": "background", "type": "background"]],
+        ]
+        let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
+
+        let contourProvider = MapTilerContourProvider()
+        let result = try StyleJSONBuilder.addContoursToStyle(
+            baseStyleData: baseData,
+            contourProvider: contourProvider,
+            includeLayers: true
+        )
+
+        let json = try JSONSerialization.jsonObject(with: result) as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+
+        #expect(layerIDs.contains("background"), "Should preserve base layer")
+        #expect(layerIDs.contains(LayerID.contour.identifier), "Should add contour layer")
+    }
+
+    @Test("Merging contours can exclude layers")
+    func mergingContoursCanExcludeLayers() throws {
+        let baseStyle: [String: Any] = [
+            "version": 8,
+            "name": "TestStyle",
+            "sources": ["base": ["type": "vector", "url": "https://example.com"]],
+            "layers": [["id": "background", "type": "background"]],
+        ]
+        let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
+
+        let contourProvider = MapTilerContourProvider()
+        let result = try StyleJSONBuilder.addContoursToStyle(
+            baseStyleData: baseData,
+            contourProvider: contourProvider,
+            includeLayers: false
+        )
+
+        let json = try JSONSerialization.jsonObject(with: result) as? [String: Any]
+        let sources = json?["sources"] as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+
+        #expect(sources?[SourceID.contours.identifier] != nil, "Should still add source")
+        #expect(!layerIDs.contains(LayerID.contour.identifier), "Should not add layer")
+    }
+
+    @Test("Merging preserves original style properties")
+    func mergingPreservesOriginalStyleProperties() throws {
+        let baseStyle: [String: Any] = [
+            "version": 8,
+            "name": "Liberty",
+            "glyphs": "https://example.com/fonts/{fontstack}/{range}.pbf",
+            "sprite": "https://example.com/sprite",
+            "sources": ["base": ["type": "vector"]],
+            "layers": [],
+        ]
+        let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
+
+        let contourProvider = MapTilerContourProvider()
+        let result = try StyleJSONBuilder.addContoursToStyle(
+            baseStyleData: baseData,
+            contourProvider: contourProvider,
+            includeLayers: true
+        )
+
+        let json = try JSONSerialization.jsonObject(with: result) as? [String: Any]
+
+        let name = json?["name"] as? String
+        let glyphs = json?["glyphs"] as? String
+        let sprite = json?["sprite"] as? String
+
+        #expect(name == "Liberty")
+        #expect(glyphs == "https://example.com/fonts/{fontstack}/{range}.pbf")
+        #expect(sprite == "https://example.com/sprite")
+    }
 }

@@ -101,6 +101,38 @@ Run manually: `lefthook run pre-commit --all-files`
 - UIViewRepresentable wrapper for SwiftUI (`MapView.swift`)
 - Demo tiles: `https://demotiles.maplibre.org/style.json`
 
+### MapLibre Style & Layer Architecture
+
+**Type-Safe Identifiers:**
+- `LayerID` - Type-safe layer identifiers with namespacing (`.contour`, `.hillshade`, `.base`)
+- `SourceID` - Type-safe source identifiers (`.contours`, `.terrainDEM`, `.openmaptiles`, etc.)
+- Always use `LayerID.*.identifier` and `SourceID.*.identifier` for string values
+
+**PostLoadModifier Pattern:**
+- Programmatic modifications that cannot be in style JSON use `PostLoadModifier` protocol
+- Each modifier documents its `reason` (why it can't be in JSON)
+- Registered in `MapLayerConfigurator.modifiers` array
+- Current modifiers: `MBTilesSourceModifier`, `HillshadeModifier`
+
+**StyleJSONBuilder Service:**
+- Centralizes all style JSON generation
+- Methods: `contourSourceJSON()`, `contourLayersJSON()`, `buildRasterStyle()`, `buildContourOnlyStyle()`
+- Both `OfflineStyleLoader` and `RasterStyleBuilder` delegate to it
+
+**MapLibre Pitfalls to Avoid:**
+1. **Cache Key Sensitivity**: Never regenerate style files unnecessarily - timestamp changes break MLNOfflineStorage cache matching
+2. **Programmatic Layers**: Programmatically added layers may not survive style changes - prefer JSON-defined layers
+3. **mbtiles:// URLs**: Cannot be fetched during offline pack downloads - must be added after style loads
+4. **DEM Sources**: Require programmatic creation with specific encoding type
+
+**Adding New Map Layers:**
+1. Add `LayerID` constant with appropriate namespace
+2. If source needed, add `SourceID` constant
+3. If can be in JSON: Add to `StyleJSONBuilder`
+4. If must be programmatic: Create new `PostLoadModifier` with documented reason
+
+See `docs/MapLibre-Issues-And-Architecture.md` for detailed documentation.
+
 ### Test Framework
 
 Uses Apple's modern `Testing` framework (not XCTest):

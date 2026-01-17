@@ -87,7 +87,14 @@
       "Bash(# Check what tiles are actually in the MLNOfflineStorage cache # Look for the offline pack metadata find ~/Library/Developer/CoreSimulator/Devices -name \"\"*.offlinecache\"\" -o -name \"\"cache.db\"\")",
       "Bash(# Find MapLibre offline storage find ~/Library/Developer/CoreSimulator/Devices -path \"\"*MapOutClone*\"\" -name \"\"*.db\"\")",
       "Bash(fi)",
-      "Bash(# Install and launch, then stream logs xcrun simctl terminate \"\"iPhone 17\"\" com.nelyah.MapOutClone xcrun simctl install \"\"iPhone 17\"\" ~/Library/Developer/Xcode/DerivedData/MapOutClone-fybsdvtwklyysachidlxzuytqekd/Build/Products/Debug-iphonesimulator/MapOutClone.app xcrun simctl launch \"\"iPhone 17\"\" com.nelyah.MapOutClone echo \"\"App launched. Streaming logs for 30 seconds...\"\" timeout 30 xcrun simctl spawn \"\"iPhone 17\"\" log stream --predicate ''process == \"\"MapOutClone\"\"'' 2>&1)"
+      "Bash(# Install and launch, then stream logs xcrun simctl terminate \"\"iPhone 17\"\" com.nelyah.MapOutClone xcrun simctl install \"\"iPhone 17\"\" ~/Library/Developer/Xcode/DerivedData/MapOutClone-fybsdvtwklyysachidlxzuytqekd/Build/Products/Debug-iphonesimulator/MapOutClone.app xcrun simctl launch \"\"iPhone 17\"\" com.nelyah.MapOutClone echo \"\"App launched. Streaming logs for 30 seconds...\"\" timeout 30 xcrun simctl spawn \"\"iPhone 17\"\" log stream --predicate ''process == \"\"MapOutClone\"\"'' 2>&1)",
+      "Skill(superpowers:brainstorming)",
+      "Skill(superpowers:writing-plans)",
+      "Skill(superpowers:executing-plans)",
+      "Bash(pip3 show:*)",
+      "Bash(pip3 install:*)",
+      "Bash(for i in 1 2 3)",
+      "Bash(do xcodebuild -project MapOutClone.xcodeproj -scheme MapOutCloneUnitTests -destination 'platform=iOS Simulator,name=iPhone 17' test -only-testing:MapOutCloneUnitTests/OfflineStyleLoaderTests/invalidJSONReturnsInvalidStatus)"
     ]
   }
 }

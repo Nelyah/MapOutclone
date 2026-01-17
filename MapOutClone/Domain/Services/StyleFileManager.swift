@@ -23,7 +23,7 @@ final class DefaultStyleFileManager: StyleFileManaging {
         self.fileManager = fileManager
         self.cacheDirectory = cacheDirectory ??
             fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first!
-                .appendingPathComponent("styles")
+            .appendingPathComponent("styles")
     }
 
     func downloadStyleURL(for style: MapStyle, generator: () throws -> Data) throws -> URL {

@@ -147,21 +147,21 @@ final class OfflineManager: OfflineManaging {
         packObservers.removeValue(forKey: regionID)
     }
 
-    #if UNIT_TESTS
-        /// Updates a region entry for tests without touching persistence.
-        func applyRegionForTesting(_ region: OfflineRegion) {
-            if let index = regions.firstIndex(where: { $0.id == region.id }) {
-                regions[index] = region
-            } else {
-                regions.append(region)
-            }
+    /// Updates a region entry for tests without touching persistence.
+    /// Internal method accessible via @testable import.
+    func applyRegionForTesting(_ region: OfflineRegion) {
+        if let index = regions.firstIndex(where: { $0.id == region.id }) {
+            regions[index] = region
+        } else {
+            regions.append(region)
         }
+    }
 
-        /// Clears all regions for tests without touching persistence.
-        func applyClearRegionsForTesting() {
-            regions.removeAll()
-        }
-    #endif
+    /// Clears all regions for tests without touching persistence.
+    /// Internal method accessible via @testable import.
+    func applyClearRegionsForTesting() {
+        regions.removeAll()
+    }
 
     // MARK: - Size Estimation
 

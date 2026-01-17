@@ -30,8 +30,6 @@ struct ContentView: View {
     let styleManager: MapStyleManager
     /// Offline manager - uses concrete type to preserve @Observable tracking.
     let offlineManager: OfflineManager
-    /// Factory for resolving style URLs without exposing style internals.
-    let styleProviderFactory: (MapStyle) -> StyleProviding
 
     // MARK: - State
 
@@ -49,15 +47,12 @@ struct ContentView: View {
     /// - Parameters:
     ///   - styleManager: Manager for map style selection
     ///   - offlineManager: Manager for offline region downloads
-    ///   - styleProviderFactory: Factory for creating style providers per map style
     init(
         styleManager: MapStyleManager,
-        offlineManager: OfflineManager,
-        styleProviderFactory: @escaping (MapStyle) -> StyleProviding
+        offlineManager: OfflineManager
     ) {
         self.styleManager = styleManager
         self.offlineManager = offlineManager
-        self.styleProviderFactory = styleProviderFactory
     }
 
     var body: some View {
@@ -65,7 +60,6 @@ struct ContentView: View {
             MapView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
-                styleProviderFactory: styleProviderFactory,
                 onCameraChanged: { center, zoom in
                     currentMapCenter = center
                     currentMapZoom = zoom
@@ -119,7 +113,6 @@ struct ContentView: View {
             GridDownloadView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
-                styleProviderFactory: styleProviderFactory,
                 initialCenter: data.center,
                 initialZoom: data.zoom,
                 preSelectedCell: data.preSelectedCell
@@ -267,7 +260,6 @@ struct ContentView: View {
     let container = DIContainer.shared
     return ContentView(
         styleManager: container.styleManager,
-        offlineManager: container.offlineManager,
-        styleProviderFactory: container.styleProviderFactory
+        offlineManager: container.offlineManager
     )
 }

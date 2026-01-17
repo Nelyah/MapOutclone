@@ -12,8 +12,6 @@ struct GridSelectionMapView: UIViewRepresentable {
     let selectionManager: GridSelectionManager
     /// Offline manager - uses concrete type to preserve @Observable tracking.
     let offlineManager: OfflineManager
-    /// Factory for resolving style URLs without exposing style internals.
-    let styleProviderFactory: (MapStyle) -> StyleProviding
     let initialCenter: CLLocationCoordinate2D?
     let initialZoom: Double?
     let onZoomChanged: ((Double) -> Void)?
@@ -25,7 +23,6 @@ struct GridSelectionMapView: UIViewRepresentable {
         styleManager: MapStyleManager,
         selectionManager: GridSelectionManager,
         offlineManager: OfflineManager,
-        styleProviderFactory: @escaping (MapStyle) -> StyleProviding,
         initialCenter: CLLocationCoordinate2D? = nil,
         initialZoom: Double? = nil,
         onZoomChanged: ((Double) -> Void)? = nil
@@ -33,7 +30,6 @@ struct GridSelectionMapView: UIViewRepresentable {
         self.styleManager = styleManager
         self.selectionManager = selectionManager
         self.offlineManager = offlineManager
-        self.styleProviderFactory = styleProviderFactory
         self.initialCenter = initialCenter
         self.initialZoom = initialZoom
         self.onZoomChanged = onZoomChanged
@@ -97,9 +93,9 @@ struct GridSelectionMapView: UIViewRepresentable {
 
     // MARK: - Style Configuration
 
-    /// Configures the map's style URL using the style provider.
+    /// Configures the map's style URL using the style manager.
     private func configureStyle(_ mapView: MLNMapView) {
-        if let styleURL = try? styleProviderFactory(styleManager.currentStyle).currentStyleURL() {
+        if let styleURL = styleManager.currentRenderStyleURL {
             mapView.styleURL = styleURL
         }
     }
@@ -232,7 +228,6 @@ struct GridSelectionMapView: UIViewRepresentable {
         styleManager: container.styleManager,
         selectionManager: GridSelectionManager(offlineManager: container.offlineManager),
         offlineManager: container.offlineManager,
-        styleProviderFactory: container.styleProviderFactory,
         initialCenter: CLLocationCoordinate2D(latitude: 46.8, longitude: 8.2)
     )
 }

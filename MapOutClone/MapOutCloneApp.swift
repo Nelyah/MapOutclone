@@ -22,8 +22,7 @@ struct MapOutCloneApp: App {
         WindowGroup {
             ContentView(
                 styleManager: container.styleManager,
-                offlineManager: container.offlineManager,
-                styleProviderFactory: container.styleProviderFactory
+                offlineManager: container.offlineManager
             )
         }
     }

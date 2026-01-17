@@ -8,8 +8,6 @@ struct MapView: UIViewRepresentable {
     var styleManager: MapStyleManager
     /// Offline manager - optional, uses concrete type when provided.
     var offlineManager: OfflineManager?
-    /// Factory for resolving style URLs without exposing style internals.
-    var styleProviderFactory: (MapStyle) -> StyleProviding
 
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
@@ -102,11 +100,11 @@ struct MapView: UIViewRepresentable {
     /// Returns the initial style URL based on the current style setting.
     /// This is called before creating the MLNMapView to prevent default demo tiles.
     private func getInitialStyleURL() -> URL? {
-        try? styleProviderFactory(styleManager.currentStyle).currentStyleURL()
+        styleManager.currentRenderStyleURL
     }
 
     private func configureMapView(_ mapView: MLNMapView) {
-        if let styleURL = try? styleProviderFactory(styleManager.currentStyle).currentStyleURL() {
+        if let styleURL = styleManager.currentRenderStyleURL {
             AppLogger.map.notice("🎨 configureMapView: Setting styleURL to \(styleURL.absoluteString)")
             mapView.styleURL = styleURL
         } else {
@@ -258,8 +256,7 @@ struct MapView: UIViewRepresentable {
     let container = DIContainer.shared
     return MapView(
         styleManager: container.styleManager,
-        offlineManager: container.offlineManager,
-        styleProviderFactory: container.styleProviderFactory
+        offlineManager: container.offlineManager
     )
     .edgesIgnoringSafeArea(.all)
 }

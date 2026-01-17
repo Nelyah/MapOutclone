@@ -9,12 +9,15 @@ enum StyleJSONBuilder {
 
     /// Creates the contour vector source JSON for inclusion in style definitions.
     ///
+    /// Uses TileJSON URL for proper MapLibre tile loading. TileJSON provides
+    /// tile metadata and fixes tile cancellation issues compared to inline tiles.
+    ///
     /// - Parameter provider: The contour tile provider configuration.
     /// - Returns: A dictionary representing the contour source.
     static func contourSourceJSON(using provider: ContourTileProviding) -> [String: Any] {
         [
             "type": "vector",
-            "tiles": [provider.tileURLTemplate],
+            "url": provider.tileJSONURL,
             "minzoom": provider.minZoom,
             "maxzoom": provider.maxZoom,
         ]
@@ -46,6 +49,12 @@ enum StyleJSONBuilder {
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
             "minzoom": provider.minZoom,
+            "maxzoom": provider.maxZoom,
+            "filter": [
+                "all",
+                [">", ["get", provider.elevationProperty], 0],
+                ["!", ["in", ["get", "nth_line"], ["literal", [10, 5]]]],
+            ],
             "paint": [
                 "line-color": "rgba(0, 0, 255, 1)",
                 "line-opacity": 1.0,
@@ -62,9 +71,10 @@ enum StyleJSONBuilder {
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
             "minzoom": provider.minZoom,
+            "maxzoom": provider.maxZoom,
             "filter": [
                 "all",
-                [">", ["get", "height"], 0],
+                [">", ["get", provider.elevationProperty], 0],
                 ["in", ["get", "nth_line"], ["literal", [10, 5]]],
             ],
             "paint": [
@@ -83,14 +93,15 @@ enum StyleJSONBuilder {
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
             "minzoom": provider.minZoom + 1,
+            "maxzoom": provider.maxZoom,
             "filter": [
                 "all",
-                [">", ["get", "height"], 0],
+                [">", ["get", provider.elevationProperty], 0],
                 ["in", ["get", "nth_line"], ["literal", [10, 5]]],
             ],
             "layout": [
                 "symbol-placement": "line",
-                "text-field": ["concat", ["to-string", ["get", "height"]], "m"],
+                "text-field": ["concat", ["to-string", ["get", provider.elevationProperty]], "m"],
                 "text-size": 10,
                 "text-max-angle": 25,
                 "text-font": ["literal", ["Open Sans Regular"]],
@@ -198,6 +209,46 @@ enum StyleJSONBuilder {
         return string
     }
 
+    // MARK: - Vector Style Merging
+
+    /// Adds contour source and optionally layers to an existing style JSON.
+    ///
+    /// Used for vector styles where we fetch the base style from a remote URL
+    /// and then merge in our contour overlays.
+    ///
+    /// - Parameters:
+    ///   - baseStyleData: The base style JSON as Data.
+    ///   - contourProvider: The contour tile provider.
+    ///   - includeLayers: Whether to include contour layers (true for download, config-based for render).
+    /// - Returns: The merged style JSON as Data.
+    /// - Throws: If JSON parsing or serialization fails.
+    static func addContoursToStyle(
+        baseStyleData: Data,
+        contourProvider: ContourTileProviding,
+        includeLayers: Bool
+    ) throws -> Data {
+        guard var styleDict = try JSONSerialization.jsonObject(with: baseStyleData) as? [String: Any] else {
+            throw StyleResolutionError.styleGenerationFailed(reason: "Invalid base style JSON")
+        }
+
+        // Add contour source
+        var sources = styleDict["sources"] as? [String: Any] ?? [:]
+        sources[SourceID.contours.identifier] = contourSourceJSON(using: contourProvider)
+        styleDict["sources"] = sources
+
+        // Add contour layers if requested
+        if includeLayers {
+            var layers = styleDict["layers"] as? [[String: Any]] ?? []
+            layers.append(contentsOf: contourLayersJSON(using: contourProvider))
+            styleDict["layers"] = layers
+        }
+
+        return try JSONSerialization.data(
+            withJSONObject: styleDict,
+            options: [.prettyPrinted, .sortedKeys]
+        )
+    }
+
     // MARK: - Download Style (All Sources)
 
     /// Creates a complete style with ALL sources and layers for downloading.
@@ -216,7 +267,8 @@ enum StyleJSONBuilder {
         tileURL: String,
         contourProvider: ContourTileProviding
     ) throws -> Data {
-        // Download style always includes everything
+        // Download style always includes everything.
+        // For raster styles only - vector styles use addContoursToStyle.
         try buildRasterStyle(
             tileURL: tileURL,
             name: "\(style.rawValue)_download",

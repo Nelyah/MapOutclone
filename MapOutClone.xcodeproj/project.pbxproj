@@ -7,9 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		57A54B55BE0A7EBCB8A6ABD9 /* StyleDataFetching.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB294D7D84DEE8440A9661A0 /* StyleDataFetching.swift */; };
+		647E4A069AF80F326F63D368 /* MockStyleDataFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D174407A58D87DEE194B12B /* MockStyleDataFetcher.swift */; };
 		891987D12F14380000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987D02F14380000DF8FCA /* MapLibre */; };
 		891987E12F14390000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987E02F14390000DF8FCA /* MapLibre */; };
 		89F2262C2F17A29C002113BC /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 89198A012F15000000DF0001 /* SnapshotTesting */; };
+		AB78401081939275AAB110B3 /* StyleDataFetching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80A44D79BF03536C0CB5DF6E /* StyleDataFetching.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -23,13 +26,16 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		2D174407A58D87DEE194B12B /* MockStyleDataFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MockStyleDataFetcher.swift; path = MapOutCloneUnitTests/Mocks/MockStyleDataFetcher.swift; sourceTree = SOURCE_ROOT; };
+		80A44D79BF03536C0CB5DF6E /* StyleDataFetching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StyleDataFetching.swift; path = MapOutClone/Domain/Protocols/StyleDataFetching.swift; sourceTree = SOURCE_ROOT; };
 		891987BB2F1436B700DF8FCA /* MapOutClone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapOutClone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		891987E32F14390000DF8FCA /* MapOutCloneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MapOutCloneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		891987F12F14390000DF8FCA /* MapOutCloneUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MapOutCloneUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB294D7D84DEE8440A9661A0 /* StyleDataFetching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StyleDataFetching.swift; path = MapOutClone/Domain/Protocols/StyleDataFetching.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		891987FB2F14390000DF8FCA /* Exceptions for "MapOutClone" folder in "MapOutCloneUnitTests" target */ = {
+		891987FB2F14390000DF8FCA = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				ContentView.swift,
@@ -41,6 +47,7 @@
 				Utilities/MapLayerConfigurator.swift,
 				Utilities/OfflineNetworkBlocker.swift,
 				ViewModels/OfflineManager.swift,
+				"ViewModels/OfflineManager+Testing.swift",
 				Views/CombinedDownloadProgressView.swift,
 				Views/DesaturationOverlayView.swift,
 				Views/GridDownloadView.swift,
@@ -54,24 +61,9 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		891987BD2F1436B700DF8FCA /* MapOutClone */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				891987FB2F14390000DF8FCA /* Exceptions for "MapOutClone" folder in "MapOutCloneUnitTests" target */,
-			);
-			path = MapOutClone;
-			sourceTree = "<group>";
-		};
-		891987E42F14390000DF8FCA /* MapOutCloneTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MapOutCloneTests;
-			sourceTree = "<group>";
-		};
-		891987F22F14390000DF8FCA /* MapOutCloneUnitTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MapOutCloneUnitTests;
-			sourceTree = "<group>";
-		};
+		891987BD2F1436B700DF8FCA /* MapOutClone */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (891987FB2F14390000DF8FCA, ); path = MapOutClone; sourceTree = "<group>"; };
+		891987E42F14390000DF8FCA /* MapOutCloneTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MapOutCloneTests; sourceTree = "<group>"; };
+		891987F22F14390000DF8FCA /* MapOutCloneUnitTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MapOutCloneUnitTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,6 +101,9 @@
 				891987E42F14390000DF8FCA /* MapOutCloneTests */,
 				891987F22F14390000DF8FCA /* MapOutCloneUnitTests */,
 				891987BC2F1436B700DF8FCA /* Products */,
+				FB294D7D84DEE8440A9661A0 /* StyleDataFetching.swift */,
+				80A44D79BF03536C0CB5DF6E /* StyleDataFetching.swift */,
+				2D174407A58D87DEE194B12B /* MockStyleDataFetcher.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -273,6 +268,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				57A54B55BE0A7EBCB8A6ABD9 /* StyleDataFetching.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -287,6 +283,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB78401081939275AAB110B3 /* StyleDataFetching.swift in Sources */,
+				647E4A069AF80F326F63D368 /* MockStyleDataFetcher.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @Suite("StyleJSONBuilder Tests")
+// swiftlint:disable:next type_body_length
 struct StyleJSONBuilderTests {
     // MARK: - Contour Source JSON
 

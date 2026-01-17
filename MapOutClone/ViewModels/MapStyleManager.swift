@@ -30,27 +30,40 @@ final class MapStyleManager: MapStyleProviding {
 
     private let styleFileManager: StyleFileManaging
     private let contourProvider: ContourTileProviding
+    private let styleDataFetcher: StyleDataFetching
+
+    /// Cache for fetched vector style base data, keyed by style URL.
+    private var vectorStyleCache: [URL: Data] = [:]
 
     // MARK: - Initialization
 
     /// Creates a style manager with default dependencies.
     init() {
-        self.styleFileManager = DefaultStyleFileManager()
-        self.contourProvider = MapTilerContourProvider()
+        styleFileManager = DefaultStyleFileManager()
+        contourProvider = MapTilerContourProvider()
+        styleDataFetcher = URLSessionStyleDataFetcher()
     }
 
     /// Creates a style manager with injected dependencies for testing.
-    init(styleFileManager: StyleFileManaging, contourProvider: ContourTileProviding) {
+    init(
+        styleFileManager: StyleFileManaging,
+        contourProvider: ContourTileProviding,
+        styleDataFetcher: StyleDataFetching = URLSessionStyleDataFetcher()
+    ) {
         self.styleFileManager = styleFileManager
         self.contourProvider = contourProvider
+        self.styleDataFetcher = styleDataFetcher
     }
 
-    // MARK: - Style URLs
+    // MARK: - Style URLs (Sync - for raster styles or cached vector styles)
 
     /// Returns the download style URL for the given style.
     ///
     /// Download styles include ALL sources and layers regardless of
     /// layer configuration. Use this for OfflineManager downloads.
+    ///
+    /// For raster styles, this works synchronously.
+    /// For vector styles, use `downloadStyleURLAsync(for:)` first time to fetch the base style.
     func downloadStyleURL(for style: MapStyle) throws -> URL {
         try styleFileManager.downloadStyleURL(for: style) {
             try generateDownloadStyleData(for: style)
@@ -61,6 +74,9 @@ final class MapStyleManager: MapStyleProviding {
     ///
     /// Render styles respect the current layer configuration.
     /// Use this for MapView display.
+    ///
+    /// For raster styles, this works synchronously.
+    /// For vector styles, use `renderStyleURLAsync(for:)` first time to fetch the base style.
     func renderStyleURL(for style: MapStyle) throws -> URL {
         try styleFileManager.renderStyleURL(for: style, configuration: layerConfiguration) {
             try generateRenderStyleData(for: style)
@@ -72,28 +88,98 @@ final class MapStyleManager: MapStyleProviding {
         try? renderStyleURL(for: currentStyle)
     }
 
+    // MARK: - Style URLs (Async - fetches vector styles if needed)
+
+    /// Returns the download style URL, fetching vector style base if needed.
+    ///
+    /// Use this for vector styles that need to fetch from a remote URL.
+    func downloadStyleURLAsync(for style: MapStyle) async throws -> URL {
+        if !style.usesRasterTiles {
+            try await ensureVectorStyleCached(for: style)
+        }
+        return try downloadStyleURL(for: style)
+    }
+
+    /// Returns the render style URL, fetching vector style base if needed.
+    ///
+    /// Use this for vector styles that need to fetch from a remote URL.
+    func renderStyleURLAsync(for style: MapStyle) async throws -> URL {
+        if !style.usesRasterTiles {
+            try await ensureVectorStyleCached(for: style)
+        }
+        return try renderStyleURL(for: style)
+    }
+
     // MARK: - Private
 
-    private func generateDownloadStyleData(for style: MapStyle) throws -> Data {
-        guard let tileURL = style.tileURL else {
-            throw StyleResolutionError.missingTileURL(style: style)
+    /// Ensures the base vector style is cached for the given style.
+    private func ensureVectorStyleCached(for style: MapStyle) async throws {
+        guard let styleURL = style.styleURL else {
+            throw StyleResolutionError.missingStyleURL(style: style)
         }
-        return try StyleJSONBuilder.buildDownloadStyle(
-            for: style,
-            tileURL: tileURL,
-            contourProvider: contourProvider
-        )
+
+        if vectorStyleCache[styleURL] == nil {
+            let data = try await styleDataFetcher.fetchStyleData(from: styleURL)
+            vectorStyleCache[styleURL] = data
+        }
+    }
+
+    private func generateDownloadStyleData(for style: MapStyle) throws -> Data {
+        if style.usesRasterTiles {
+            // Raster style: build from scratch
+            guard let tileURL = style.tileURL else {
+                throw StyleResolutionError.missingTileURL(style: style)
+            }
+            return try StyleJSONBuilder.buildDownloadStyle(
+                for: style,
+                tileURL: tileURL,
+                contourProvider: contourProvider
+            )
+        } else {
+            // Vector style: merge contours into fetched base style
+            guard let styleURL = style.styleURL else {
+                throw StyleResolutionError.missingStyleURL(style: style)
+            }
+            guard let baseStyleData = vectorStyleCache[styleURL] else {
+                throw StyleResolutionError.styleGenerationFailed(
+                    reason: "Vector style not cached. Call downloadStyleURLAsync first."
+                )
+            }
+            return try StyleJSONBuilder.addContoursToStyle(
+                baseStyleData: baseStyleData,
+                contourProvider: contourProvider,
+                includeLayers: true // Download includes all layers
+            )
+        }
     }
 
     private func generateRenderStyleData(for style: MapStyle) throws -> Data {
-        guard let tileURL = style.tileURL else {
-            throw StyleResolutionError.missingTileURL(style: style)
+        if style.usesRasterTiles {
+            // Raster style: build from scratch
+            guard let tileURL = style.tileURL else {
+                throw StyleResolutionError.missingTileURL(style: style)
+            }
+            return try StyleJSONBuilder.buildRenderStyle(
+                for: style,
+                tileURL: tileURL,
+                configuration: layerConfiguration,
+                contourProvider: contourProvider
+            )
+        } else {
+            // Vector style: merge contours into fetched base style
+            guard let styleURL = style.styleURL else {
+                throw StyleResolutionError.missingStyleURL(style: style)
+            }
+            guard let baseStyleData = vectorStyleCache[styleURL] else {
+                throw StyleResolutionError.styleGenerationFailed(
+                    reason: "Vector style not cached. Call renderStyleURLAsync first."
+                )
+            }
+            return try StyleJSONBuilder.addContoursToStyle(
+                baseStyleData: baseStyleData,
+                contourProvider: contourProvider,
+                includeLayers: layerConfiguration.contoursEnabled
+            )
         }
-        return try StyleJSONBuilder.buildRenderStyle(
-            for: style,
-            tileURL: tileURL,
-            configuration: layerConfiguration,
-            contourProvider: contourProvider
-        )
     }
 }

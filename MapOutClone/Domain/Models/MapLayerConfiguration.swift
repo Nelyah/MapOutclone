@@ -17,4 +17,19 @@ struct MapLayerConfiguration: Equatable, Hashable, Codable {
     var cacheKey: String {
         "c\(contoursEnabled ? 1 : 0)_h\(hillshadeEnabled ? 1 : 0)"
     }
+
+    /// Checks whether a specific overlay is enabled in this configuration.
+    ///
+    /// - Parameter overlay: The overlay to check.
+    /// - Returns: Whether the overlay should be included in the style.
+    func isEnabled(_ overlay: StyleOverlay) -> Bool {
+        switch overlay.overlayID {
+        case "contours":
+            return contoursEnabled
+        case "hillshade":
+            return hillshadeEnabled
+        default:
+            return true // Future overlays default to enabled
+        }
+    }
 }

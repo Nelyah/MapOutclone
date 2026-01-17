@@ -76,4 +76,52 @@ struct MapLayerConfigurationTests {
 
         #expect(decoded == original)
     }
+
+    // MARK: - isEnabled Tests
+
+    @Test("isEnabled returns true for contours when enabled")
+    func isEnabledReturnsTrueForContoursWhenEnabled() {
+        let provider = MapTilerContourProvider()
+        let overlay = ContourOverlay(provider: provider)
+        var config = MapLayerConfiguration()
+        config.contoursEnabled = true
+
+        #expect(config.isEnabled(overlay) == true)
+    }
+
+    @Test("isEnabled returns false for contours when disabled")
+    func isEnabledReturnsFalseForContoursWhenDisabled() {
+        let provider = MapTilerContourProvider()
+        let overlay = ContourOverlay(provider: provider)
+        var config = MapLayerConfiguration()
+        config.contoursEnabled = false
+
+        #expect(config.isEnabled(overlay) == false)
+    }
+
+    @Test("isEnabled returns true for hillshade when enabled")
+    func isEnabledReturnsTrueForHillshadeWhenEnabled() {
+        let overlay = HillshadeOverlay()
+        var config = MapLayerConfiguration()
+        config.hillshadeEnabled = true
+
+        #expect(config.isEnabled(overlay) == true)
+    }
+
+    @Test("isEnabled returns false for hillshade when disabled")
+    func isEnabledReturnsFalseForHillshadeWhenDisabled() {
+        let overlay = HillshadeOverlay()
+        var config = MapLayerConfiguration()
+        config.hillshadeEnabled = false
+
+        #expect(config.isEnabled(overlay) == false)
+    }
+
+    @Test("isEnabled defaults to true for unknown overlays")
+    func isEnabledDefaultsToTrueForUnknownOverlays() {
+        let overlay = MockOverlay(overlayID: "future-overlay", sourceID: .contours, layerIDs: [])
+        let config = MapLayerConfiguration()
+
+        #expect(config.isEnabled(overlay) == true)
+    }
 }

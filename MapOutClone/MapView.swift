@@ -165,7 +165,9 @@ struct MapView: UIViewRepresentable {
             // (not included in style JSON to avoid mbtiles:// URL issues during downloads)
             MapLayerConfigurator.addBundledMBTilesLayers(to: style)
 
-            MapLayerConfigurator.addHillshadeLayer(to: style)
+            // Apply hillshade overlay programmatically
+            // (cannot be in JSON because MapLibre requires programmatic DEM source creation)
+            HillshadeOverlay().applyAfterLoad(to: style)
             MapLayerConfigurator.verifyContourLayers(in: style)
 
             updateGrayscaleOverlay(for: mapView)

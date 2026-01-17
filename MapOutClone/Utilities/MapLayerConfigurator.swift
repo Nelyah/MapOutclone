@@ -45,16 +45,6 @@ enum MapLayerConfigurator {
         MBTilesSourceModifier().apply(to: style)
     }
 
-    /// Adds a hillshade layer using AWS Terrain Tiles.
-    ///
-    /// - Note: This method delegates to `HillshadeModifier`. Prefer using
-    ///   `applyPostLoadModifications(to:)` which applies all modifiers.
-    ///
-    /// - Parameter style: The map style to add the layer to.
-    static func addHillshadeLayer(to style: MLNStyle) {
-        HillshadeModifier().apply(to: style)
-    }
-
     // MARK: - Contour Lines
 
     /// Verifies contour layers exist in the style.

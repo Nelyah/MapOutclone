@@ -227,25 +227,15 @@ enum StyleJSONBuilder {
         contourProvider: ContourTileProviding,
         includeLayers: Bool
     ) throws -> Data {
-        guard var styleDict = try JSONSerialization.jsonObject(with: baseStyleData) as? [String: Any] else {
-            throw StyleResolutionError.styleGenerationFailed(reason: "Invalid base style JSON")
-        }
+        let overlays = OverlayRegistry.jsonOverlays(contourProvider: contourProvider)
+        var config = MapLayerConfiguration()
+        config.contoursEnabled = includeLayers
 
-        // Add contour source
-        var sources = styleDict["sources"] as? [String: Any] ?? [:]
-        sources[SourceID.contours.identifier] = contourSourceJSON(using: contourProvider)
-        styleDict["sources"] = sources
-
-        // Add contour layers if requested
-        if includeLayers {
-            var layers = styleDict["layers"] as? [[String: Any]] ?? []
-            layers.append(contentsOf: contourLayersJSON(using: contourProvider))
-            styleDict["layers"] = layers
-        }
-
-        return try JSONSerialization.data(
-            withJSONObject: styleDict,
-            options: [.prettyPrinted, .sortedKeys]
+        return try buildStyle(
+            base: .vector(baseStyleData: baseStyleData),
+            overlays: overlays,
+            configuration: config,
+            includeAllForDownload: includeLayers
         )
     }
 

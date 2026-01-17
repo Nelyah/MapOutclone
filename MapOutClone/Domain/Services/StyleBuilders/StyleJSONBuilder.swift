@@ -197,4 +197,91 @@ enum StyleJSONBuilder {
         }
         return string
     }
+
+    // MARK: - Download Style (All Sources)
+
+    /// Creates a complete style with ALL sources and layers for downloading.
+    ///
+    /// This style is used for offline downloads to ensure all tile types are cached.
+    /// The configuration doesn't affect this style - all layers are included.
+    ///
+    /// - Parameters:
+    ///   - style: The map style (determines base layer type).
+    ///   - tileURL: The raster tile URL template (for terrain style).
+    ///   - contourProvider: The contour tile provider.
+    /// - Returns: The style JSON as Data.
+    /// - Throws: If JSON serialization fails.
+    static func buildDownloadStyle(
+        for style: MapStyle,
+        tileURL: String,
+        contourProvider: ContourTileProviding
+    ) throws -> Data {
+        // Download style always includes everything
+        try buildRasterStyle(
+            tileURL: tileURL,
+            name: "\(style.rawValue)_download",
+            includeContours: true,
+            contourProvider: contourProvider
+        )
+    }
+
+    // MARK: - Render Style (Configurable Layers)
+
+    /// Creates a style with configurable layer visibility for rendering.
+    ///
+    /// Sources are always included (for cache hits), but layers are filtered
+    /// based on the configuration.
+    ///
+    /// - Parameters:
+    ///   - style: The map style.
+    ///   - tileURL: The raster tile URL template.
+    ///   - configuration: The layer visibility configuration.
+    ///   - contourProvider: The contour tile provider.
+    /// - Returns: The style JSON as Data.
+    /// - Throws: If JSON serialization fails.
+    static func buildRenderStyle(
+        for style: MapStyle,
+        tileURL: String,
+        configuration: MapLayerConfiguration,
+        contourProvider: ContourTileProviding
+    ) throws -> Data {
+        var sources: [String: Any] = [
+            SourceID.rasterTiles.identifier: [
+                "type": "raster",
+                "tiles": [tileURL],
+                "tileSize": 256,
+                "minzoom": 0,
+                "maxzoom": 17,
+            ],
+            // Always include contour source for cache hits
+            SourceID.contours.identifier: contourSourceJSON(using: contourProvider),
+        ]
+
+        var layers: [[String: Any]] = [
+            [
+                "id": "raster-layer",
+                "type": "raster",
+                "source": SourceID.rasterTiles.identifier,
+                "minzoom": 0,
+                "maxzoom": 22,
+            ],
+        ]
+
+        // Only add contour layers if enabled
+        if configuration.contoursEnabled {
+            layers.append(contentsOf: contourLayersJSON(using: contourProvider))
+        }
+
+        let styleDict: [String: Any] = [
+            "version": 8,
+            "name": "\(style.rawValue)_render",
+            "sources": sources,
+            "layers": layers,
+        ]
+
+        return try JSONSerialization.data(
+            withJSONObject: styleDict,
+            options: [.prettyPrinted, .sortedKeys]
+        )
+    }
 }

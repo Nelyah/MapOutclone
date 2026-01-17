@@ -55,48 +55,6 @@ enum OfflineStyleLoader {
         Bundle.main.path(forResource: baseTilesMBTilesName, ofType: "mbtiles") != nil
     }
 
-    /// Returns the explicit availability status of the cached offline style file.
-    static func offlineStyleStatus() -> OfflineStyleStatus {
-        let expectedURL = offlineStyleFileURL()
-        if !FileManager.default.fileExists(atPath: expectedURL.path) {
-            return .missing(expectedURL)
-        }
-
-        do {
-            let data = try Data(contentsOf: expectedURL)
-            guard let styleJSON = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                return .invalid(expectedURL, OfflineStyleError.invalidStyleJSON)
-            }
-            if hasUnresolvedTileJSON(in: styleJSON) {
-                return .invalid(expectedURL, OfflineStyleError.tileJSONNotResolved)
-            }
-            return .available(expectedURL)
-        } catch {
-            return .invalid(expectedURL, error)
-        }
-    }
-
-    /// Regenerates the offline style file and returns the new URL.
-    static func regenerateOfflineStyle() throws -> URL {
-        try regenerateOfflineStyle(contourProvider: nil, includeContours: true)
-    }
-
-    /// Regenerates the offline style file and returns the new URL.
-    /// - Parameters:
-    ///   - contourProvider: Optional contour tile provider for contour layers.
-    ///   - includeContours: Whether contour layers should be included.
-    /// - Returns: The regenerated offline style URL.
-    static func regenerateOfflineStyle(
-        contourProvider: ContourTileProviding?,
-        includeContours: Bool
-    ) throws -> URL {
-        try createOfflineStyle(
-            forceRegenerate: true,
-            contourProvider: contourProvider,
-            includeContours: includeContours
-        )
-    }
-
     // MARK: - Private Implementation
 
     /// Creates the offline style by modifying the bundled style JSON.

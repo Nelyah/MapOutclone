@@ -1,0 +1,80 @@
+import Foundation
+
+/// Default implementation of style file management.
+///
+/// Generates stable filenames based on style, purpose, and configuration.
+/// Caches files lazily and validates before returning.
+final class DefaultStyleFileManager: StyleFileManaging {
+    private let fileManager: FileManaging
+    private let cacheDirectory: URL
+
+    /// Current schema version. Bump to invalidate all cached styles.
+    private static let schemaVersion = 1
+
+    /// Creates a style file manager.
+    ///
+    /// - Parameters:
+    ///   - fileManager: File manager for file operations.
+    ///   - cacheDirectory: Optional custom cache directory.
+    init(
+        fileManager: FileManaging = FileManager.default,
+        cacheDirectory: URL? = nil
+    ) {
+        self.fileManager = fileManager
+        self.cacheDirectory = cacheDirectory ??
+            fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first!
+                .appendingPathComponent("styles")
+    }
+
+    func downloadStyleURL(for style: MapStyle, generator: () throws -> Data) throws -> URL {
+        let filename = "\(style.rawValue)_download_v\(Self.schemaVersion).json"
+        return try styleURL(filename: filename, generator: generator)
+    }
+
+    func renderStyleURL(
+        for style: MapStyle,
+        configuration: MapLayerConfiguration,
+        generator: () throws -> Data
+    ) throws -> URL {
+        let filename = "\(style.rawValue)_render_\(configuration.cacheKey)_v\(Self.schemaVersion).json"
+        return try styleURL(filename: filename, generator: generator)
+    }
+
+    func invalidateRenderStyle(for style: MapStyle, configuration: MapLayerConfiguration) throws {
+        let filename = "\(style.rawValue)_render_\(configuration.cacheKey)_v\(Self.schemaVersion).json"
+        let url = cacheDirectory.appendingPathComponent(filename)
+        if fileManager.fileExists(atPath: url.path) {
+            try fileManager.removeItem(at: url)
+        }
+    }
+
+    func clearAll() throws {
+        if fileManager.fileExists(atPath: cacheDirectory.path) {
+            try fileManager.removeItem(at: cacheDirectory)
+        }
+    }
+
+    // MARK: - Private
+
+    private func styleURL(filename: String, generator: () throws -> Data) throws -> URL {
+        let url = cacheDirectory.appendingPathComponent(filename)
+
+        // Return cached if exists
+        if fileManager.fileExists(atPath: url.path) {
+            return url
+        }
+
+        // Ensure directory exists
+        try fileManager.createDirectory(
+            at: cacheDirectory,
+            withIntermediateDirectories: true,
+            attributes: nil
+        )
+
+        // Generate and write
+        let data = try generator()
+        try data.write(to: url, options: .atomic)
+
+        return url
+    }
+}

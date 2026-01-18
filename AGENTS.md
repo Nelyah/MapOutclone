@@ -9,17 +9,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Never remove TODO comments unless the TODO has been fully addressed.
 - If you think that what you are being asked is a bad idea, stop and say so. Explain why.
 - If you think the user is missing something, let them know.
-- NEVER EVER EVER commit with `--no-verify`. If there are issues, you need to fix them before commiting
+- NEVER EVER EVER commit with `--no-verify`. If there are issues, you need to fix them before committing
 - NEVER disable swiftlint warnings without asking first
-
-- When you encounter flaky tests (=sometimes working, sometimes not), do the following:
-    - Look at the flaky test, and fix it. It may require being run multiple times
+- When you encounter flaky tests (=sometimes working, sometimes not), look at the flaky test and fix it. It may require being run multiple times.
 - Always use Context7 when you need code generation, setup/configuration steps, or library/API documentation.
-- Prefer unit tests over UI tests
-    - When designing a solution, make sure it is unit testable
-- Initialise Serena and figure out what it can do
+- Prefer unit tests over UI tests - when designing a solution, make sure it is unit testable
 - When fixing bugs, start with a test that reproduces the bug (and fails) BEFORE you fix the bug.
   Then you can fix the bug and verify it's fixed with the test that should now pass. (Test Driven Development)
+
+## Initial Setup
+
+Copy `MapOutClone/Config/Secrets.swift.template` to `MapOutClone/Config/Secrets.swift` and add your Thunderforest API key (free at thunderforest.com) for contour tiles.
 
 ## Build Commands
 
@@ -83,12 +83,27 @@ Run manually: `lefthook run pre-commit --all-files`
 
 ## Architecture
 
-**Current State:** Minimal MVP with MapLibre map display.
-
-**Target Architecture (Clean Architecture + MVVM):**
+**Clean Architecture + MVVM:**
 - **Presentation Layer:** SwiftUI views + ViewModels (`@MainActor ObservableObject`)
 - **Domain Layer:** Business logic, repository protocols, domain models
 - **Data Layer:** Repository implementations, SwiftData entities (use `Entity` suffix)
+
+**Directory Structure:**
+```
+MapOutClone/
+├── Domain/           # Business logic layer
+│   ├── Models/       # Domain models (GridCell, MapStyle, OfflineRegion, LayerID, SourceID)
+│   ├── Protocols/    # Repository & service protocols
+│   ├── Services/     # Business services (StyleJSONBuilder, TileSizeEstimator, overlays)
+│   └── Config/       # MapConfig
+├── Data/             # Data layer
+│   └── Repositories/ # Protocol implementations (FileOfflineRegionRepository)
+├── ViewModels/       # MVVM ViewModels (OfflineManager, MapStyleManager, GridSelectionManager)
+├── Views/            # SwiftUI views and components
+├── Utilities/        # Helpers (MapLayerConfigurator, PostLoadModifiers/)
+├── DI/               # DIContainer singleton
+└── Config/           # Secrets.swift (gitignored)
+```
 
 **Key Patterns:**
 - Dependency injection via DIContainer singleton
@@ -99,7 +114,6 @@ Run manually: `lefthook run pre-commit --all-files`
 **Map Integration:**
 - MapLibre Native (v6.22.1) via SPM
 - UIViewRepresentable wrapper for SwiftUI (`MapView.swift`)
-- Demo tiles: `https://demotiles.maplibre.org/style.json`
 
 ### MapLibre Style & Layer Architecture
 
@@ -112,7 +126,12 @@ Run manually: `lefthook run pre-commit --all-files`
 - Programmatic modifications that cannot be in style JSON use `PostLoadModifier` protocol
 - Each modifier documents its `reason` (why it can't be in JSON)
 - Registered in `MapLayerConfigurator.modifiers` array
-- Current modifiers: `MBTilesSourceModifier`, `HillshadeModifier`
+- Current modifier: `MBTilesSourceModifier` (mbtiles:// URLs can't be fetched during offline downloads)
+
+**StyleOverlay Pattern:**
+- For optional visual overlays (contours, hillshade), use `StyleOverlay` protocol
+- Overlays are registered in `OverlayRegistry` and applied by `MapStyleManager`
+- Current overlays: `ContourOverlay`, `HillshadeOverlay`
 
 **StyleJSONBuilder Service:**
 - Centralizes all style JSON generation

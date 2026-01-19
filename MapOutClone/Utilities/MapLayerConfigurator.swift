@@ -49,47 +49,19 @@ enum MapLayerConfigurator {
 
     /// Verifies contour layers exist in the style.
     /// Contour layers are defined in the style JSON, not added programmatically.
-    /// This method logs verification info without referencing tile providers.
     /// - Parameter style: The map style to verify.
     static func verifyContourLayers(in style: MLNStyle) {
-        AppLogger.map.notice("🗻 ========== CONTOUR LAYER DIAGNOSTIC ==========")
+        let sourceExists = style.source(withIdentifier: SourceID.contours.identifier) != nil
+        let layerCount = [LayerID.contour, LayerID.contourIndex, LayerID.contourLabel]
+            .filter { style.layer(withIdentifier: $0.identifier) != nil }
+            .count
 
-        // Check source
-        let sourceID = SourceID.contours.identifier
-        if let source = style.source(withIdentifier: sourceID) {
-            AppLogger.map.notice("🗻 SOURCE '\(sourceID)': EXISTS, type=\(type(of: source))")
-            if let vectorSource = source as? MLNVectorTileSource {
-                AppLogger.map.notice("🗻 SOURCE URL: \(vectorSource.configurationURL?.absoluteString ?? "nil")")
-            }
+        if sourceExists && layerCount == 3 {
+            AppLogger.map.debug("Contour layers verified: source and 3 layers present")
         } else {
-            AppLogger.map.error("🗻 SOURCE '\(sourceID)': MISSING!")
+            AppLogger.map.error(
+                "Contour layers incomplete: source=\(sourceExists), layers=\(layerCount)/3"
+            )
         }
-
-        // Check each contour layer
-        for layerID in [LayerID.contour, LayerID.contourIndex, LayerID.contourLabel] {
-            if let layer = style.layer(withIdentifier: layerID.identifier) {
-                AppLogger.map.notice("🗻 LAYER '\(layerID.identifier)': EXISTS, type=\(type(of: layer))")
-                if let lineLayer = layer as? MLNLineStyleLayer {
-                    AppLogger.map.notice("🗻   - lineColor: \(String(describing: lineLayer.lineColor))")
-                    AppLogger.map.notice("🗻   - lineWidth: \(String(describing: lineLayer.lineWidth))")
-                    AppLogger.map.notice("🗻   - lineOpacity: \(String(describing: lineLayer.lineOpacity))")
-                    AppLogger.map.notice("🗻   - isVisible: \(lineLayer.isVisible)")
-                    let minZ = lineLayer.minimumZoomLevel
-                    let maxZ = lineLayer.maximumZoomLevel
-                    AppLogger.map.notice("🗻   - minZoom: \(minZ), maxZoom: \(maxZ)")
-                }
-                if let symbolLayer = layer as? MLNSymbolStyleLayer {
-                    AppLogger.map.notice("🗻   - textColor: \(String(describing: symbolLayer.textColor))")
-                    AppLogger.map.notice("🗻   - isVisible: \(symbolLayer.isVisible)")
-                }
-            } else {
-                AppLogger.map.error("🗻 LAYER '\(layerID.identifier)': MISSING!")
-            }
-        }
-
-        // List all layers
-        let allLayerIDs = style.layers.map(\.identifier)
-        AppLogger.map.notice("🗻 ALL LAYERS (\(allLayerIDs.count)): \(allLayerIDs.joined(separator: ", "))")
-        AppLogger.map.notice("🗻 ========== END DIAGNOSTIC ==========")
     }
 }

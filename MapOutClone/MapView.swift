@@ -68,7 +68,9 @@ struct MapView: UIViewRepresentable {
         mapView.addSubview(gridOverlay)
         context.coordinator.gridOverlay = gridOverlay
 
-        configureMapView(mapView)
+        // NOTE: Style URL is already set in MLNMapView constructor above.
+        // Do NOT call configureMapView() here as it would set styleURL again,
+        // causing MapLibre to cancel the first load and restart.
 
         return mapView
     }
@@ -165,11 +167,17 @@ struct MapView: UIViewRepresentable {
             // (not included in style JSON to avoid mbtiles:// URL issues during downloads)
             MapLayerConfigurator.addBundledMBTilesLayers(to: style)
 
-            // Apply hillshade overlay programmatically
-            // (cannot be in JSON because MapLibre requires programmatic DEM source creation)
-            HillshadeOverlay().applyAfterLoad(to: style)
+            // Apply programmatic overlays (hillshade requires MLNRasterDEMSource)
+            let configuration = MapLayerConfiguration()
+            MapLayerConfigurator.applyPostLoadModifications(
+                to: style,
+                configuration: configuration,
+                contourProvider: MapTilerContourProvider()
+            )
+
             MapLayerConfigurator.verifyContourLayers(in: style)
 
+            // Update grayscale overlay based on downloaded regions
             updateGrayscaleOverlay(for: mapView)
         }
 

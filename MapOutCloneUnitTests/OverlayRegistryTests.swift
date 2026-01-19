@@ -4,7 +4,7 @@ import Testing
 
 @Suite("OverlayRegistry Tests")
 struct OverlayRegistryTests {
-    @Test("allOverlays returns contour and hillshade")
+    @Test("allOverlays returns contour and hillshade overlays")
     func allOverlaysReturnsContourAndHillshade() {
         let provider = MapTilerContourProvider()
         let overlays = OverlayRegistry.allOverlays(contourProvider: provider)
@@ -12,29 +12,26 @@ struct OverlayRegistryTests {
         let ids = overlays.map(\.overlayID)
         #expect(ids.contains("contours"))
         #expect(ids.contains("hillshade"))
+        #expect(ids.count == 2)
     }
 
-    @Test("jsonOverlays excludes programmatic-only overlays")
-    func jsonOverlaysExcludesProgrammaticOnly() {
+    @Test("jsonOverlays returns contour overlay (has JSON)")
+    func jsonOverlaysReturnsContour() {
         let provider = MapTilerContourProvider()
         let overlays = OverlayRegistry.jsonOverlays(contourProvider: provider)
 
-        // Contours should be included (has JSON)
+        // Contours should be included (has JSON source and layers)
         #expect(overlays.contains { $0.overlayID == "contours" })
-
-        // Hillshade should be excluded (programmatic only)
-        #expect(!overlays.contains { $0.overlayID == "hillshade" })
     }
 
-    @Test("programmaticOverlays returns only programmatic overlays")
-    func programmaticOverlaysReturnsOnlyProgrammatic() {
+    @Test("programmaticOverlays returns hillshade only")
+    func programmaticOverlaysReturnsHillshade() {
         let provider = MapTilerContourProvider()
         let overlays = OverlayRegistry.programmaticOverlays(contourProvider: provider)
 
-        // Hillshade should be included
-        #expect(overlays.contains { $0.overlayID == "hillshade" })
-
-        // Contours should be excluded
-        #expect(!overlays.contains { $0.overlayID == "contours" })
+        // ContourOverlay works via JSON (requiresProgrammaticSource = false)
+        // HillshadeOverlay requires programmatic application (MLNRasterDEMSource)
+        let ids = overlays.map(\.overlayID)
+        #expect(ids == ["hillshade"])
     }
 }

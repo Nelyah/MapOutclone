@@ -18,12 +18,28 @@ import os
             category: "NetworkBlocker"
         )
 
+        /// Lock protecting isBlockingEnabled for thread-safe access.
+        /// willSend() is called from MapLibre's networking thread.
+        private let blockingLock = NSLock()
+
+        /// Backing storage for isBlockingEnabled.
+        private var _isBlockingEnabled: Bool = true
+
         /// Whether network blocking is enabled.
         /// When true, tile requests are blocked (offline-only mode).
         /// When false, all network requests are allowed (download mode).
-        var isBlockingEnabled: Bool = true {
-            didSet {
-                Self.logger.notice("⚙️ BLOCKING STATE CHANGED: \(self.isBlockingEnabled ? "ENABLED" : "DISABLED")")
+        /// Thread-safe: uses lock since willSend() is called from background threads.
+        var isBlockingEnabled: Bool {
+            get {
+                blockingLock.lock()
+                defer { blockingLock.unlock() }
+                return _isBlockingEnabled
+            }
+            set {
+                blockingLock.lock()
+                _isBlockingEnabled = newValue
+                blockingLock.unlock()
+                Self.logger.notice("⚙️ BLOCKING STATE CHANGED: \(newValue ? "ENABLED" : "DISABLED")")
             }
         }
 
@@ -66,19 +82,21 @@ import os
         /// Blocks tile requests when offline-only mode is enabled by returning an invalid URL.
         @objc func willSend(_ request: NSMutableURLRequest) -> NSMutableURLRequest {
             let urlString = request.url?.absoluteString ?? ""
-            let isContourRequest = urlString.contains("contours")
+            let isContourRelated = urlString.contains("contours") || urlString.contains("contour")
+            let isTileRequest = urlString.contains(".pbf")
 
-            // Log ALL contour requests prominently
-            if isContourRequest {
+            // Log contour-related requests prominently
+            if isContourRelated {
+                let blocking = self.isBlockingEnabled
                 Self.logger.warning(
-                    "🗻 CONTOUR REQUEST: blocking=\(self.isBlockingEnabled), url=\(urlString.prefix(120))"
+                    "🗻 CONTOUR: blocking=\(blocking), tile=\(isTileRequest), url=\(urlString.prefix(80))"
                 )
             }
 
             guard self.isBlockingEnabled else {
                 // Download mode: allow all requests
                 Self.logDebug("ALLOW (download mode): \(request.url?.absoluteString.prefix(80) ?? "nil")")
-                if isContourRequest {
+                if isContourRelated {
                     Self.logger.notice("✅ CONTOUR ALLOWED (download mode): \(urlString.prefix(100))")
                 }
                 return request
@@ -96,20 +114,28 @@ import os
                 return request
             }
 
-            // Block contour requests - they should be served from offline cache
-            // If willSend is called, it means the tile is NOT in cache
-            if isContourRequest {
-                Self.logger.error(
-                    "❌ CONTOUR NOT IN CACHE (blocking): \(urlString.prefix(100))"
-                )
-                Self.logDebug("BLOCK (contours - not in cache): \(urlString)")
-                let blockedRequest = NSMutableURLRequest(url: URL(string: "about:blank")!)
-                return blockedRequest
+            // Allow TileJSON metadata requests (e.g., tiles.json)
+            // TileJSON is required for MapLibre to discover tile endpoints.
+            // Without it, MapLibre can't load contours even if tiles are cached.
+            // BUG FIX: Previously, tiles.json was blocked because it contains "contours".
+            if urlString.contains("tiles.json") {
+                Self.logger.notice("✅ TILEJSON ALLOWED: \(urlString.prefix(100))")
+                Self.logDebug("ALLOW (tilejson): \(urlString.prefix(80))")
+                return request
             }
 
-            // Block tile requests (.pbf, .png tile URLs)
+            // Allow contour tile requests to load from network.
+            // Unlike base map tiles (which have bundled MBTiles for offline use),
+            // contours have no offline caching mechanism and must load from network.
+            if isContourRelated && isTileRequest {
+                Self.logger.notice("✅ CONTOUR TILE ALLOWED (no offline cache available): \(urlString.prefix(100))")
+                Self.logDebug("ALLOW (contour tile - no offline cache): \(urlString)")
+                return request
+            }
+
+            // Block other tile requests (.pbf, /planet/, etc.)
             // Downloaded tiles are served from MLNOfflineStorage cache automatically
-            if urlString.contains(".pbf") ||
+            if isTileRequest ||
                 urlString.contains("/planet/") ||
                 urlString.contains("/{z}/{x}/{y}")
             {
@@ -130,7 +156,27 @@ import os
     // Stub for unit tests that don't have MapLibre
     final class OfflineNetworkBlocker: NetworkBlockingPolicy {
         static let shared = OfflineNetworkBlocker()
-        var isBlockingEnabled: Bool = true
+
+        /// Lock protecting isBlockingEnabled for thread-safe access.
+        private let blockingLock = NSLock()
+
+        /// Backing storage for isBlockingEnabled.
+        private var _isBlockingEnabled: Bool = true
+
+        /// Whether network blocking is enabled.
+        /// Thread-safe: mirrors production implementation.
+        var isBlockingEnabled: Bool {
+            get {
+                blockingLock.lock()
+                defer { blockingLock.unlock() }
+                return _isBlockingEnabled
+            }
+            set {
+                blockingLock.lock()
+                _isBlockingEnabled = newValue
+                blockingLock.unlock()
+            }
+        }
 
         private init() {}
 

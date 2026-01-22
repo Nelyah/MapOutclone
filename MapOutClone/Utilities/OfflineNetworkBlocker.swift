@@ -47,9 +47,11 @@ import os
             super.init()
         }
 
-        /// Path to debug log file for verifying network blocking.
-        private static let debugLogPath = FileManager.default.temporaryDirectory
-            .appendingPathComponent("network_blocker_debug.txt")
+        /// Centralized debug logger for verifying network blocking.
+        private static let debugLogger = DebugFileLogger(
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("network_blocker_debug.txt")
+        )
 
         /// Configures the network blocker as the delegate for MLNNetworkConfiguration.
         /// Call this before creating any MLNMapView.
@@ -61,19 +63,7 @@ import os
 
         /// Writes debug info to a file for verification.
         private static func logDebug(_ message: String) {
-            let timestamp = ISO8601DateFormatter().string(from: Date())
-            let line = "[\(timestamp)] \(message)\n"
-            if let data = line.data(using: .utf8) {
-                if FileManager.default.fileExists(atPath: debugLogPath.path) {
-                    if let handle = try? FileHandle(forWritingTo: debugLogPath) {
-                        handle.seekToEndOfFile()
-                        handle.write(data)
-                        handle.closeFile()
-                    }
-                } else {
-                    try? data.write(to: debugLogPath)
-                }
-            }
+            debugLogger.log(message)
         }
 
         // MARK: - MLNNetworkConfigurationDelegate

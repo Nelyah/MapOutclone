@@ -43,7 +43,7 @@ protocol StyleOverlay {
     #if !UNIT_TESTS
         /// Applies programmatic modifications after the style loads.
         ///
-        /// Override this method for overlays that require programmatic source
+        /// Implement this method for overlays that require programmatic source
         /// or layer creation (when `requiresProgrammaticSource` is true).
         /// Default implementation does nothing.
         ///

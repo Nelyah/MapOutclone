@@ -55,25 +55,15 @@ final class OfflineManager: OfflineManaging {
         }
     }
 
-    /// Debug log file for troubleshooting.
-    private static let debugLogURL = FileManager.default.temporaryDirectory
-        .appendingPathComponent("offline_manager_debug.txt")
+    /// Centralized debug logger for troubleshooting.
+    private static let debugLogger = DebugFileLogger(
+        fileURL: FileManager.default.temporaryDirectory
+            .appendingPathComponent("offline_manager_debug.txt")
+    )
 
     /// Writes debug info to a file.
     private static func logDebug(_ message: String) {
-        let timestamp = ISO8601DateFormatter().string(from: Date())
-        let line = "[\(timestamp)] \(message)\n"
-        if let data = line.data(using: .utf8) {
-            if FileManager.default.fileExists(atPath: debugLogURL.path) {
-                if let handle = try? FileHandle(forWritingTo: debugLogURL) {
-                    handle.seekToEndOfFile()
-                    handle.write(data)
-                    handle.closeFile()
-                }
-            } else {
-                try? data.write(to: debugLogURL)
-            }
-        }
+        debugLogger.log(message)
     }
 
     // MARK: - Initialization

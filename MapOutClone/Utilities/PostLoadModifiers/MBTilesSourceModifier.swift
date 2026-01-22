@@ -24,7 +24,7 @@ struct MBTilesSourceModifier: PostLoadModifier {
     }
 
     #if !UNIT_TESTS
-        func apply(to style: MLNStyle) {
+        func applyAfterLoad(to style: MLNStyle) {
             guard let config = OfflineStyleLoader.mbtilesConfig else {
                 AppLogger.map.warning("📦 No bundled MBTiles available - skipping")
                 return

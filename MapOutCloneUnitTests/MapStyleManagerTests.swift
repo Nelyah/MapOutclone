@@ -231,23 +231,66 @@ struct MapStyleManagerTests {
         let url = try manager.renderStyleURL(for: .terrain)
         #expect(url.pathExtension == "json")
     }
+
+    // MARK: - URL File Existence Tests
+
+    @Test("Download style URL points to existing file")
+    func downloadStyleURLPointsToExistingFile() throws {
+        let manager = MapStyleManager()
+        let url = try manager.downloadStyleURL(for: .terrain)
+
+        #expect(url.isFileURL)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("Render style URL points to existing file")
+    func renderStyleURLPointsToExistingFile() throws {
+        let manager = MapStyleManager()
+        let url = try manager.renderStyleURL(for: .terrain)
+
+        #expect(url.isFileURL)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("Generated style file contains valid JSON")
+    func generatedStyleFileContainsValidJSON() throws {
+        let manager = MapStyleManager()
+        let url = try manager.renderStyleURL(for: .terrain)
+
+        let data = try Data(contentsOf: url)
+        let json = try JSONSerialization.jsonObject(with: data)
+
+        #expect(json is [String: Any])
+    }
+
+    @Test("Download style URL works for all raster styles")
+    func downloadStyleURLWorksForAllRasterStyles() throws {
+        let manager = MapStyleManager()
+
+        for style in MapStyle.allCases where style.usesRasterTiles {
+            let url = try manager.downloadStyleURL(for: style)
+            #expect(url.pathExtension == "json")
+            #expect(FileManager.default.fileExists(atPath: url.path))
+        }
+    }
+
+    @Test("Render style URL works for all raster styles")
+    func renderStyleURLWorksForAllRasterStyles() throws {
+        let manager = MapStyleManager()
+
+        for style in MapStyle.allCases where style.usesRasterTiles {
+            let url = try manager.renderStyleURL(for: style)
+            #expect(url.pathExtension == "json")
+            #expect(FileManager.default.fileExists(atPath: url.path))
+        }
+    }
 }
 
 // MARK: - Mock Tests
 
 @Suite("MapStyleProviding Protocol Tests")
 struct MapStyleProvidingTests {
-    /// Mock implementation for testing protocol conformance
-    final class MockMapStyleProvider: MapStyleProviding {
-        private(set) var currentStyle: MapStyle = .standard
-        var availableStyles: [MapStyle] = [.standard]
-        var setStyleCallCount = 0
-
-        func setStyle(_ style: MapStyle) {
-            setStyleCallCount += 1
-            currentStyle = style
-        }
-    }
+    // Tests use MockMapStyleProvider from MapOutCloneUnitTests/Mocks/MockMapStyleProvider.swift
 
     @Test("Mock can be created conforming to protocol")
     func mockCanBeCreated() {

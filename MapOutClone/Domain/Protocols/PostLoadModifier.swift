@@ -16,7 +16,7 @@ import Foundation
 ///     var reason: String { "Custom tiles require runtime URL construction" }
 ///     var affectedLayers: [LayerID] { [.myCustomLayer] }
 ///
-///     func apply(to style: MLNStyle) {
+///     func applyAfterLoad(to style: MLNStyle) {
 ///         // Add source and/or layers
 ///     }
 /// }
@@ -46,7 +46,7 @@ protocol PostLoadModifier {
         /// - Log the modification for debugging
         ///
         /// - Parameter style: The fully-loaded MLNStyle to modify.
-        func apply(to style: MLNStyle)
+        func applyAfterLoad(to style: MLNStyle)
     #endif
 }
 

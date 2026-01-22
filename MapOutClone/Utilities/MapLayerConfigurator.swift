@@ -30,7 +30,7 @@ enum MapLayerConfigurator {
         }
 
         // MBTiles source is always applied (not configurable)
-        MBTilesSourceModifier().apply(to: style)
+        MBTilesSourceModifier().applyAfterLoad(to: style)
     }
 
     // MARK: - Legacy Methods (delegate to modifiers)
@@ -42,7 +42,7 @@ enum MapLayerConfigurator {
     ///
     /// - Parameter style: The map style to add the source to.
     static func addBundledMBTilesLayers(to style: MLNStyle) {
-        MBTilesSourceModifier().apply(to: style)
+        MBTilesSourceModifier().applyAfterLoad(to: style)
     }
 
     // MARK: - Contour Lines

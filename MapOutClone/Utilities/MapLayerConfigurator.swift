@@ -23,9 +23,9 @@ enum MapLayerConfigurator {
         let overlays = OverlayRegistry.programmaticOverlays(contourProvider: contourProvider)
 
         for overlay in overlays where configuration.isEnabled(overlay) {
-            if let hillshade = overlay as? HillshadeOverlay {
-                AppLogger.map.debug("Applying HillshadeOverlay")
-                hillshade.applyAfterLoad(to: style)
+            if overlay.requiresProgrammaticSource {
+                AppLogger.map.debug("Applying \(overlay.overlayID) programmatic modifications")
+                overlay.applyAfterLoad(to: style)
             }
         }
 
@@ -56,7 +56,7 @@ enum MapLayerConfigurator {
             .filter { style.layer(withIdentifier: $0.identifier) != nil }
             .count
 
-        if sourceExists && layerCount == 3 {
+        if sourceExists, layerCount == 3 {
             AppLogger.map.debug("Contour layers verified: source and 3 layers present")
         } else {
             AppLogger.map.error(

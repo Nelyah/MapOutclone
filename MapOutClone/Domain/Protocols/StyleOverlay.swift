@@ -1,6 +1,10 @@
 // MapOutClone/Domain/Protocols/StyleOverlay.swift
 import Foundation
 
+#if !UNIT_TESTS
+    import MapLibre
+#endif
+
 /// Represents an optional overlay that can be added to a map style.
 ///
 /// Overlays can contribute JSON to the style file, apply modifications
@@ -35,4 +39,24 @@ protocol StyleOverlay {
     /// Return an empty array if layers must be added programmatically.
     /// Each dictionary should be a valid MapLibre layer definition.
     func layersJSON() -> [[String: Any]]
+
+    #if !UNIT_TESTS
+        /// Applies programmatic modifications after the style loads.
+        ///
+        /// Override this method for overlays that require programmatic source
+        /// or layer creation (when `requiresProgrammaticSource` is true).
+        /// Default implementation does nothing.
+        ///
+        /// - Parameter style: The MapLibre style to modify.
+        func applyAfterLoad(to style: MLNStyle)
+    #endif
 }
+
+#if !UNIT_TESTS
+    extension StyleOverlay {
+        /// Default implementation does nothing.
+        func applyAfterLoad(to _: MLNStyle) {
+            // Default: no programmatic modifications needed
+        }
+    }
+#endif

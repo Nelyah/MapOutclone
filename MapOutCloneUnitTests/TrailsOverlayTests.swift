@@ -66,6 +66,8 @@ struct TrailsOverlayTests {
         let provider = OpenFreeMapTrailProvider()
         var config = MapLayerConfiguration()
         config.hikingTrailsEnabled = true
+        config.cyclingTrailsEnabled = false
+        config.horseTrailsEnabled = false
         let overlay = TrailsOverlay(provider: provider, configuration: config)
 
         let layers = overlay.layersJSON()
@@ -94,7 +96,11 @@ struct TrailsOverlayTests {
     @Test("No trails enabled produces no-match filter")
     func noTrailsEnabledProducesNoMatchFilter() {
         let provider = OpenFreeMapTrailProvider()
-        let config = MapLayerConfiguration() // All trails disabled by default
+        var config = MapLayerConfiguration()
+        config.hikingTrailsEnabled = false
+        config.cyclingTrailsEnabled = false
+        config.horseTrailsEnabled = false
+        config.skiTrailsEnabled = false
         let overlay = TrailsOverlay(provider: provider, configuration: config)
 
         let layers = overlay.layersJSON()
@@ -108,6 +114,8 @@ struct TrailsOverlayTests {
     func horseTrailsFilterIncluded() {
         let provider = OpenFreeMapTrailProvider()
         var config = MapLayerConfiguration()
+        config.hikingTrailsEnabled = false
+        config.cyclingTrailsEnabled = false
         config.horseTrailsEnabled = true
         let overlay = TrailsOverlay(provider: provider, configuration: config)
 

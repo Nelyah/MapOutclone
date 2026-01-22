@@ -12,13 +12,13 @@ struct MapLayerConfiguration: Equatable, Hashable, Codable {
     var hillshadeEnabled: Bool = true
 
     /// Whether hiking trails are visible (filter includes foot-accessible paths).
-    var hikingTrailsEnabled: Bool = false
+    var hikingTrailsEnabled: Bool = true
 
     /// Whether cycling trails are visible (filter includes bicycle-accessible paths).
-    var cyclingTrailsEnabled: Bool = false
+    var cyclingTrailsEnabled: Bool = true
 
     /// Whether horse trails are visible (filter includes horse-accessible paths).
-    var horseTrailsEnabled: Bool = false
+    var horseTrailsEnabled: Bool = true
 
     /// Whether ski trails are visible (requires DIY tiles - hidden in UI for now).
     var skiTrailsEnabled: Bool = false

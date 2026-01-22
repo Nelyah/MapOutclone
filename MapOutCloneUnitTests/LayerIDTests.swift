@@ -120,4 +120,17 @@ struct LayerIDTests {
         #expect(set.contains(.contour))
         #expect(set.contains(.contourIndex))
     }
+
+    // MARK: - Trail Layer IDs
+
+    @Test("Trail layer ID has correct identifier")
+    func trailLayerIDHasCorrectIdentifier() {
+        // Single layer for all trails (filter determines which paths appear)
+        #expect(LayerID.trails.identifier == "trails")
+    }
+
+    @Test("Trails source ID has correct identifier")
+    func trailsSourceIDHasCorrectIdentifier() {
+        #expect(SourceID.trails.identifier == "trails")
+    }
 }

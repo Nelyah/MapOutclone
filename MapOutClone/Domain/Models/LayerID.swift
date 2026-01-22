@@ -15,6 +15,7 @@ struct LayerID: Hashable, Equatable, CustomStringConvertible {
         case contour
         case hillshade
         case base
+        case trails
     }
 
     let namespace: Namespace
@@ -38,6 +39,8 @@ struct LayerID: Hashable, Equatable, CustomStringConvertible {
             return "contour"
         case .hillshade:
             return "hillshade"
+        case .trails:
+            return "trails"
         }
     }
 
@@ -56,6 +59,12 @@ struct LayerID: Hashable, Equatable, CustomStringConvertible {
 
     /// Hillshade layer from terrain DEM.
     static let hillshade = LayerID(namespace: .hillshade, name: "layer", variant: nil)
+
+    // MARK: - Trail Layer ID
+
+    /// Single trail overlay layer (combined filter, no duplicate rendering).
+    /// User toggles control which filters are applied, not separate layers.
+    static let trails = LayerID(namespace: .trails, name: "all", variant: nil)
 
     /// Creates a base layer ID from an original layer ID.
     ///
@@ -108,4 +117,7 @@ struct SourceID: Hashable, Equatable, CustomStringConvertible {
 
     /// MapLibre annotations source.
     static let annotations = SourceID(identifier: "org.maplibre.annotations")
+
+    /// Trail overlay tiles from OpenFreeMap (or future DIY source).
+    static let trails = SourceID(identifier: "trails")
 }

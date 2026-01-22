@@ -185,7 +185,10 @@ enum StyleJSONBuilder {
         configuration: MapLayerConfiguration,
         contourProvider: ContourTileProviding
     ) throws -> Data {
-        let overlays = OverlayRegistry.jsonOverlays(contourProvider: contourProvider)
+        let overlays = OverlayRegistry.jsonOverlays(
+            contourProvider: contourProvider,
+            configuration: configuration
+        )
 
         return try buildStyle(
             base: .raster(tileURL: tileURL, name: "\(style.rawValue)_render"),

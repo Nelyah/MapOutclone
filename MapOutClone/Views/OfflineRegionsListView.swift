@@ -188,14 +188,10 @@ struct OfflineRegionsListView: View {
     /// Deletes all downloaded regions.
     private func deleteAllRegions() async {
         isDeletingAll = true
-        // Copy the regions array to avoid mutation during iteration
-        let regionsToDelete = offlineManager.regions
-        for region in regionsToDelete {
-            do {
-                try await offlineManager.deleteRegion(region)
-            } catch {
-                AppLogger.offline.error("Failed to delete region \(region.name): \(error.localizedDescription)")
-            }
+        do {
+            try await offlineManager.deleteAllRegions()
+        } catch {
+            AppLogger.offline.error("Failed to delete all regions: \(error.localizedDescription)")
         }
         isDeletingAll = false
     }

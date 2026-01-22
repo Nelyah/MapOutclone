@@ -8,12 +8,20 @@ import Foundation
 enum OverlayRegistry {
     /// Returns all overlays the app supports.
     ///
-    /// - Parameter contourProvider: The contour tile provider configuration.
+    /// - Parameters:
+    ///   - contourProvider: The contour tile provider configuration.
+    ///   - trailProvider: Provider for trail tile data (defaults to OpenFreeMap).
+    ///   - configuration: Layer configuration controlling which filters are active.
     /// - Returns: Array of all overlay instances.
-    static func allOverlays(contourProvider: ContourTileProviding) -> [StyleOverlay] {
+    static func allOverlays(
+        contourProvider: ContourTileProviding,
+        trailProvider: TrailTileProviding = OpenFreeMapTrailProvider(),
+        configuration: MapLayerConfiguration = MapLayerConfiguration()
+    ) -> [StyleOverlay] {
         [
             ContourOverlay(provider: contourProvider),
             HillshadeOverlay(),
+            TrailsOverlay(provider: trailProvider, configuration: configuration),
         ]
     }
 
@@ -21,19 +29,41 @@ enum OverlayRegistry {
     ///
     /// Excludes overlays that are purely programmatic (like hillshade).
     ///
-    /// - Parameter contourProvider: The contour tile provider configuration.
+    /// - Parameters:
+    ///   - contourProvider: The contour tile provider configuration.
+    ///   - trailProvider: Provider for trail tile data (defaults to OpenFreeMap).
+    ///   - configuration: Layer configuration controlling which filters are active.
     /// - Returns: Array of overlays that have JSON contributions.
-    static func jsonOverlays(contourProvider: ContourTileProviding) -> [StyleOverlay] {
-        allOverlays(contourProvider: contourProvider).filter { overlay in
+    static func jsonOverlays(
+        contourProvider: ContourTileProviding,
+        trailProvider: TrailTileProviding = OpenFreeMapTrailProvider(),
+        configuration: MapLayerConfiguration = MapLayerConfiguration()
+    ) -> [StyleOverlay] {
+        allOverlays(
+            contourProvider: contourProvider,
+            trailProvider: trailProvider,
+            configuration: configuration
+        ).filter { overlay in
             overlay.sourceJSON() != nil || !overlay.layersJSON().isEmpty
         }
     }
 
     /// Returns overlays that require programmatic application after style load.
     ///
-    /// - Parameter contourProvider: The contour tile provider configuration.
+    /// - Parameters:
+    ///   - contourProvider: The contour tile provider configuration.
+    ///   - trailProvider: Provider for trail tile data (defaults to OpenFreeMap).
+    ///   - configuration: Layer configuration controlling which filters are active.
     /// - Returns: Array of overlays requiring programmatic source creation.
-    static func programmaticOverlays(contourProvider: ContourTileProviding) -> [StyleOverlay] {
-        allOverlays(contourProvider: contourProvider).filter(\.requiresProgrammaticSource)
+    static func programmaticOverlays(
+        contourProvider: ContourTileProviding,
+        trailProvider: TrailTileProviding = OpenFreeMapTrailProvider(),
+        configuration: MapLayerConfiguration = MapLayerConfiguration()
+    ) -> [StyleOverlay] {
+        allOverlays(
+            contourProvider: contourProvider,
+            trailProvider: trailProvider,
+            configuration: configuration
+        ).filter(\.requiresProgrammaticSource)
     }
 }

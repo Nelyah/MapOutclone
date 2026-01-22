@@ -38,17 +38,25 @@ final class MapStyleManager: MapStyleProviding {
     /// User preferences for layer visibility.
     ///
     /// Changes to this configuration trigger SwiftUI updates and
-    /// cause render style URLs to be regenerated.
-    var layerConfiguration: MapLayerConfiguration = .init()
+    /// cause render style URLs to be regenerated. Configuration is
+    /// automatically persisted to UserDefaults on change.
+    var layerConfiguration: MapLayerConfiguration = .init() {
+        didSet {
+            saveConfiguration()
+        }
+    }
 
     // MARK: - Dependencies
 
     private let styleFileManager: StyleFileManaging
     private let contourProvider: ContourTileProviding
     private let styleDataFetcher: StyleDataFetching
+    private let userDefaults: UserDefaults
 
     /// Cache for fetched vector style base data, keyed by style URL.
     private var vectorStyleCache: [URL: Data] = [:]
+
+    private static let configurationKey = "MapLayerConfiguration"
 
     // MARK: - Initialization
 
@@ -57,17 +65,22 @@ final class MapStyleManager: MapStyleProviding {
         styleFileManager = DefaultStyleFileManager()
         contourProvider = MapTilerContourProvider()
         styleDataFetcher = URLSessionStyleDataFetcher()
+        userDefaults = .standard
+        loadConfiguration()
     }
 
     /// Creates a style manager with injected dependencies for testing.
     init(
         styleFileManager: StyleFileManaging,
         contourProvider: ContourTileProviding,
-        styleDataFetcher: StyleDataFetching = URLSessionStyleDataFetcher()
+        styleDataFetcher: StyleDataFetching = URLSessionStyleDataFetcher(),
+        userDefaults: UserDefaults = .standard
     ) {
         self.styleFileManager = styleFileManager
         self.contourProvider = contourProvider
         self.styleDataFetcher = styleDataFetcher
+        self.userDefaults = userDefaults
+        loadConfiguration()
     }
 
     // MARK: - Style URLs (Sync - for raster styles or cached vector styles)
@@ -218,5 +231,26 @@ final class MapStyleManager: MapStyleProviding {
                 includeLayers: layerConfiguration.contoursEnabled
             )
         }
+    }
+
+    // MARK: - Configuration Persistence
+
+    /// Loads saved configuration from UserDefaults.
+    private func loadConfiguration() {
+        guard let data = userDefaults.data(forKey: Self.configurationKey),
+              let config = try? JSONDecoder().decode(MapLayerConfiguration.self, from: data)
+        else {
+            return
+        }
+        // Set directly to avoid triggering didSet (we're loading, not saving)
+        layerConfiguration = config
+    }
+
+    /// Saves current configuration to UserDefaults.
+    private func saveConfiguration() {
+        guard let data = try? JSONEncoder().encode(layerConfiguration) else {
+            return
+        }
+        userDefaults.set(data, forKey: Self.configurationKey)
     }
 }

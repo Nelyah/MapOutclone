@@ -120,7 +120,15 @@ struct MapStyleManagerTests {
 
     @Test("Default layer configuration has contours enabled")
     func defaultLayerConfigurationHasContoursEnabled() {
-        let manager = MapStyleManager()
+        // Use isolated UserDefaults to avoid persisted config from other tests
+        let defaults = UserDefaults(suiteName: "test-default-config")!
+        defaults.removePersistentDomain(forName: "test-default-config")
+
+        let manager = MapStyleManager(
+            styleFileManager: DefaultStyleFileManager(),
+            contourProvider: MapTilerContourProvider(),
+            userDefaults: defaults
+        )
         #expect(manager.layerConfiguration.contoursEnabled == true)
     }
 
@@ -147,8 +155,18 @@ struct MapStyleManagerTests {
 
     @Test("Render style URL changes when config changes")
     func renderStyleURLChangesWhenConfigChanges() throws {
-        let manager = MapStyleManager()
+        // Use isolated UserDefaults to start with known state
+        let defaults = UserDefaults(suiteName: "test-render-url-changes")!
+        defaults.removePersistentDomain(forName: "test-render-url-changes")
 
+        let manager = MapStyleManager(
+            styleFileManager: DefaultStyleFileManager(),
+            contourProvider: MapTilerContourProvider(),
+            userDefaults: defaults
+        )
+
+        // Ensure contours are enabled initially (default state)
+        manager.layerConfiguration.contoursEnabled = true
         let url1 = try manager.renderStyleURL(for: .terrain)
 
         manager.layerConfiguration.contoursEnabled = false

@@ -89,9 +89,10 @@ struct MapView: UIViewRepresentable {
         let completedRegionsCount = regionsSnapshot.filter { $0.state == .complete }.count
         context.coordinator.completedRegionsCount = completedRegionsCount
 
-        // Check if style needs to change
-        if context.coordinator.currentStyle != styleManager.currentStyle {
+        // Check if style or layer configuration needs to change
+        if context.coordinator.shouldReloadStyle(for: styleManager) {
             context.coordinator.currentStyle = styleManager.currentStyle
+            context.coordinator.currentLayerConfiguration = styleManager.layerConfiguration
             configureMapView(mapView)
         }
 
@@ -118,6 +119,7 @@ struct MapView: UIViewRepresentable {
 
     class Coordinator: NSObject, MLNMapViewDelegate {
         var currentStyle: MapStyle
+        var currentLayerConfiguration: MapLayerConfiguration
         var offlineManager: OfflineManager?
         var isInDownloadMode: Bool = false
         var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
@@ -146,7 +148,14 @@ struct MapView: UIViewRepresentable {
             self.onGrayscaleModeChanged = onGrayscaleModeChanged
             self.onGridCellTapped = onGridCellTapped
             currentStyle = styleManager.currentStyle
+            currentLayerConfiguration = styleManager.layerConfiguration
             super.init()
+        }
+
+        /// Determines if style needs reloading based on style or configuration changes.
+        func shouldReloadStyle(for styleManager: MapStyleManager) -> Bool {
+            currentStyle != styleManager.currentStyle ||
+                currentLayerConfiguration != styleManager.layerConfiguration
         }
 
         /// Handles a tap on a non-downloaded grid cell.

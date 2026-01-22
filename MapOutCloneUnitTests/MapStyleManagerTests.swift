@@ -168,6 +168,69 @@ struct MapStyleManagerTests {
 
         #expect(url1 == url2)
     }
+
+    // MARK: - Vector Style Tests (Hypothesis Testing)
+
+    @Test("Vector style renderStyleURL throws when cache is empty")
+    func vectorStyleRenderStyleURLThrowsWhenCacheIsEmpty() throws {
+        // HYPOTHESIS: For vector styles like .standard, renderStyleURL throws
+        // because vectorStyleCache is empty (not pre-fetched via async method)
+
+        // Use a unique temp directory to ensure no cached files interfere
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        let styleFileManager = DefaultStyleFileManager(cacheDirectory: tempDir)
+        let manager = MapStyleManager(
+            styleFileManager: styleFileManager,
+            contourProvider: MapTilerContourProvider()
+        )
+
+        // .standard is a vector style (usesRasterTiles == false)
+        #expect(MapStyle.standard.usesRasterTiles == false)
+
+        // This should throw because no async fetch has populated vectorStyleCache
+        #expect(throws: StyleResolutionError.self) {
+            _ = try manager.renderStyleURL(for: .standard)
+        }
+
+        // Cleanup
+        try? FileManager.default.removeItem(at: tempDir)
+    }
+
+    @Test("Vector style currentRenderStyleURL returns nil when cache is empty")
+    func vectorStyleCurrentRenderStyleURLReturnsNilWhenCacheIsEmpty() {
+        // HYPOTHESIS: currentRenderStyleURL returns nil for vector styles
+        // because it uses try? which swallows the error from empty cache
+
+        // Use a unique temp directory to ensure no cached files interfere
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        let styleFileManager = DefaultStyleFileManager(cacheDirectory: tempDir)
+        let manager = MapStyleManager(
+            styleFileManager: styleFileManager,
+            contourProvider: MapTilerContourProvider()
+        )
+        manager.setStyle(.standard)
+
+        // currentRenderStyleURL should return nil because renderStyleURL throws
+        #expect(manager.currentRenderStyleURL == nil)
+
+        // Cleanup
+        try? FileManager.default.removeItem(at: tempDir)
+    }
+
+    @Test("Raster style renderStyleURL succeeds without async fetch")
+    func rasterStyleRenderStyleURLSucceedsWithoutAsyncFetch() throws {
+        // Control test: raster styles should work synchronously
+        let manager = MapStyleManager()
+
+        // .terrain is a raster style (usesRasterTiles == true)
+        #expect(MapStyle.terrain.usesRasterTiles == true)
+
+        // This should succeed because raster styles don't need vectorStyleCache
+        let url = try manager.renderStyleURL(for: .terrain)
+        #expect(url.pathExtension == "json")
+    }
 }
 
 // MARK: - Mock Tests

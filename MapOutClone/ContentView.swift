@@ -56,6 +56,20 @@ struct ContentView: View {
     }
 
     var body: some View {
+        Group {
+            if styleManager.isReady {
+                mapContent
+            } else {
+                loadingView
+            }
+        }
+        .task {
+            await styleManager.prepareInitialStyle()
+        }
+    }
+
+    /// The main map content shown when the style manager is ready.
+    private var mapContent: some View {
         ZStack {
             MapView(
                 styleManager: styleManager,
@@ -139,6 +153,19 @@ struct ContentView: View {
                     "This action cannot be undone."
             )
         }
+    }
+
+    /// Loading view shown while preparing the initial style.
+    private var loadingView: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+                .scaleEffect(1.5)
+            Text("Loading map...")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemBackground))
     }
 
     /// Whether there are any downloaded or downloading regions.

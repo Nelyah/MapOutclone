@@ -1,11 +1,26 @@
 import Foundation
+import OSLog
 
 /// Manages the current map style selection and layer configuration.
 ///
 /// Provides observable state for SwiftUI and resolves style URLs for
 /// both downloads (all sources) and rendering (configurable layers).
+///
+/// MainActor-isolated because it holds @Observable UI state (isReady, currentStyle)
+/// that SwiftUI views read. Without isolation, these could be mutated from
+/// arbitrary threads in async contexts, causing race conditions.
+@MainActor
 @Observable
 final class MapStyleManager: MapStyleProviding {
+    // MARK: - Ready State
+
+    /// Indicates whether the manager has completed initial style preparation.
+    ///
+    /// For vector styles, this means the base style has been fetched.
+    /// For raster styles, this is immediately true after `prepareInitialStyle()`.
+    /// Views should observe this to show loading state until ready.
+    private(set) var isReady = false
+
     // MARK: - Style Selection
 
     private(set) var currentStyle: MapStyle = .standard
@@ -86,6 +101,28 @@ final class MapStyleManager: MapStyleProviding {
     /// Convenience: render style URL for current style.
     var currentRenderStyleURL: URL? {
         try? renderStyleURL(for: currentStyle)
+    }
+
+    // MARK: - Initial Style Preparation
+
+    /// Prepares the initial style for rendering.
+    ///
+    /// For vector styles, this fetches the base style data asynchronously.
+    /// For raster styles, this is a no-op as they work synchronously.
+    /// Sets `isReady` to true when complete, regardless of success or failure.
+    ///
+    /// Call this in a `.task` modifier before showing the map.
+    func prepareInitialStyle() async {
+        if !currentStyle.usesRasterTiles {
+            // Vector style: need to fetch base style
+            do {
+                try await ensureVectorStyleCached(for: currentStyle)
+            } catch {
+                // Log error but still mark as ready (style won't render properly)
+                AppLogger.style.error("Failed to fetch vector style: \(error.localizedDescription)")
+            }
+        }
+        isReady = true
     }
 
     // MARK: - Style URLs (Async - fetches vector styles if needed)

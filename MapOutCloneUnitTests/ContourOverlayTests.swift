@@ -12,6 +12,7 @@ struct ContourOverlayTests {
         #expect(overlay.overlayID == "contours")
         #expect(overlay.sourceID == SourceID.contours)
         #expect(overlay.layerIDs == [.contour, .contourIndex, .contourLabel])
+        // JSON approach works when using correct fonts (Noto Sans from style's glyphs)
         #expect(overlay.requiresProgrammaticSource == false)
     }
 

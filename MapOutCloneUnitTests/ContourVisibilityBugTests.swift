@@ -1,0 +1,89 @@
+// MapOutCloneUnitTests/ContourVisibilityBugTests.swift
+import Testing
+
+@Suite("Contour Visibility Bug Tests")
+struct ContourVisibilityBugTests {
+    /// BUG: Contours disappear past zoom 14 because layers have maxzoom=14.
+    /// Layers should NOT have maxzoom set, allowing MapLibre to overzoom.
+    /// The source maxzoom (14) controls data availability, not rendering cutoff.
+    @Test("Contour layers should not have maxzoom set (allows overzooming)")
+    func contourLayersShouldNotHaveMaxZoom() {
+        let provider = MapTilerContourProvider()
+        let overlay = ContourOverlay(provider: provider)
+        let layers = overlay.layersJSON()
+
+        for layer in layers {
+            guard let layerId = layer["id"] as? String else { continue }
+
+            // BUG: Currently layers have maxzoom: 14, which prevents rendering past zoom 14
+            // FIX: Layers should NOT have maxzoom - only the source should have it
+            let hasMaxZoom = layer["maxzoom"] != nil
+            let message = "Layer '\(layerId)' should NOT have maxzoom. " +
+                "Source maxzoom controls data, layer maxzoom blocks rendering."
+            #expect(!hasMaxZoom, Comment(rawValue: message))
+        }
+    }
+
+    /// Contour layers should render from zoom 0 to allow overzooming in both directions.
+    /// The source minzoom (9) controls when tile data is available, not layer visibility.
+    @Test("Contour layers should not have minzoom set (allows underzooming)")
+    func contourLayersShouldNotHaveMinZoom() {
+        let provider = MapTilerContourProvider()
+        let overlay = ContourOverlay(provider: provider)
+        let layers = overlay.layersJSON()
+
+        for layer in layers {
+            guard let layerId = layer["id"] as? String else { continue }
+
+            // Layers should NOT have minzoom - only the source should have it
+            let hasMinZoom = layer["minzoom"] != nil
+            let message = "Layer '\(layerId)' should NOT have minzoom set. " +
+                "Source minzoom controls data availability."
+            #expect(!hasMinZoom, Comment(rawValue: message))
+        }
+    }
+
+    /// Verify the regular contour filter correctly excludes only index contours (nth_line 5 and 10).
+    /// This ensures 10m contours (nth_line 0, 1, 2) are included.
+    ///
+    /// Uses legacy filter syntax: ["!in", "nth_line", 10, 5]
+    @Test("Regular contour filter excludes only index contour nth_line values")
+    func regularContourFilterExcludesOnlyIndexValues() {
+        let provider = MapTilerContourProvider()
+        let overlay = ContourOverlay(provider: provider)
+        let layers = overlay.layersJSON()
+
+        guard let contourLayer = layers.first(where: {
+            ($0["id"] as? String) == LayerID.contour.identifier
+        }) else {
+            Issue.record("Regular contour layer not found")
+            return
+        }
+
+        guard let filter = contourLayer["filter"] as? [Any],
+              filter.count == 3
+        else {
+            Issue.record("Filter should have 3 elements: [all, elevation_filter, nth_line_filter]")
+            return
+        }
+
+        // Verify it's an "all" compound filter
+        #expect(filter[0] as? String == "all", "Filter should use 'all' operator")
+
+        // Verify the nth_line filter uses legacy syntax: ["!in", "nth_line", 10, 5]
+        guard let nthLineFilter = filter[2] as? [Any],
+              nthLineFilter.count == 4,
+              nthLineFilter[0] as? String == "!in",
+              nthLineFilter[1] as? String == "nth_line"
+        else {
+            Issue.record("nth_line filter should be ['!in', 'nth_line', 10, 5] (legacy syntax)")
+            return
+        }
+
+        // Extract the excluded values (elements 2 and 3)
+        let excludedValues = [nthLineFilter[2], nthLineFilter[3]].compactMap { $0 as? Int }
+
+        let message = "Filter should exclude nth_line 5 and 10 (index contours), allowing 0, 1, 2 (10m contours)"
+        #expect(Set(excludedValues) == Set([10, 5]), Comment(rawValue: message))
+    }
+}

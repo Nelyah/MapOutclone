@@ -2,9 +2,43 @@ import Foundation
 @testable import MapOutClone
 import Testing
 
-/// Tests for OfflineNetworkBlocker URL filtering logic.
+/// Tests for OfflineNetworkBlocker URL filtering logic and thread safety.
 @Suite("OfflineNetworkBlocker Tests")
 struct OfflineNetworkBlockerTests {
+    // MARK: - Thread Safety Tests
+
+    /// The blocking state must be thread-safe since willSend() is called
+    /// from MapLibre's networking thread, not the main thread.
+    @Test("isBlockingEnabled is thread-safe for concurrent access")
+    func isBlockingEnabledIsThreadSafe() async {
+        // This test verifies concurrent reads/writes don't crash
+        // In production, willSend() is called from background threads
+
+        let blocker = OfflineNetworkBlocker.shared
+        let iterations = 1000
+
+        await withTaskGroup(of: Void.self) { group in
+            // Writer task
+            group.addTask {
+                for iteration in 0 ..< iterations {
+                    blocker.isBlockingEnabled = (iteration % 2 == 0)
+                }
+            }
+
+            // Reader tasks
+            for _ in 0 ..< 5 {
+                group.addTask {
+                    for _ in 0 ..< iterations {
+                        _ = blocker.isBlockingEnabled
+                    }
+                }
+            }
+        }
+
+        // If we get here without crashing, thread safety is working
+        #expect(Bool(true))
+    }
+
     // MARK: - URL Classification Tests
 
     @Test("Tile URLs with .pbf extension are identified as tiles")

@@ -46,7 +46,7 @@ enum ContourURLClassifier {
             urlString.contains("/planet/") ||
             urlString.contains("/{z}/{x}/{y}")
 
-        if isContourRelated && isTileRequest {
+        if isContourRelated, isTileRequest {
             return .contourTile
         }
 

@@ -9,7 +9,8 @@ final class DefaultStyleFileManager: StyleFileManaging {
     private let cacheDirectory: URL
 
     /// Current schema version. Bump to invalidate all cached styles.
-    private static let schemaVersion = 1
+    /// v2: Removed minzoom/maxzoom from contour layers to allow overzooming.
+    private static let schemaVersion = 2
 
     /// Creates a style file manager.
     ///

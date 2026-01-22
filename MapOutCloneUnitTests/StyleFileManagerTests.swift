@@ -29,7 +29,7 @@ struct StyleFileManagerTests {
         let (sut, mockFileManager) = makeSUT()
         let expectedPath = mockFileManager.mockCacheDirectory
             .appendingPathComponent("styles")
-            .appendingPathComponent("terrain_download_v1.json")
+            .appendingPathComponent("terrain_download_v2.json")
         mockFileManager.existingPaths.insert(expectedPath.path)
 
         var generatorCalled = false
@@ -77,7 +77,7 @@ struct StyleFileManagerTests {
         // Simulate existing cached file
         let cachedPath = mockFileManager.mockCacheDirectory
             .appendingPathComponent("styles")
-            .appendingPathComponent("terrain_render_c1_h1_v1.json")
+            .appendingPathComponent("terrain_render_c1_h1_v2.json")
         mockFileManager.existingPaths.insert(cachedPath.path)
 
         try sut.invalidateRenderStyle(for: .terrain, configuration: config)

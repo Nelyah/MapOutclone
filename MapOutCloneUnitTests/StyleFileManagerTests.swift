@@ -74,10 +74,10 @@ struct StyleFileManagerTests {
         let (sut, mockFileManager) = makeSUT()
         let config = MapLayerConfiguration()
 
-        // Simulate existing cached file
+        // Simulate existing cached file using dynamic cache key
         let cachedPath = mockFileManager.mockCacheDirectory
             .appendingPathComponent("styles")
-            .appendingPathComponent("terrain_render_c1_h1_v2.json")
+            .appendingPathComponent("terrain_render_\(config.cacheKey)_v2.json")
         mockFileManager.existingPaths.insert(cachedPath.path)
 
         try sut.invalidateRenderStyle(for: .terrain, configuration: config)

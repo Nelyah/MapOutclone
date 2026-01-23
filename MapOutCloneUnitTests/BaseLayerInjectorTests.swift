@@ -74,8 +74,8 @@ struct BaseLayerInjectorTests {
         #expect(waterBase["source"] as? String == "openmaptiles-base")
     }
 
-    @Test("Base layers have maxzoom 6")
-    func baseLayersHaveMaxZoom6() throws {
+    @Test("Base layers have no maxzoom (allows overzooming)")
+    func baseLayersHaveNoMaxZoom() throws {
         let style = createTestStyle()
         let result = BaseLayerInjector.injectBaseLayers(
             into: style,
@@ -86,7 +86,8 @@ struct BaseLayerInjectorTests {
         let layers = try #require(result["layers"] as? [[String: Any]])
         let waterBase = try #require(layers.first { ($0["id"] as? String) == "water-base" })
 
-        #expect(waterBase["maxzoom"] as? Int == 6)
+        // No maxzoom allows overzooming when online tiles are unavailable
+        #expect(waterBase["maxzoom"] == nil)
     }
 
     @Test("Original layers get minzoom 7")
@@ -173,8 +174,8 @@ struct BaseLayerInjectorTests {
         #expect(waterBase["paint"] != nil)
     }
 
-    @Test("Respects existing maxzoom on base layers")
-    func respectsExistingMaxZoomOnBaseLayers() throws {
+    @Test("Removes existing maxzoom from base layers to allow overzooming")
+    func removesExistingMaxZoomFromBaseLayers() throws {
         var style = createTestStyle()
         guard var layers = style["layers"] as? [[String: Any]] else {
             Issue.record("Failed to get layers from test style")
@@ -192,8 +193,8 @@ struct BaseLayerInjectorTests {
         let resultLayers = try #require(result["layers"] as? [[String: Any]])
         let waterBase = try #require(resultLayers.first { ($0["id"] as? String) == "water-base" })
 
-        // Should use min(6, 4) = 4
-        #expect(waterBase["maxzoom"] as? Int == 4)
+        // maxzoom is removed to allow overzooming (golden rule: never blank map)
+        #expect(waterBase["maxzoom"] == nil)
     }
 
     @Test("Handles style with no layers")

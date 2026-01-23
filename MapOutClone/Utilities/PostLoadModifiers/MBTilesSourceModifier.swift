@@ -30,19 +30,17 @@ struct MBTilesSourceModifier: PostLoadModifier {
                 return
             }
 
-            // Idempotent: skip if already added
+            // Idempotent: skip if already added (source is now in style JSON)
             guard style.source(withIdentifier: config.sourceID) == nil else {
-                AppLogger.map.notice("📦 MBTiles source already exists - skipping")
                 return
             }
 
-            // Create the mbtiles source - base layers in style JSON reference this
+            // Fallback: add source programmatically if not in JSON
+            // This should rarely happen since we now embed the source in style JSON
+            AppLogger.map.notice("📦 Adding MBTiles source programmatically (fallback)")
             let mbtilesSource = MLNVectorTileSource(
                 identifier: config.sourceID,
-                tileURLTemplates: [config.mbtilesURL.absoluteString],
-                options: [
-                    .maximumZoomLevel: NSNumber(value: config.maxZoom),
-                ]
+                configurationURL: config.mbtilesURL
             )
             style.addSource(mbtilesSource)
 

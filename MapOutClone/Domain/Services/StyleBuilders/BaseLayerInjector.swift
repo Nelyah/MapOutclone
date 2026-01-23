@@ -1,11 +1,17 @@
 import Foundation
 
-/// Injects duplicate base layers for offline rendering at low zoom levels.
+/// Injects duplicate base layers for offline rendering using bundled MBTiles.
 ///
 /// When using bundled MBTiles for zoom levels 0-6 and online tiles for 7+,
 /// each layer that references the online source needs a duplicate "base" layer
 /// that references the bundled source. This injector creates those duplicates
 /// while preserving filters, paint properties, and adjusting zoom constraints.
+///
+/// ## Overzooming Behavior (Golden Rule)
+///
+/// If online tiles are unavailable (blocked in offline mode), base layers
+/// continue rendering by overzooming the last available tile (zoom 6).
+/// This ensures the map is NEVER blank - we always show something.
 ///
 /// ## Usage in Render Path Only
 ///
@@ -17,11 +23,13 @@ import Foundation
 /// ## Layer Ordering
 ///
 /// Base layers are inserted immediately before their corresponding original layer.
-/// This ensures correct z-ordering when both layers render at the transition zoom.
+/// When online tiles load, they render on top of the overzoomed base tiles.
 enum BaseLayerInjector {
-    /// The zoom level boundary between base (local) and online tiles.
+    /// The zoom level where bundled tiles end and online tiles begin.
     ///
-    /// Base layers render at zoom 0-6, online layers at zoom 7+.
+    /// Bundled MBTiles contain tiles for zoom 0-6.
+    /// Online tiles are fetched for zoom 7+.
+    /// Base layers overzoom beyond this if online tiles are unavailable.
     static let zoomBoundary = 6
 
     /// Injects base layers for offline rendering at low zoom levels.
@@ -71,15 +79,14 @@ enum BaseLayerInjector {
                 continue
             }
 
-            // Create base layer (zoom 0-6) pointing to base source
+            // Create base layer pointing to bundled MBTiles source
+            // NO maxzoom set - allows overzooming when online tiles unavailable
             var baseLayer = layer
             let layerID = layer["id"] as? String ?? "unknown"
             baseLayer["id"] = "\(layerID)-base"
             baseLayer["source"] = baseSourceID
-
-            // Set maxzoom for base layer (respect existing if lower)
-            let existingMaxZoom = layer["maxzoom"] as? Int ?? Int.max
-            baseLayer["maxzoom"] = min(zoomBoundary, existingMaxZoom)
+            // Remove any existing maxzoom to enable overzooming
+            baseLayer.removeValue(forKey: "maxzoom")
             newLayers.append(baseLayer)
 
             // Original layer becomes online layer (zoom 7+)

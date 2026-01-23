@@ -37,12 +37,16 @@ final class DefaultStyleFileManager: StyleFileManaging {
         configuration: MapLayerConfiguration,
         generator: () throws -> Data
     ) throws -> URL {
-        let filename = "\(style.rawValue)_render_\(configuration.cacheKey)_v\(Self.schemaVersion).json"
+        // Include bundle hash to invalidate cache when app is reinstalled
+        // (the mbtiles:// URL changes with new bundle UUID)
+        let bundleHash = BundledTilesConfig.bundlePathHash
+        let filename = "\(style.rawValue)_render_\(configuration.cacheKey)_v\(Self.schemaVersion)_b\(bundleHash).json"
         return try styleURL(filename: filename, generator: generator)
     }
 
     func invalidateRenderStyle(for style: MapStyle, configuration: MapLayerConfiguration) throws {
-        let filename = "\(style.rawValue)_render_\(configuration.cacheKey)_v\(Self.schemaVersion).json"
+        let bundleHash = BundledTilesConfig.bundlePathHash
+        let filename = "\(style.rawValue)_render_\(configuration.cacheKey)_v\(Self.schemaVersion)_b\(bundleHash).json"
         let url = cacheDirectory.appendingPathComponent(filename)
         if fileManager.fileExists(atPath: url.path) {
             try fileManager.removeItem(at: url)

@@ -41,6 +41,14 @@ extension StyleJSONBuilder {
                     sourceID: BundledTilesConfig.vectorSourceID,
                     baseSourceID: BundledTilesConfig.baseSourceID
                 )
+
+                // Add the base source to the style JSON so MapLibre can load tiles
+                // This must be in the JSON (not added programmatically) for layers to render
+                if let baseSource = BundledTilesConfig.baseSourceJSON {
+                    var sources = styleDict["sources"] as? [String: Any] ?? [:]
+                    sources[BundledTilesConfig.baseSourceID] = baseSource
+                    styleDict["sources"] = sources
+                }
             }
         }
 

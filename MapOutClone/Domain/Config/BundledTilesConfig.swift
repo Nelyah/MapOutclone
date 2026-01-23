@@ -60,4 +60,31 @@ enum BundledTilesConfig {
             maxZoom: 6
         )
     }
+
+    /// Returns the source JSON for the bundled MBTiles, if available.
+    ///
+    /// This can be embedded directly in the style JSON so the source is available
+    /// when the style loads, rather than being added programmatically after.
+    static var baseSourceJSON: [String: Any]? {
+        guard let config = mbtilesConfig else { return nil }
+        return [
+            "type": "vector",
+            "url": config.mbtilesURL.absoluteString,
+            "maxzoom": config.maxZoom,
+        ]
+    }
+
+    /// Short hash of the bundle path for cache invalidation.
+    ///
+    /// When the app is reinstalled, it gets a new bundle UUID, which changes
+    /// the mbtiles:// URL embedded in cached styles. This hash ensures the
+    /// cache is invalidated when the bundle path changes.
+    static var bundlePathHash: String {
+        guard let path = Bundle.main.path(forResource: baseTilesMBTilesName, ofType: "mbtiles") else {
+            return "none"
+        }
+        // Use first 8 chars of hash for brevity
+        let hash = path.hashValue
+        return String(format: "%08x", abs(hash))
+    }
 }

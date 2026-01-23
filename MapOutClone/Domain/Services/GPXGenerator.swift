@@ -33,11 +33,10 @@ enum GPXGenerator {
         """
 
         for (index, coord) in trail.geometry.enumerated() {
-            let eleString: String
-            if let elevations, index < elevations.count {
-                eleString = "\n        <ele>\(Int(elevations[index].elevation))</ele>"
+            let eleString = if let elevations, index < elevations.count {
+                "\n        <ele>\(Int(elevations[index].elevation))</ele>"
             } else {
-                eleString = ""
+                ""
             }
             gpx += "      <trkpt lat=\"\(coord.lat)\" lon=\"\(coord.lon)\">\(eleString)\n      </trkpt>\n"
         }
@@ -48,8 +47,7 @@ enum GPXGenerator {
         </gpx>
         """
 
-        // swiftlint:disable:next force_unwrapping
-        return gpx.data(using: .utf8)!
+        return gpx.data(using: .utf8) ?? Data()
     }
 
     /// Escapes XML special characters to prevent injection and malformed output.

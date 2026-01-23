@@ -58,5 +58,8 @@ final class DIContainer {
     /// Returns concrete type to preserve @Observable tracking in SwiftUI views.
     lazy var styleManager: MapStyleManager = .init()
 
+    /// Repository for trail data persistence.
+    let trailRepository: TrailRepository = FileTrailRepository()
+
     private init() {}
 }

@@ -80,6 +80,7 @@ struct ContentView: View {
             MapView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
+                trailRepository: DIContainer.shared.trailRepository,
                 onCameraChanged: { center, zoom in
                     currentMapCenter = center
                     currentMapZoom = zoom

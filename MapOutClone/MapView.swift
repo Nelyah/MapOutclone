@@ -8,6 +8,8 @@ struct MapView: UIViewRepresentable {
     var styleManager: MapStyleManager
     /// Offline manager - optional, uses concrete type when provided.
     var offlineManager: OfflineManager?
+    /// Trail repository for loading cached trail data.
+    var trailRepository: TrailRepository = DIContainer.shared.trailRepository
 
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
@@ -28,6 +30,7 @@ struct MapView: UIViewRepresentable {
         Coordinator(
             styleManager: styleManager,
             offlineManager: offlineManager,
+            trailRepository: trailRepository,
             isInDownloadMode: isInDownloadMode,
             onCameraChanged: onCameraChanged,
             onGrayscaleModeChanged: onGrayscaleModeChanged,
@@ -159,6 +162,7 @@ struct MapView: UIViewRepresentable {
         init(
             styleManager: MapStyleManager,
             offlineManager: OfflineManager?,
+            trailRepository: TrailRepository,
             isInDownloadMode: Bool,
             onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?,
             onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?,
@@ -167,12 +171,12 @@ struct MapView: UIViewRepresentable {
         ) {
             self.styleManager = styleManager
             self.offlineManager = offlineManager
+            self.trailRepository = trailRepository
             self.isInDownloadMode = isInDownloadMode
             self.onCameraChanged = onCameraChanged
             self.onGrayscaleModeChanged = onGrayscaleModeChanged
             self.onGridCellTapped = onGridCellTapped
             self.onTrailTapped = onTrailTapped
-            self.trailRepository = FileTrailRepository()
             currentStyle = styleManager.currentStyle
             currentLayerConfiguration = styleManager.layerConfiguration
             super.init()
@@ -377,7 +381,8 @@ struct MapView: UIViewRepresentable {
     let container = DIContainer.shared
     return MapView(
         styleManager: container.styleManager,
-        offlineManager: container.offlineManager
+        offlineManager: container.offlineManager,
+        trailRepository: container.trailRepository
     )
     .edgesIgnoringSafeArea(.all)
 }

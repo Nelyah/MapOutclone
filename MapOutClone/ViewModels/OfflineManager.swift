@@ -16,6 +16,9 @@ final class OfflineManager: OfflineManaging {
     /// Repository for persisting region metadata.
     private let regionRepository: OfflineRegionRepository
 
+    /// Repository for trail data persistence.
+    private let trailRepository: TrailRepository
+
     /// Policy for controlling network blocking during downloads.
     private var networkPolicy: NetworkBlockingPolicy
 
@@ -72,14 +75,17 @@ final class OfflineManager: OfflineManaging {
     ///
     /// - Parameters:
     ///   - regionRepository: Repository for storing region metadata.
+    ///   - trailRepository: Repository for trail data persistence.
     ///   - networkPolicy: Policy for controlling network blocking during downloads.
     ///   - styleManager: Manager for resolving download style URLs.
     init(
         regionRepository: OfflineRegionRepository = FileOfflineRegionRepository(),
+        trailRepository: TrailRepository = FileTrailRepository(),
         networkPolicy: NetworkBlockingPolicy = OfflineNetworkBlocker.shared,
         styleManager: MapStyleManager
     ) {
         self.regionRepository = regionRepository
+        self.trailRepository = trailRepository
         self.networkPolicy = networkPolicy
         self.styleManager = styleManager
         Self.logDebug("OfflineManager init, instance=\(ObjectIdentifier(self))")
@@ -163,6 +169,22 @@ final class OfflineManager: OfflineManaging {
 
     // MARK: - Download Management
 
+    /// Fetches trails from Overpass API, gracefully handling errors.
+    ///
+    /// Trail download failures should not block the main region download,
+    /// so this method returns nil on any error rather than throwing.
+    ///
+    /// - Parameter bounds: The geographic bounds to fetch trails for.
+    /// - Returns: Array of cached trails, or nil if the fetch failed.
+    private func fetchTrailsGracefully(bounds: CoordinateBounds) async -> [CachedTrail]? {
+        do {
+            return try await OverpassQueryService.fetchTrails(bounds: bounds)
+        } catch {
+            AppLogger.offline.warning("Trail download failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     /// Starts downloading a region. Throws if download mode is not enabled.
     func downloadRegion(_ region: OfflineRegion) async throws {
         // ENFORCEMENT: No downloads allowed unless explicitly in download mode
@@ -183,6 +205,10 @@ final class OfflineManager: OfflineManaging {
         }
 
         saveRegionsToStorage()
+
+        // Start trail fetch in parallel with tile download setup
+        // Trail fetch runs concurrently and failures don't block tile download
+        async let trailResult = fetchTrailsGracefully(bounds: mutableRegion.bounds)
 
         // Create the offline region for main map tiles
         // IMPORTANT: Use the download style URL which includes ALL sources for caching.
@@ -229,6 +255,21 @@ final class OfflineManager: OfflineManaging {
                 continuation.resume()
             }
         }
+
+        // Await trail download result and save if successful
+        if let trails = await trailResult {
+            do {
+                try trailRepository.saveTrails(trails, for: mutableRegion.id)
+                mutableRegion.hasTrailData = true
+                updateRegion(mutableRegion)
+                saveRegionsToStorage()
+                AppLogger.offline.info(
+                    "📦 Saved \(trails.count) trails for region \(mutableRegion.name)"
+                )
+            } catch {
+                AppLogger.offline.error("Failed to save trails: \(error.localizedDescription)")
+            }
+        }
     }
 
     func deleteRegion(_ region: OfflineRegion) async throws {
@@ -239,6 +280,9 @@ final class OfflineManager: OfflineManaging {
         if let observer = packObservers.removeValue(forKey: region.id) {
             NotificationCenter.default.removeObserver(observer)
         }
+
+        // Delete cached trail data for this region
+        try? trailRepository.deleteTrails(for: region.id)
 
         saveRegionsToStorage()
 

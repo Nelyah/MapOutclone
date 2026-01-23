@@ -21,6 +21,9 @@ struct MapView: UIViewRepresentable {
     /// Called when user taps a non-downloaded grid cell in the overlay.
     var onGridCellTapped: ((GridCell) -> Void)?
 
+    /// Called when user taps on a trail, providing the trail data for display.
+    var onTrailTapped: ((CachedTrail) -> Void)?
+
     func makeCoordinator() -> Coordinator {
         Coordinator(
             styleManager: styleManager,
@@ -28,7 +31,8 @@ struct MapView: UIViewRepresentable {
             isInDownloadMode: isInDownloadMode,
             onCameraChanged: onCameraChanged,
             onGrayscaleModeChanged: onGrayscaleModeChanged,
-            onGridCellTapped: onGridCellTapped
+            onGridCellTapped: onGridCellTapped,
+            onTrailTapped: onTrailTapped
         )
     }
 
@@ -72,6 +76,15 @@ struct MapView: UIViewRepresentable {
         // Do NOT call configureMapView() here as it would set styleURL again,
         // causing MapLibre to cancel the first load and restart.
 
+        // Add tap gesture recognizer for trail detection
+        let tapGesture = UITapGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleTap(_:))
+        )
+        tapGesture.delegate = context.coordinator
+        mapView.addGestureRecognizer(tapGesture)
+        context.coordinator.mapView = mapView
+
         return mapView
     }
 
@@ -82,6 +95,7 @@ struct MapView: UIViewRepresentable {
         context.coordinator.onCameraChanged = onCameraChanged
         context.coordinator.onGrayscaleModeChanged = onGrayscaleModeChanged
         context.coordinator.onGridCellTapped = onGridCellTapped
+        context.coordinator.onTrailTapped = onTrailTapped
 
         // IMPORTANT: Read regions to establish SwiftUI dependency
         // This ensures updateUIView is called when regions change (e.g., download completes)
@@ -117,7 +131,7 @@ struct MapView: UIViewRepresentable {
 
     // MARK: - Coordinator
 
-    class Coordinator: NSObject, MLNMapViewDelegate {
+    class Coordinator: NSObject, MLNMapViewDelegate, UIGestureRecognizerDelegate {
         var currentStyle: MapStyle
         var currentLayerConfiguration: MapLayerConfiguration
         var offlineManager: OfflineManager?
@@ -125,12 +139,23 @@ struct MapView: UIViewRepresentable {
         var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
         var onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?
         var onGridCellTapped: ((GridCell) -> Void)?
+        var onTrailTapped: ((CachedTrail) -> Void)?
         var completedRegionsCount: Int = 0
 
         /// The interactive grid overlay view for showing non-downloaded areas.
         weak var gridOverlay: InteractiveGridOverlayView?
 
+        /// Reference to the map view for coordinate conversion.
+        weak var mapView: MLNMapView?
+
+        /// Cached trails for the active region (loaded on first tap).
+        var cachedTrails: [CachedTrail]?
+
+        /// The currently active offline region ID for trail lookup.
+        var activeRegionId: UUID?
+
         private let styleManager: MapStyleManager
+        private let trailRepository: TrailRepository
         private var lastGrayscaleState = false
 
         init(
@@ -139,7 +164,8 @@ struct MapView: UIViewRepresentable {
             isInDownloadMode: Bool,
             onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?,
             onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?,
-            onGridCellTapped: ((GridCell) -> Void)?
+            onGridCellTapped: ((GridCell) -> Void)?,
+            onTrailTapped: ((CachedTrail) -> Void)?
         ) {
             self.styleManager = styleManager
             self.offlineManager = offlineManager
@@ -147,6 +173,8 @@ struct MapView: UIViewRepresentable {
             self.onCameraChanged = onCameraChanged
             self.onGrayscaleModeChanged = onGrayscaleModeChanged
             self.onGridCellTapped = onGridCellTapped
+            self.onTrailTapped = onTrailTapped
+            self.trailRepository = FileTrailRepository()
             currentStyle = styleManager.currentStyle
             currentLayerConfiguration = styleManager.layerConfiguration
             super.init()
@@ -163,6 +191,67 @@ struct MapView: UIViewRepresentable {
             DispatchQueue.main.async { [weak self] in
                 self?.onGridCellTapped?(cell)
             }
+        }
+
+        // MARK: - Trail Tap Detection
+
+        /// Handles tap gestures to detect trail taps.
+        ///
+        /// - Parameter gesture: The tap gesture recognizer.
+        @objc func handleTap(_ gesture: UITapGestureRecognizer) {
+            guard gesture.state == .ended else { return }
+            guard let mapView = mapView else { return }
+
+            let point = gesture.location(in: mapView)
+            let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
+
+            if let trail = findTrailAtCoordinate(coordinate, configuration: currentLayerConfiguration) {
+                DispatchQueue.main.async { [weak self] in
+                    self?.onTrailTapped?(trail)
+                }
+            }
+        }
+
+        /// Finds the closest trail to the tapped coordinate.
+        ///
+        /// Uses cached trails when available, loading them on first tap for the active region.
+        /// Filters trails based on the current layer configuration (hiking, cycling, etc.).
+        ///
+        /// - Parameters:
+        ///   - coordinate: The tapped map coordinate.
+        ///   - configuration: The current map layer configuration for filtering.
+        /// - Returns: The closest matching trail within tap threshold, or nil if none found.
+        func findTrailAtCoordinate(
+            _ coordinate: CLLocationCoordinate2D,
+            configuration: MapLayerConfiguration
+        ) -> CachedTrail? {
+            guard let regionId = activeRegionId else { return nil }
+
+            // Load trails if not cached
+            if cachedTrails == nil {
+                cachedTrails = try? trailRepository.loadTrails(for: regionId)
+            }
+
+            guard let trails = cachedTrails else { return nil }
+
+            // Filter by configuration and proximity, then find closest
+            return trails
+                .filter { $0.matches(configuration) }
+                .filter { $0.isNear(coordinate) }
+                .min { $0.distanceFromPoint(coordinate) < $1.distanceFromPoint(coordinate) }
+        }
+
+        // MARK: - UIGestureRecognizerDelegate
+
+        /// Allows simultaneous gesture recognition with map gestures.
+        ///
+        /// This ensures that tap gestures for trail detection don't interfere
+        /// with MapLibre's built-in pan, pinch, and zoom gestures.
+        func gestureRecognizer(
+            _: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer
+        ) -> Bool {
+            true
         }
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {

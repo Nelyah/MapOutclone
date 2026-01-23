@@ -121,7 +121,8 @@ struct ContentView: View {
             .animation(.easeInOut(duration: 0.3), value: offlineManager.activeDownloadCount)
         }
         .sheet(isPresented: $showingStyleSheet) {
-            stylePickerSheet
+            LayerToggleSheet(styleManager: styleManager)
+                .presentationDetents([.medium, .large])
         }
         .fullScreenCover(item: $downloadSheetData) { data in
             GridDownloadView(
@@ -249,38 +250,6 @@ struct ContentView: View {
         }
     }
 
-    private var stylePickerSheet: some View {
-        NavigationStack {
-            List {
-                ForEach(styleManager.availableStyles) { style in
-                    Button {
-                        styleManager.setStyle(style)
-                        showingStyleSheet = false
-                    } label: {
-                        HStack {
-                            Text(style.displayName)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            if style == styleManager.currentStyle {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(.blue)
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Map Style")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") {
-                        showingStyleSheet = false
-                    }
-                }
-            }
-        }
-        .presentationDetents([.medium])
-    }
 }
 
 #Preview {

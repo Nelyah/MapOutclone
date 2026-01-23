@@ -60,7 +60,3 @@ struct LayerToggleSheet: View {
         }
     }
 }
-
-#Preview {
-    LayerToggleSheet(styleManager: DIContainer.shared.styleManager)
-}

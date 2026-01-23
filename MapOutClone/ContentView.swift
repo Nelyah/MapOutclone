@@ -7,6 +7,7 @@
 
 import CoreLocation
 import SwiftUI
+import UIKit
 
 /// Data needed to present the download sheet, capturing camera state at the moment of presentation.
 struct DownloadSheetData: Identifiable {
@@ -39,6 +40,8 @@ struct ContentView: View {
     @State private var showingDeleteAllConfirmation = false
     @State private var currentMapCenter: CLLocationCoordinate2D?
     @State private var currentMapZoom: Double = 8
+    @State private var selectedTrail: CachedTrail?
+    @State private var showTrailSheet = false
 
     // MARK: - Initialization
 
@@ -85,6 +88,10 @@ struct ContentView: View {
                         zoom: currentMapZoom,
                         preSelectedCell: cell
                     )
+                },
+                onTrailTapped: { trail in
+                    selectedTrail = trail
+                    showTrailSheet = true
                 }
             )
             .edgesIgnoringSafeArea(.all)
@@ -153,6 +160,13 @@ struct ContentView: View {
                 "This will remove all \(offlineManager.regions.count) downloaded regions. " +
                     "This action cannot be undone."
             )
+        }
+        .sheet(isPresented: $showTrailSheet) {
+            if let trail = selectedTrail {
+                TrailDetailSheet(trail: trail) {
+                    exportGPX(trail)
+                }
+            }
         }
     }
 
@@ -250,6 +264,28 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - GPX Export
+
+    /// Exports the trail as a GPX file via the system share sheet.
+    ///
+    /// Creates a temporary GPX file from the trail data and presents
+    /// a UIActivityViewController to allow the user to share or save it.
+    ///
+    /// - Parameter trail: The trail to export as GPX.
+    private func exportGPX(_ trail: CachedTrail) {
+        let gpxData = GPXGenerator.generate(from: trail)
+        let filename = "\(trail.name ?? "trail")-\(trail.id).gpx"
+
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+        try? gpxData.write(to: tempURL)
+
+        let activityVC = UIActivityViewController(activityItems: [tempURL], applicationActivities: nil)
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let rootVC = windowScene.windows.first?.rootViewController
+        {
+            rootVC.present(activityVC, animated: true)
+        }
+    }
 }
 
 #Preview {

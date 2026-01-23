@@ -30,7 +30,18 @@ extension StyleJSONBuilder {
             guard let parsed = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                 throw StyleResolutionError.styleGenerationFailed(reason: "Invalid base style JSON")
             }
-            styleDict = parsed
+
+            // Inject base layers only for render path, not download
+            // Base layers reference bundled MBTiles (zoom 0-6) which can't be fetched during download
+            if includeAllForDownload {
+                styleDict = parsed
+            } else {
+                styleDict = BaseLayerInjector.injectBaseLayers(
+                    into: parsed,
+                    sourceID: BundledTilesConfig.vectorSourceID,
+                    baseSourceID: BundledTilesConfig.baseSourceID
+                )
+            }
         }
 
         // 2. Add overlay sources and layers

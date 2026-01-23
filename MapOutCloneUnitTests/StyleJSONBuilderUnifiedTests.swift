@@ -111,4 +111,84 @@ struct StyleJSONBuilderUnifiedTests {
         #expect(sources?[SourceID.contours.identifier] != nil)
         #expect(layerIDs.contains(LayerID.contour.identifier))
     }
+
+    // MARK: - Base Layer Injection Tests
+
+    /// Tests that vector base style injects base layers for render path.
+    @Test("buildStyle with vector base injects base layers for render")
+    func buildStyleWithVectorBaseInjectsBaseLayersForRender() throws {
+        let baseStyle: [String: Any] = [
+            "version": 8,
+            "name": "Liberty",
+            "sources": [
+                "openmaptiles": ["type": "vector", "tiles": ["https://tiles.com/{z}/{x}/{y}.pbf"]],
+            ],
+            "layers": [
+                ["id": "water", "type": "fill", "source": "openmaptiles"],
+                ["id": "roads", "type": "line", "source": "openmaptiles"],
+            ],
+        ]
+        let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
+
+        let data = try StyleJSONBuilder.buildStyle(
+            base: .vector(baseStyleData: baseData),
+            overlays: [],
+            configuration: MapLayerConfiguration(),
+            includeAllForDownload: false  // Render path
+        )
+
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+        let sources = json?["sources"] as? [String: Any]
+        let mainSource = sources?["openmaptiles"] as? [String: Any]
+
+        // Should have base layers
+        #expect(layerIDs.contains("water-base"))
+        #expect(layerIDs.contains("roads-base"))
+        // Original layers should still exist
+        #expect(layerIDs.contains("water"))
+        #expect(layerIDs.contains("roads"))
+        // Main source should have minzoom 7
+        #expect(mainSource?["minzoom"] as? Int == 7)
+    }
+
+    /// Tests that vector base style does NOT inject base layers for download path.
+    @Test("buildStyle with vector base skips base layers for download")
+    func buildStyleWithVectorBaseSkipsBaseLayersForDownload() throws {
+        let baseStyle: [String: Any] = [
+            "version": 8,
+            "name": "Liberty",
+            "sources": [
+                "openmaptiles": ["type": "vector", "tiles": ["https://tiles.com/{z}/{x}/{y}.pbf"]],
+            ],
+            "layers": [
+                ["id": "water", "type": "fill", "source": "openmaptiles"],
+                ["id": "roads", "type": "line", "source": "openmaptiles"],
+            ],
+        ]
+        let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
+
+        let data = try StyleJSONBuilder.buildStyle(
+            base: .vector(baseStyleData: baseData),
+            overlays: [],
+            configuration: MapLayerConfiguration(),
+            includeAllForDownload: true  // Download path
+        )
+
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+        let sources = json?["sources"] as? [String: Any]
+        let mainSource = sources?["openmaptiles"] as? [String: Any]
+
+        // Should NOT have base layers for download
+        #expect(!layerIDs.contains("water-base"))
+        #expect(!layerIDs.contains("roads-base"))
+        // Original layers should exist unchanged
+        #expect(layerIDs.contains("water"))
+        #expect(layerIDs.contains("roads"))
+        // Main source should NOT have minzoom constraint
+        #expect(mainSource?["minzoom"] == nil || mainSource?["minzoom"] as? Int == 0)
+    }
 }

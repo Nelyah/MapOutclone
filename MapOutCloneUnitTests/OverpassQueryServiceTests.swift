@@ -1,0 +1,158 @@
+import CoreLocation
+import Foundation
+import Testing
+
+@Suite("OverpassQueryService Tests")
+struct OverpassQueryServiceTests {
+    @Test("Query contains correct bbox format")
+    func queryFormat() {
+        let bounds = CoordinateBounds(
+            southwest: CLLocationCoordinate2D(latitude: 47.0, longitude: 8.0),
+            northeast: CLLocationCoordinate2D(latitude: 47.5, longitude: 8.5)
+        )
+
+        let query = OverpassQueryService.buildQuery(bounds: bounds)
+
+        #expect(query.contains("47.0,8.0,47.5,8.5"))
+        #expect(query.contains("[out:json]"))
+        #expect(query.contains("highway"))
+        #expect(query.contains("route"))
+    }
+
+    @Test("Parse response extracts trails correctly")
+    func parseResponse() throws {
+        let json = Data("""
+        {
+          "elements": [
+            {
+              "type": "way",
+              "id": 123456789,
+              "tags": {
+                "highway": "path",
+                "name": "Mountain Trail",
+                "surface": "gravel"
+              },
+              "geometry": [
+                {"lat": 47.0, "lon": 8.0},
+                {"lat": 47.1, "lon": 8.1}
+              ]
+            }
+          ]
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+
+        #expect(trails.count == 1)
+        #expect(trails[0].id == 123_456_789)
+        #expect(trails[0].name == "Mountain Trail")
+        #expect(trails[0].geometry.count == 2)
+        #expect(trails[0].supportsHiking == true)
+        #expect(trails[0].tags?["surface"] == "gravel")
+    }
+
+    @Test("Parse response handles relation type")
+    func parseRelation() throws {
+        let json = Data("""
+        {
+          "elements": [
+            {
+              "type": "relation",
+              "id": 987654,
+              "tags": {
+                "route": "hiking",
+                "name": "Long Distance Trail"
+              },
+              "members": [
+                {
+                  "type": "way",
+                  "geometry": [
+                    {"lat": 47.0, "lon": 8.0},
+                    {"lat": 47.2, "lon": 8.2}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+
+        #expect(trails.count == 1)
+        #expect(trails[0].isRelation == true)
+        #expect(trails[0].supportsHiking == true)
+    }
+
+    @Test("Parse response skips elements without geometry")
+    func parseSkipsEmptyGeometry() throws {
+        let json = Data("""
+        {
+          "elements": [
+            {
+              "type": "way",
+              "id": 111,
+              "tags": {
+                "highway": "path"
+              }
+            }
+          ]
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+
+        #expect(trails.isEmpty)
+    }
+
+    @Test("Activity types parsed correctly for cycling")
+    func activityTypesCycling() throws {
+        let json = Data("""
+        {
+          "elements": [
+            {
+              "type": "way",
+              "id": 222,
+              "tags": {
+                "highway": "cycleway"
+              },
+              "geometry": [
+                {"lat": 47.0, "lon": 8.0}
+              ]
+            }
+          ]
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+
+        #expect(trails.count == 1)
+        #expect(trails[0].supportsCycling == true)
+        #expect(trails[0].supportsHiking == false)
+    }
+
+    @Test("Activity types parsed correctly for bridleway")
+    func activityTypesBridleway() throws {
+        let json = Data("""
+        {
+          "elements": [
+            {
+              "type": "way",
+              "id": 333,
+              "tags": {
+                "highway": "bridleway"
+              },
+              "geometry": [
+                {"lat": 47.0, "lon": 8.0}
+              ]
+            }
+          ]
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+
+        #expect(trails.count == 1)
+        #expect(trails[0].supportsHorse == true)
+    }
+}

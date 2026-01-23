@@ -13,6 +13,9 @@ struct OfflineRegion: Identifiable, Codable, Equatable {
     var sizeBytes: Int64
     var state: DownloadState
 
+    /// Indicates whether trail data has been cached for this region.
+    var hasTrailData: Bool
+
     /// ID of the parent zoom 8 grid cell for grouping purposes.
     /// Used to organize downloaded regions in the UI.
     let parentCellID: String?
@@ -28,6 +31,7 @@ struct OfflineRegion: Identifiable, Codable, Equatable {
         downloadProgress: Double = 0,
         sizeBytes: Int64 = 0,
         state: DownloadState = .pending,
+        hasTrailData: Bool = false,
         parentCellID: String? = nil
     ) {
         self.id = id
@@ -40,6 +44,7 @@ struct OfflineRegion: Identifiable, Codable, Equatable {
         self.downloadProgress = downloadProgress
         self.sizeBytes = sizeBytes
         self.state = state
+        self.hasTrailData = hasTrailData
         self.parentCellID = parentCellID
     }
 

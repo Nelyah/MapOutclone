@@ -5,3 +5,6 @@ build
 
 # API Keys and Secrets
 **/Secrets.swift
+
+# Debug screenshots
+.screenshots/

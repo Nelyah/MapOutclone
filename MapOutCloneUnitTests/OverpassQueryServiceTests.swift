@@ -155,4 +155,43 @@ struct OverpassQueryServiceTests {
         #expect(trails.count == 1)
         #expect(trails[0].supportsHorse == true)
     }
+
+    @Test("Activity types parsed correctly for foot=designated")
+    func footDesignatedIsHiking() throws {
+        let json = Data("""
+        {
+            "elements": [{
+                "type": "way",
+                "id": 999,
+                "tags": {"foot": "designated", "highway": "track"},
+                "geometry": [{"lat": 47.0, "lon": 8.0}, {"lat": 47.1, "lon": 8.1}]
+            }]
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+
+        #expect(trails.count == 1)
+        #expect(trails[0].supportsHiking == true)
+        #expect(trails[0].supportsCycling == false)
+    }
+
+    @Test("Activity types parsed correctly for bicycle=yes")
+    func bicycleYesIsCycling() throws {
+        let json = Data("""
+        {
+            "elements": [{
+                "type": "way",
+                "id": 888,
+                "tags": {"bicycle": "yes", "highway": "track"},
+                "geometry": [{"lat": 47.0, "lon": 8.0}, {"lat": 47.1, "lon": 8.1}]
+            }]
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+
+        #expect(trails.count == 1)
+        #expect(trails[0].supportsCycling == true)
+    }
 }

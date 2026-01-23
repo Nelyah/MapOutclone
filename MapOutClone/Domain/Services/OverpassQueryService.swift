@@ -125,24 +125,40 @@ enum OverpassQueryService {
         )
     }
 
+    /// Determines activity type support from OSM tags.
+    ///
+    /// Checks highway, route, and access tags to determine which activities
+    /// the trail supports. Defaults to hiking if no specific tags match.
+    ///
+    /// - Parameter tags: Dictionary of OSM tags.
+    /// - Returns: ActivitySupport with flags for each activity type.
     private static func parseActivityTypes(_ tags: [String: String]?) -> ActivitySupport {
         guard let tags else { return ActivitySupport(hiking: true) }
 
         let highway = tags["highway"] ?? ""
         let route = tags["route"] ?? ""
+        let foot = tags["foot"] ?? ""
+        let bicycle = tags["bicycle"] ?? ""
+        let horse = tags["horse"] ?? ""
 
-        let hiking = highway == "path" || highway == "footway" ||
-            route == "hiking" || route == "foot"
-        let cycling = highway == "cycleway" || highway == "track" ||
-            route == "bicycle" || route == "mtb"
-        let horse = highway == "bridleway" || route == "horse"
+        var hiking = highway == "path" || highway == "footway" || highway == "steps" ||
+            route == "hiking" || route == "foot" ||
+            foot == "yes" || foot == "designated"
+
+        let cycling = highway == "cycleway" || route == "bicycle" || route == "mtb" ||
+            bicycle == "yes" || bicycle == "designated"
+
+        let horseRiding = highway == "bridleway" || route == "horse" ||
+            horse == "yes" || horse == "designated"
+
         let ski = route == "ski" || route == "piste"
 
         // Default to hiking if nothing else matches
-        if !hiking && !cycling && !horse && !ski {
-            return ActivitySupport(hiking: true)
+        if !hiking, !cycling, !horseRiding, !ski {
+            hiking = true
         }
-        return ActivitySupport(hiking: hiking, cycling: cycling, horse: horse, ski: ski)
+
+        return ActivitySupport(hiking: hiking, cycling: cycling, horse: horseRiding, ski: ski)
     }
 }
 
@@ -175,13 +191,13 @@ enum OverpassError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidResponse:
-            return "Invalid response from Overpass API"
+            "Invalid response from Overpass API"
         case .rateLimited:
-            return "Overpass API rate limit exceeded"
+            "Overpass API rate limit exceeded"
         case let .httpError(code):
-            return "Overpass API returned HTTP \(code)"
+            "Overpass API returned HTTP \(code)"
         case let .parseError(message):
-            return "Failed to parse Overpass response: \(message)"
+            "Failed to parse Overpass response: \(message)"
         }
     }
 }

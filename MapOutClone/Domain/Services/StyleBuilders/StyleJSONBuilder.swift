@@ -123,7 +123,8 @@ enum StyleJSONBuilder {
     static func addContoursToStyle(
         baseStyleData: Data,
         contourProvider: ContourTileProviding,
-        includeLayers: Bool
+        includeLayers: Bool,
+        includeAllForDownload: Bool = false
     ) throws -> Data {
         let overlays = OverlayRegistry.jsonOverlays(contourProvider: contourProvider)
         var config = MapLayerConfiguration()
@@ -133,7 +134,7 @@ enum StyleJSONBuilder {
             base: .vector(baseStyleData: baseStyleData),
             overlays: overlays,
             configuration: config,
-            includeAllForDownload: includeLayers
+            includeAllForDownload: includeAllForDownload
         )
     }
 

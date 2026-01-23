@@ -13,6 +13,8 @@
 		891987E12F14390000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987E02F14390000DF8FCA /* MapLibre */; };
 		89F2262C2F17A29C002113BC /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 89198A012F15000000DF0001 /* SnapshotTesting */; };
 		AB78401081939275AAB110B3 /* StyleDataFetching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80A44D79BF03536C0CB5DF6E /* StyleDataFetching.swift */; };
+		58887FAA95334D708E71176B /* BundledTilesConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB3B57F150E04FD096F44EEF /* BundledTilesConfig.swift */; };
+		A78CF785F9384666AB41CEF5 /* BundledTilesConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6347FD436F54E369F244D09 /* BundledTilesConfigTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -283,6 +285,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				58887FAA95334D708E71176B /* BundledTilesConfig.swift in Sources */,
 				57A54B55BE0A7EBCB8A6ABD9 /* StyleDataFetching.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -48,15 +48,15 @@ enum BundledTilesConfig {
         guard let mbtilesPath = Bundle.main.path(
             forResource: baseTilesMBTilesName,
             ofType: "mbtiles"
-        ) else {
+        ),
+            let url = URL(string: "mbtiles://\(mbtilesPath)")
+        else {
             return nil
         }
 
-        // Using force-unwrap is safe here: the URL format is hardcoded and valid
-        // swiftlint:disable:next force_unwrapping
         return MBTilesConfig(
             sourceID: baseSourceID,
-            mbtilesURL: URL(string: "mbtiles://\(mbtilesPath)")!,
+            mbtilesURL: url,
             maxZoom: 6
         )
     }

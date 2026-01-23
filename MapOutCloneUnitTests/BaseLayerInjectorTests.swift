@@ -195,4 +195,43 @@ struct BaseLayerInjectorTests {
         // Should use min(6, 4) = 4
         #expect(waterBase["maxzoom"] as? Int == 4)
     }
+
+    @Test("Handles style with no layers")
+    func handlesEmptyLayers() {
+        let style: [String: Any] = [
+            "version": 8,
+            "name": "Empty",
+            "sources": ["openmaptiles": ["type": "vector"]],
+        ]
+
+        let result = BaseLayerInjector.injectBaseLayers(
+            into: style,
+            sourceID: "openmaptiles",
+            baseSourceID: "openmaptiles-base"
+        )
+
+        // Should not crash and layers key should be absent or empty
+        let layers = result["layers"] as? [[String: Any]]
+        #expect(layers == nil || layers?.isEmpty == true)
+    }
+
+    @Test("Handles style with empty layers array")
+    func handlesEmptyLayersArray() {
+        let style: [String: Any] = [
+            "version": 8,
+            "name": "Empty",
+            "sources": ["openmaptiles": ["type": "vector"]],
+            "layers": [] as [[String: Any]],
+        ]
+
+        let result = BaseLayerInjector.injectBaseLayers(
+            into: style,
+            sourceID: "openmaptiles",
+            baseSourceID: "openmaptiles-base"
+        )
+
+        // Should not crash and return empty layers
+        let layers = result["layers"] as? [[String: Any]]
+        #expect(layers?.isEmpty == true)
+    }
 }

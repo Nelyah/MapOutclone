@@ -12,9 +12,9 @@ This document summarizes the issues encountered with MapLibre Native iOS (v6.22.
 
 **Evidence in Code:**
 ```swift
-// OfflineStyleLoader.swift:56-67
+// MapStyleManager - Style caching logic
 // "Regenerating changes file timestamp which breaks MLNOfflineStorage cache key matching"
-let modifiedStyleURL = cacheDirectory.appendingPathComponent("offline-style-v12.json")
+let modifiedStyleURL = cacheDirectory.appendingPathComponent("style-\(cacheKey).json")
 
 // Return existing file if valid - don't regenerate!
 if FileManager.default.fileExists(atPath: modifiedStyleURL.path) {
@@ -39,7 +39,7 @@ if FileManager.default.fileExists(atPath: modifiedStyleURL.path) {
 
 **Current Workaround:** Define all layers in the style JSON file itself, not programmatically:
 ```swift
-// OfflineStyleLoader.swift:102
+// StyleJSONBuilder - Style generation
 // "This ensures source and layers are both in JSON, which MapLibre handles reliably."
 ```
 
@@ -116,19 +116,21 @@ let contourLayerIDs = style.layers
 
 ---
 
-### 7. Style JSON Generation Scattered Across Codebase
+### 7. Style JSON Generation Consolidated
 
-**Problem:** Multiple classes generate or modify style JSON:
-- `OfflineStyleLoader` - Main offline style with layer splitting
-- `RasterStyleBuilder` - Raster/terrain styles
+**Previous Problem:** Multiple classes generated or modified style JSON in different ways.
 
 **Solution (Implemented):** `StyleJSONBuilder` centralizes all JSON generation:
 - `contourSourceJSON(using:)` - Contour source definition
 - `contourLayersJSON(using:)` - Contour layer definitions with LayerID consistency
 - `buildRasterStyle(...)` - Complete raster style with optional contours
 - `buildContourOnlyStyle(using:)` - Minimal contour-only style
+- `buildStyle(base:overlays:configuration:)` - Unified style builder for all style types
 
-Both `OfflineStyleLoader` and `RasterStyleBuilder` now delegate to `StyleJSONBuilder`.
+Supporting components:
+- `BaseLayerInjector` - Injects base layers for bundled MBTiles (zoom 0-6)
+- `BundledTilesConfig` - Configuration for bundled tile files
+- `RasterStyleBuilder` delegates to `StyleJSONBuilder`
 
 ---
 
@@ -140,18 +142,22 @@ Both `OfflineStyleLoader` and `RasterStyleBuilder` now delegate to `StyleJSONBui
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  ┌──────────────────┐     ┌──────────────────────────────┐     │
-│  │OfflineStyleLoader│────▶│ Style JSON (cached file)     │     │
-│  │  - Modify sources│     │ - Sources                    │     │
-│  │  - Add layers    │     │ - Layers (base + online)     │     │
-│  │  - Add contours  │     │ - Contour layers             │     │
-│  └──────────────────┘     └──────────────────────────────┘     │
+│  │ StyleJSONBuilder │────▶│ Style JSON (cached file)     │     │
+│  │  - buildStyle()  │     │ - Sources                    │     │
+│  │  - Overlay layers│     │ - Layers (base + online)     │     │
+│  └──────────────────┘     │ - Contour/hillshade layers   │     │
+│           │               └──────────────────────────────┘     │
+│           │                                                     │
+│  ┌──────────────────┐                                          │
+│  │ BaseLayerInjector│  Injects -base layers for zoom 0-6       │
+│  │ BundledTilesConfig│  MBTiles configuration                   │
+│  └──────────────────┘                                          │
 │           │                                                     │
 │           ▼                                                     │
 │  ┌──────────────────┐     ┌──────────────────────────────┐     │
 │  │MapLayerConfigurator────▶│ Post-load modifications     │     │
 │  │  - MBTiles source│     │ - Add mbtiles source        │     │
-│  │  - Hillshade     │     │ - Add hillshade layer       │     │
-│  │  - Verify contour│     │ - (contours now in JSON)    │     │
+│  │  - Hillshade DEM │     │ - Add hillshade DEM source  │     │
 │  └──────────────────┘     └──────────────────────────────┘     │
 │           │                                                     │
 │           ▼                                                     │
@@ -160,11 +166,11 @@ Both `OfflineStyleLoader` and `RasterStyleBuilder` now delegate to `StyleJSONBui
 │  │  - Call config   │  and chains all the above                │
 │  └──────────────────┘                                          │
 │                                                                 │
-│  PROBLEMS:                                                     │
-│  - Too many places modifying style                             │
-│  - Hard to reason about final style state                      │
-│  - Cache key coupling between download and display             │
-│  - Programmatic additions unreliable                           │
+│  IMPROVEMENTS:                                                  │
+│  - Centralized style generation in StyleJSONBuilder            │
+│  - Clear separation: JSON vs programmatic modifications        │
+│  - Base layer injection for bundled tiles (zoom 0-6)           │
+│  - PostLoadModifier protocol documents why things are post-load│
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -378,4 +384,4 @@ let contourMinor = LayerID(namespace: .contour, name: "line", variant: "minor")
 
 - MapLibre Native iOS: https://github.com/maplibre/maplibre-native
 - MLNOfflineStorage documentation
-- Project files: `OfflineStyleLoader.swift`, `MapLayerConfigurator.swift`, `MapView.swift`
+- Project files: `StyleJSONBuilder.swift`, `BaseLayerInjector.swift`, `BundledTilesConfig.swift`, `MapLayerConfigurator.swift`, `MapView.swift`

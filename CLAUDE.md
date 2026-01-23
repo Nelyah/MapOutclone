@@ -110,6 +110,8 @@ MapOutClone/
 - Repository pattern for data access
 - SwiftData for persistence (Tour/Route entities)
 - File-based JSON for Fog of War cell storage
+- Swift 5.9 `@Observable` for MapLayerConfiguration (distinct from ViewModels using `@MainActor ObservableObject`)
+- Extension files for large classes (e.g., OfflineManager+DownloadTracking.swift)
 
 **Map Integration:**
 - MapLibre Native (v6.22.1) via SPM
@@ -131,12 +133,29 @@ MapOutClone/
 **StyleOverlay Pattern:**
 - For optional visual overlays (contours, hillshade), use `StyleOverlay` protocol
 - Overlays are registered in `OverlayRegistry` and applied by `MapStyleManager`
-- Current overlays: `ContourOverlay`, `HillshadeOverlay`
+- Current overlays: `ContourOverlay`, `HillshadeOverlay`, `TrailsOverlay`
+
+**OverlayRegistry:**
+- Central registry for all StyleOverlay implementations
+- `allOverlays()`: All registered overlays
+- `jsonOverlays()`: Overlays contributing JSON to styles
+- `programmaticOverlays()`: Overlays requiring post-load creation
+- Factory pattern ensures consistent instantiation
 
 **StyleJSONBuilder Service:**
 - Centralizes all style JSON generation
-- Methods: `contourSourceJSON()`, `contourLayersJSON()`, `buildRasterStyle()`, `buildContourOnlyStyle()`
-- Both `OfflineStyleLoader` and `RasterStyleBuilder` delegate to it
+- Methods: `contourSourceJSON()`, `contourLayersJSON()`, `buildRasterStyle()`, `buildContourOnlyStyle()`, `buildStyle()`
+- `RasterStyleBuilder` and `MapStyleManager` delegate to it for style generation
+
+**BaseLayerInjector:**
+- Injects base layers for bundled MBTiles (zoom 0-6) into vector styles
+- Creates `-base` suffix layers referencing bundled tile source
+- Applied in render path only (not download path) via `StyleJSONBuilder.buildStyle()`
+
+**BundledTilesConfig:**
+- Configuration for bundled `world-base.mbtiles` file
+- Provides `hasBaseTiles` check and `mbtilesConfig` accessor
+- Used by `MBTilesSourceModifier` and `BaseLayerInjector`
 
 **MapLibre Pitfalls to Avoid:**
 1. **Cache Key Sensitivity**: Never regenerate style files unnecessarily - timestamp changes break MLNOfflineStorage cache matching
@@ -151,6 +170,52 @@ MapOutClone/
 4. If must be programmatic: Create new `PostLoadModifier` with documented reason
 
 See `docs/MapLibre-Issues-And-Architecture.md` for detailed documentation.
+
+### MapLayerConfiguration
+
+`@Observable` class managing layer visibility toggles:
+- Flags: contours, hillshade, hikingTrails, cyclingTrails, horseTrails, skiTrails
+- `cacheKey` property for style file versioning per configuration
+- Persisted to UserDefaults key `"MapLayerConfiguration"`
+- Used by MapStyleManager to generate render vs. download style URLs
+
+### Trail Management System
+
+**Core Components:**
+- `CachedTrail` - Pre-fetched trail data with geometry, activity support (hiking/cycling/horse/ski), and spatial methods (`isNear()`, `distanceFromPoint()`)
+- `OverpassQueryService` - Enum-based service fetching trails from Overpass API with rate-limit handling
+- `TrailRepository` / `FileTrailRepository` - Repository pattern storing trails per region in `Documents/trails/{regionId}/trails.json`
+
+**Provider Pattern:**
+- `TrailTileProviding` protocol for swappable trail data sources
+- `OpenFreeMapTrailProvider` - Current implementation using OpenMapTiles schema with activity filters
+- `TrailsOverlay` - StyleOverlay for rendering trails (orange dashed lines at minzoom 12)
+
+**Trail Data Workflow:**
+1. User downloads offline region
+2. OfflineManager fetches trails via OverpassQueryService
+3. Trails persisted via FileTrailRepository
+4. OfflineRegion.hasTrailData flag updated
+5. TrailsOverlay renders when layer enabled
+
+### Supporting Services
+
+**GPXGenerator** (`Domain/Services/GPXGenerator.swift`)
+- Enum-based service generating GPX 1.1 compliant XML
+- Takes CachedTrail + optional elevation profile
+- Used by TrailDetailSheet for export workflow
+
+**ElevationService** (`Domain/Services/ElevationService.swift`)
+- Generates elevation profiles from AWS Terrain Tiles (Terrarium encoding)
+- Works fully offline using MLNOfflineStorage cached DEM data
+- Uses z14 zoom level (~30m resolution)
+
+### OfflineManager Extensions
+
+The OfflineManager uses Swift file extensions for separation of concerns:
+
+- **OfflineManager+DownloadTracking.swift** - Pack progress observation via NotificationCenter, completion state transitions
+- **OfflineManager+Sync.swift** - Syncs stored regions with MLNOfflineStorage on app launch, logs pack state for debugging
 
 ### Test Framework
 

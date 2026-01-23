@@ -44,10 +44,10 @@ This project uses a centralized architecture for MapLibre style and layer manage
 
 ### Style Lifecycle
 
-1. **Style JSON Creation** (`OfflineStyleLoader.createOfflineStyle()`)
-   - Load bundled style JSON
-   - Modify sources for offline (split zoom ranges)
-   - Add contour source/layers via StyleJSONBuilder
+1. **Style JSON Creation** (`StyleJSONBuilder.buildStyle()`)
+   - Load bundled style JSON or use raster base
+   - Inject base layers for bundled MBTiles (zoom 0-6) via `BaseLayerInjector`
+   - Apply overlay layers (contours, hillshade, trails) per configuration
    - Cache to file with stable filename (cache key stability!)
 
 2. **Post-Load Modifications** (`MapLayerConfigurator.applyPostLoadModifications(to:)`)

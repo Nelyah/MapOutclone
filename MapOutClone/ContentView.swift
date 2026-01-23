@@ -6,6 +6,7 @@
 //
 
 import CoreLocation
+import os
 import SwiftUI
 import UIKit
 
@@ -42,6 +43,8 @@ struct ContentView: View {
     @State private var currentMapZoom: Double = 8
     @State private var selectedTrail: CachedTrail?
     @State private var showTrailSheet = false
+    @State private var exportError: String?
+    @State private var showingExportError = false
 
     // MARK: - Initialization
 
@@ -168,6 +171,11 @@ struct ContentView: View {
                 }
             }
         }
+        .alert("Export Failed", isPresented: $showingExportError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(exportError ?? "Unknown error")
+        }
     }
 
     /// Loading view shown while preparing the initial style.
@@ -266,24 +274,30 @@ struct ContentView: View {
 
     // MARK: - GPX Export
 
-    /// Exports the trail as a GPX file via the system share sheet.
+    /// Exports the trail as a GPX file and presents the share sheet.
     ///
-    /// Creates a temporary GPX file from the trail data and presents
-    /// a UIActivityViewController to allow the user to share or save it.
+    /// Uses the trail ID as filename to avoid filesystem issues with special characters.
+    /// Shows an error alert if the export fails.
     ///
-    /// - Parameter trail: The trail to export as GPX.
+    /// - Parameter trail: The trail to export.
     private func exportGPX(_ trail: CachedTrail) {
         let gpxData = GPXGenerator.generate(from: trail)
-        let filename = "\(trail.name ?? "trail")-\(trail.id).gpx"
-
+        let filename = "trail-\(trail.id).gpx"
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
-        try? gpxData.write(to: tempURL)
 
-        let activityVC = UIActivityViewController(activityItems: [tempURL], applicationActivities: nil)
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let rootVC = windowScene.windows.first?.rootViewController
-        {
-            rootVC.present(activityVC, animated: true)
+        do {
+            try gpxData.write(to: tempURL, options: .atomic)
+
+            let activityVC = UIActivityViewController(activityItems: [tempURL], applicationActivities: nil)
+            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+               let rootVC = windowScene.windows.first?.rootViewController
+            {
+                rootVC.present(activityVC, animated: true)
+            }
+        } catch {
+            AppLogger.map.error("GPX export failed: \(error.localizedDescription)")
+            exportError = "Failed to export trail: \(error.localizedDescription)"
+            showingExportError = true
         }
     }
 }

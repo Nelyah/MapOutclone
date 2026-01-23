@@ -103,6 +103,10 @@ struct MapView: UIViewRepresentable {
         let completedRegionsCount = regionsSnapshot.filter { $0.state == .complete }.count
         context.coordinator.completedRegionsCount = completedRegionsCount
 
+        // DEBUG: Log region states on each update
+        let regionStates = regionsSnapshot.map { "\($0.id.uuidString.prefix(8)):\($0.state)" }
+        AppLogger.offline.notice("🔍 updateUIView: regions=\(regionStates.joined(separator: ", ")), complete=\(completedRegionsCount)")
+
         // Check if style or layer configuration needs to change
         if context.coordinator.shouldReloadStyle(for: styleManager) {
             context.coordinator.currentStyle = styleManager.currentStyle
@@ -148,12 +152,6 @@ struct MapView: UIViewRepresentable {
         /// Reference to the map view for coordinate conversion.
         weak var mapView: MLNMapView?
 
-        /// Cached trails for the active region (loaded on first tap).
-        var cachedTrails: [CachedTrail]?
-
-        /// The currently active offline region ID for trail lookup.
-        var activeRegionId: UUID?
-
         private let styleManager: MapStyleManager
         private let trailRepository: TrailRepository
         private var lastGrayscaleState = false
@@ -195,46 +193,61 @@ struct MapView: UIViewRepresentable {
 
         // MARK: - Trail Tap Detection
 
-        /// Handles tap gestures to detect trail taps.
+        /// Handles tap gesture to detect trail selection.
+        ///
+        /// Converts the tap point to a map coordinate and searches for nearby trails
+        /// in the region containing that coordinate.
         ///
         /// - Parameter gesture: The tap gesture recognizer.
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
             guard gesture.state == .ended else { return }
-            guard let mapView = mapView else { return }
+            guard let mapView else { return }
 
             let point = gesture.location(in: mapView)
             let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
+            let config = currentLayerConfiguration
 
-            if let trail = findTrailAtCoordinate(coordinate, configuration: currentLayerConfiguration) {
-                DispatchQueue.main.async { [weak self] in
-                    self?.onTrailTapped?(trail)
+            Task {
+                if let trail = await findTrailAtCoordinateAsync(coordinate, configuration: config) {
+                    await MainActor.run {
+                        onTrailTapped?(trail)
+                    }
                 }
             }
         }
 
-        /// Finds the closest trail to the tapped coordinate.
+        /// Finds the first completed region with trail data containing the coordinate.
+        private func findRegionWithTrails(at coordinate: CLLocationCoordinate2D) -> UUID? {
+            guard let regions = offlineManager?.regions else { return nil }
+
+            return regions
+                .filter { $0.state == .complete && $0.hasTrailData }
+                .filter { $0.bounds.contains(coordinate) }
+                .first?.id
+        }
+
+        /// Finds the closest trail to the tapped coordinate asynchronously.
         ///
-        /// Uses cached trails when available, loading them on first tap for the active region.
-        /// Filters trails based on the current layer configuration (hiking, cycling, etc.).
+        /// Loads trails from the region containing the coordinate, filters by
+        /// configuration and proximity, then returns the closest match.
         ///
         /// - Parameters:
         ///   - coordinate: The tapped map coordinate.
         ///   - configuration: The current map layer configuration for filtering.
         /// - Returns: The closest matching trail within tap threshold, or nil if none found.
-        func findTrailAtCoordinate(
+        private func findTrailAtCoordinateAsync(
             _ coordinate: CLLocationCoordinate2D,
             configuration: MapLayerConfiguration
-        ) -> CachedTrail? {
-            guard let regionId = activeRegionId else { return nil }
+        ) async -> CachedTrail? {
+            guard let regionId = findRegionWithTrails(at: coordinate) else { return nil }
 
-            // Load trails if not cached
-            if cachedTrails == nil {
-                cachedTrails = try? trailRepository.loadTrails(for: regionId)
-            }
+            // Load trails off main thread
+            let trails: [CachedTrail]? = await Task.detached { [trailRepository] in
+                try? trailRepository.loadTrails(for: regionId)
+            }.value
 
-            guard let trails = cachedTrails else { return nil }
+            guard let trails else { return nil }
 
-            // Filter by configuration and proximity, then find closest
             return trails
                 .filter { $0.matches(configuration) }
                 .filter { $0.isNear(coordinate) }

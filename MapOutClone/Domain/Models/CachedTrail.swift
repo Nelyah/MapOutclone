@@ -1,6 +1,10 @@
 import CoreLocation
 
 /// Coordinate for trail geometry, optimized for Codable serialization.
+///
+/// Uses separate `lat` and `lon` properties instead of `CLLocationCoordinate2D`
+/// for more efficient JSON encoding and smaller file sizes when storing
+/// many coordinates in trail geometry arrays.
 struct Coordinate: Codable, Equatable {
     let lat: Double
     let lon: Double

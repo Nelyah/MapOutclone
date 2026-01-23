@@ -121,39 +121,4 @@ struct OfflineNetworkBlockerTests {
             url.contains("/{z}/{x}/{y}")
         #expect(!wouldBlock, "Elevation tiles should not be blocked")
     }
-
-    // MARK: - Integration with OfflineStyleLoader
-
-    @Test("OfflineStyleLoader creates hybrid sources")
-    func offlineStyleHasHybridSources() throws {
-        // Skip if no bundled resources (CI environment)
-        guard OfflineStyleLoader.hasBaseTiles else {
-            return
-        }
-
-        guard let styleURL = OfflineStyleLoader.offlineStyleURL() else {
-            Issue.record("Failed to create offline style URL")
-            return
-        }
-
-        let data = try Data(contentsOf: styleURL)
-        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        let sources = json?["sources"] as? [String: Any]
-
-        // Should have both base and online sources
-        #expect(sources?["openmaptiles-base"] != nil, "Should have base source")
-        #expect(sources?["openmaptiles"] != nil, "Should have online source")
-
-        // Base source should point to mbtiles
-        if let baseSource = sources?["openmaptiles-base"] as? [String: Any] {
-            let url = baseSource["url"] as? String ?? ""
-            #expect(url.hasPrefix("mbtiles://"), "Base source should use mbtiles URL")
-            #expect(baseSource["maxzoom"] as? Int == 6, "Base source should have maxzoom 6")
-        }
-
-        // Online source should have minzoom 7
-        if let onlineSource = sources?["openmaptiles"] as? [String: Any] {
-            #expect(onlineSource["minzoom"] as? Int == 7, "Online source should have minzoom 7")
-        }
-    }
 }

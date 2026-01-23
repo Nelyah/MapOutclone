@@ -8,7 +8,7 @@ import Foundation
 /// - Source IDs for vector tiles
 ///
 /// This config is used by `MBTilesSourceModifier` and `BaseLayerInjector`
-/// to set up offline rendering without depending on `OfflineStyleLoader`.
+/// to set up offline rendering.
 enum BundledTilesConfig {
     // MARK: - Constants
 

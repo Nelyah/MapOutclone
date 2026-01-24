@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A09AF2E6BDF24DBA9F663EF4 /* TestContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D7F0C00E38B42C3A371A638 /* TestContourProvider.swift */; };
-
 		0C271D444FCF49A182778EA2 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = 8933A1CD2F24F16F00CD61EC /* fonts */; };
 		57A54B55BE0A7EBCB8A6ABD9 /* StyleDataFetching.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB294D7D84DEE8440A9661A0 /* StyleDataFetching.swift */; };
 		58887FAA95334D708E71176B /* (null) in Sources */ = {isa = PBXBuildFile; };
@@ -62,7 +60,6 @@
 		8933A11E2F24F0C200CD61EC /* GPXGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B02F24F0C200CD61EC /* GPXGenerator.swift */; };
 		8933A11F2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */; };
 		8933A1202F24F0C200CD61EC /* GridCellProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */; };
-		8933A1212F24F0C200CD61EC /* MapTilerContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B32F24F0C200CD61EC /* MapTilerContourProvider.swift */; };
 		8933A1222F24F0C200CD61EC /* OverlayRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */; };
 		8933A1232F24F0C200CD61EC /* OverpassQueryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */; };
 		8933A1242F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */; };
@@ -129,7 +126,6 @@
 		8933A17D2F24F0C200CD61EC /* GPXGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B02F24F0C200CD61EC /* GPXGenerator.swift */; };
 		8933A17E2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */; };
 		8933A17F2F24F0C200CD61EC /* GridCellProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */; };
-		8933A1802F24F0C200CD61EC /* MapTilerContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B32F24F0C200CD61EC /* MapTilerContourProvider.swift */; };
 		8933A1812F24F0C200CD61EC /* OverlayRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */; };
 		8933A1822F24F0C200CD61EC /* OverpassQueryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */; };
 		8933A1832F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */; };
@@ -167,6 +163,7 @@
 		8933A1AF2F24F0C200CD61EC /* world-base.mbtiles in Resources */ = {isa = PBXBuildFile; fileRef = 8933A0CD2F24F0C200CD61EC /* world-base.mbtiles */; };
 		8933A1B02F24F0C200CD61EC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8933A0EE2F24F0C200CD61EC /* Assets.xcassets */; };
 		89F2262C2F17A29C002113BC /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 89198A012F15000000DF0001 /* SnapshotTesting */; };
+		A09AF2E6BDF24DBA9F663EF4 /* TestContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D7F0C00E38B42C3A371A638 /* TestContourProvider.swift */; };
 		AB78401081939275AAB110B3 /* StyleDataFetching.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80A44D79BF03536C0CB5DF6E /* StyleDataFetching.swift */; };
 /* End PBXBuildFile section */
 
@@ -181,8 +178,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		9D7F0C00E38B42C3A371A638 /* TestContourProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TestContourProvider.swift; path = MapOutCloneTests/Helpers/TestContourProvider.swift; sourceTree = "<group>"; };
-
 		2D174407A58D87DEE194B12B /* MockStyleDataFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MockStyleDataFetcher.swift; path = MapOutCloneUnitTests/Mocks/MockStyleDataFetcher.swift; sourceTree = SOURCE_ROOT; };
 		80A44D79BF03536C0CB5DF6E /* StyleDataFetching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StyleDataFetching.swift; path = MapOutClone/Domain/Protocols/StyleDataFetching.swift; sourceTree = SOURCE_ROOT; };
 		81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThunderforestContourProvider.swift; sourceTree = "<group>"; };
@@ -236,7 +231,6 @@
 		8933A0B02F24F0C200CD61EC /* GPXGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPXGenerator.swift; sourceTree = "<group>"; };
 		8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrayscaleOverlayService.swift; sourceTree = "<group>"; };
 		8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridCellProvider.swift; sourceTree = "<group>"; };
-		8933A0B32F24F0C200CD61EC /* MapTilerContourProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapTilerContourProvider.swift; sourceTree = "<group>"; };
 		8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayRegistry.swift; sourceTree = "<group>"; };
 		8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverpassQueryService.swift; sourceTree = "<group>"; };
 		8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileSizeEstimator.swift; sourceTree = "<group>"; };
@@ -273,6 +267,7 @@
 		8933A0F02F24F0C200CD61EC /* MapOutCloneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapOutCloneApp.swift; sourceTree = "<group>"; };
 		8933A0F12F24F0C200CD61EC /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
 		8933A1CD2F24F16F00CD61EC /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = fonts; sourceTree = "<group>"; };
+		9D7F0C00E38B42C3A371A638 /* TestContourProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TestContourProvider.swift; path = MapOutCloneTests/Helpers/TestContourProvider.swift; sourceTree = "<group>"; };
 		FB294D7D84DEE8440A9661A0 /* StyleDataFetching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StyleDataFetching.swift; path = MapOutClone/Domain/Protocols/StyleDataFetching.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -327,6 +322,7 @@
 				FB294D7D84DEE8440A9661A0 /* StyleDataFetching.swift */,
 				80A44D79BF03536C0CB5DF6E /* StyleDataFetching.swift */,
 				2D174407A58D87DEE194B12B /* MockStyleDataFetcher.swift */,
+				8933A85B2F25284B00CD61EC /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -472,7 +468,6 @@
 				8933A0B02F24F0C200CD61EC /* GPXGenerator.swift */,
 				8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */,
 				8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */,
-				8933A0B32F24F0C200CD61EC /* MapTilerContourProvider.swift */,
 				81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */,
 				8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */,
 				8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */,
@@ -606,6 +601,14 @@
 				8933A0F12F24F0C200CD61EC /* MapView.swift */,
 			);
 			path = MapOutClone;
+			sourceTree = "<group>";
+		};
+		8933A85B2F25284B00CD61EC /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				9D7F0C00E38B42C3A371A638 /* TestContourProvider.swift */,
+			);
+			name = "Recovered References";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -811,7 +814,6 @@
 				8933A17D2F24F0C200CD61EC /* GPXGenerator.swift in Sources */,
 				8933A17E2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */,
 				8933A17F2F24F0C200CD61EC /* GridCellProvider.swift in Sources */,
-				8933A1802F24F0C200CD61EC /* MapTilerContourProvider.swift in Sources */,
 				81A1364F40BD4006AC8D63FF /* ThunderforestContourProvider.swift in Sources */,
 				8933A1812F24F0C200CD61EC /* OverlayRegistry.swift in Sources */,
 				8933A1822F24F0C200CD61EC /* OverpassQueryService.swift in Sources */,
@@ -852,8 +854,8 @@
 		891987E82F14390000DF8FCA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (				A09AF2E6BDF24DBA9F663EF4 /* TestContourProvider.swift in Sources */,
-
+			files = (
+				A09AF2E6BDF24DBA9F663EF4 /* TestContourProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -907,7 +909,6 @@
 				8933A11E2F24F0C200CD61EC /* GPXGenerator.swift in Sources */,
 				8933A11F2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */,
 				8933A1202F24F0C200CD61EC /* GridCellProvider.swift in Sources */,
-				8933A1212F24F0C200CD61EC /* MapTilerContourProvider.swift in Sources */,
 				81A1364F40BD4006AC8D63FD /* ThunderforestContourProvider.swift in Sources */,
 				8933A1222F24F0C200CD61EC /* OverlayRegistry.swift in Sources */,
 				8933A1232F24F0C200CD61EC /* OverpassQueryService.swift in Sources */,

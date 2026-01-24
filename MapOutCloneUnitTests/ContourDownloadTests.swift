@@ -86,4 +86,26 @@ struct ContourDownloadTests {
         let layers = styleJSON?["layers"] as? [[String: Any]] ?? []
         #expect(layers.count == 3, "Should have exactly 3 contour layers")
     }
+
+    /// Verify that the default contour provider in production is ThunderforestContourProvider.
+    /// This confirms the production code switch from MapTiler to Thunderforest.
+    @Test("Production MapStyleManager uses Thunderforest contour provider")
+    func productionMapStyleManagerUsesThunderforestContourProvider() throws {
+        // Create manager with default (production) dependencies
+        let manager = MapStyleManager()
+
+        // Get the download style URL for terrain (raster style)
+        let url = try manager.downloadStyleURL(for: .terrain)
+
+        // Read the generated style JSON file
+        let data = try Data(contentsOf: url)
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let sources = json?["sources"] as? [String: Any]
+        let contourSource = sources?[SourceID.contours.identifier] as? [String: Any]
+        let tileJSONURL = contourSource?["url"] as? String
+
+        // Verify it uses Thunderforest (not MapTiler)
+        #expect(tileJSONURL?.contains("tile.thunderforest.com") == true)
+        #expect(tileJSONURL?.contains("thunderforest.outdoors-v2.json") == true)
+    }
 }

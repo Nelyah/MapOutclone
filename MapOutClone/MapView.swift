@@ -287,7 +287,7 @@ struct MapView: UIViewRepresentable {
             MapLayerConfigurator.applyPostLoadModifications(
                 to: style,
                 configuration: configuration,
-                contourProvider: MapTilerContourProvider()
+                contourProvider: ThunderforestContourProvider()
             )
 
             MapLayerConfigurator.verifyContourLayers(in: style)

@@ -63,7 +63,7 @@ final class MapStyleManager: MapStyleProviding {
     /// Creates a style manager with default dependencies.
     init() {
         styleFileManager = DefaultStyleFileManager()
-        contourProvider = MapTilerContourProvider()
+        contourProvider = ThunderforestContourProvider()
         styleDataFetcher = URLSessionStyleDataFetcher()
         userDefaults = .standard
         loadConfiguration()

@@ -10,7 +10,8 @@ final class DefaultStyleFileManager: StyleFileManaging {
 
     /// Current schema version. Bump to invalidate all cached styles.
     /// v2: Removed minzoom/maxzoom from contour layers to allow overzooming.
-    private static let schemaVersion = 2
+    /// v3: Local fonts bundled - forces regeneration of cached styles.
+    private static let schemaVersion = 3
 
     /// Creates a style file manager.
     ///

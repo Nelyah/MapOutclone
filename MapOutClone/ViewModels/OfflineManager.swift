@@ -6,6 +6,7 @@ import os
 
 /// Manages offline map regions including downloading, storage, and retrieval.
 @Observable
+@MainActor
 final class OfflineManager: OfflineManaging {
     // MARK: - Properties
 

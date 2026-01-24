@@ -12,7 +12,8 @@ final class DefaultStyleFileManager: StyleFileManaging {
     /// v2: Removed minzoom/maxzoom from contour layers to allow overzooming.
     /// v3: Local fonts bundled - forces regeneration of cached styles.
     /// v4: Switched contour provider from MapTiler to Thunderforest.
-    private static let schemaVersion = 4
+    /// v5: Expanded bundled fonts from 0-1023 to 0-2047 for better international support.
+    private static let schemaVersion = 5
 
     /// Creates a style file manager.
     ///

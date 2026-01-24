@@ -268,15 +268,19 @@ final class OfflineManager: OfflineManaging {
         }
 
         // Await trail download result and save if successful
+        // IMPORTANT: Re-read region from array to avoid overwriting state changes
+        // made by pack progress observer while trails were downloading.
         if let trails = await trailResult {
             do {
-                try trailRepository.saveTrails(trails, for: mutableRegion.id)
-                mutableRegion.hasTrailData = true
-                updateRegion(mutableRegion)
-                saveRegionsToStorage()
-                AppLogger.offline.info(
-                    "📦 Saved \(trails.count) trails for region \(mutableRegion.name)"
-                )
+                try trailRepository.saveTrails(trails, for: region.id)
+                // Update only the hasTrailData flag, preserving current state
+                if let index = regions.firstIndex(where: { $0.id == region.id }) {
+                    regions[index].hasTrailData = true
+                    saveRegionsToStorage()
+                    AppLogger.offline.info(
+                        "📦 Saved \(trails.count) trails for region \(self.regions[index].name)"
+                    )
+                }
             } catch {
                 AppLogger.offline.error("Failed to save trails: \(error.localizedDescription)")
             }

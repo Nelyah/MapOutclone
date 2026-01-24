@@ -19,7 +19,7 @@ enum BundledFontsConfig {
     /// for advanced typography. These will fall back to network if available.
     static let bundledRanges = [
         "0-255", "256-511", "512-767", "768-1023",
-        "1024-1279", "1280-1535", "1536-1791", "1792-2047"
+        "1024-1279", "1280-1535", "1536-1791", "1792-2047",
     ]
 
     /// Returns true if bundled fonts are available.

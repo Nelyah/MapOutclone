@@ -6,8 +6,8 @@ FONTS_DIR="MapOutClone/Resources/fonts"
 BASE_URL="https://tiles.openfreemap.org/fonts"
 FONT_STACKS=("Noto Sans Regular" "Noto Sans Italic" "Noto Sans Bold")
 
-# Character ranges: 0-1023 covers Basic Latin through Greek
-RANGES=("0-255" "256-511" "512-767" "768-1023")
+# Ranges 0-2047: Latin, Greek, Cyrillic, Arabic, Hebrew, Thai, and more
+RANGES=("0-255" "256-511" "512-767" "768-1023" "1024-1279" "1280-1535" "1536-1791" "1792-2047")
 
 mkdir -p "$FONTS_DIR"
 

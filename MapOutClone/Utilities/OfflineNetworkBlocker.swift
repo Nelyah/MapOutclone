@@ -66,6 +66,45 @@ import os
             debugLogger.log(message)
         }
 
+        // MARK: - Active Download Tracking
+
+        /// Active download regions.
+        /// TODO: Task 4 will implement per-region filtering using these.
+        private var activeDownloads: Set<UUID> = []
+
+        /// Registers a region as actively downloading.
+        /// Tile requests within this region's bounds and zoom range will be allowed.
+        ///
+        /// - Parameters:
+        ///   - regionID: Unique identifier for the region
+        ///   - bounds: Geographic bounds of the region
+        ///   - minZoom: Minimum zoom level for the download
+        ///   - maxZoom: Maximum zoom level for the download
+        func addActiveDownload(regionID: UUID, bounds: CoordinateBounds, minZoom: Int, maxZoom: Int) {
+            blockingLock.lock()
+            activeDownloads.insert(regionID)
+            blockingLock.unlock()
+            Self.logger.notice("📥 Active download added: \(regionID), total: \(self.activeDownloads.count)")
+        }
+
+        /// Removes a region from the active download set.
+        /// Tile requests for this region will be blocked after removal.
+        ///
+        /// - Parameter regionID: Unique identifier for the region to remove
+        func removeActiveDownload(regionID: UUID) {
+            blockingLock.lock()
+            activeDownloads.remove(regionID)
+            blockingLock.unlock()
+            Self.logger.notice("📤 Active download removed: \(regionID), remaining: \(self.activeDownloads.count)")
+        }
+
+        /// Whether any downloads are currently active.
+        var hasActiveDownloads: Bool {
+            blockingLock.lock()
+            defer { blockingLock.unlock() }
+            return !activeDownloads.isEmpty
+        }
+
         // MARK: - MLNNetworkConfigurationDelegate
 
         /// Intercepts outgoing network requests.
@@ -166,10 +205,30 @@ import os
             }
         }
 
+        /// Track active downloads (stub - not used in unit tests).
+        private var activeDownloads: Set<UUID> = []
+
         private init() {}
 
         static func configure() {
             // No-op in unit tests
+        }
+
+        // MARK: - NetworkBlockingPolicy (stub implementations)
+
+        /// Registers a region as actively downloading (stub - no-op in unit tests).
+        func addActiveDownload(regionID: UUID, bounds: CoordinateBounds, minZoom: Int, maxZoom: Int) {
+            activeDownloads.insert(regionID)
+        }
+
+        /// Removes a region from the active download set (stub - no-op in unit tests).
+        func removeActiveDownload(regionID: UUID) {
+            activeDownloads.remove(regionID)
+        }
+
+        /// Whether any downloads are currently active.
+        var hasActiveDownloads: Bool {
+            !activeDownloads.isEmpty
         }
     }
 #endif

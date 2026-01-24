@@ -22,6 +22,6 @@ struct BundledFontsConfigTests {
     @Test("Bundled ranges cover basic Latin")
     func bundledRangesCoverBasicLatin() {
         #expect(BundledFontsConfig.bundledRanges.contains("0-255"))
-        #expect(BundledFontsConfig.bundledRanges.count >= 4)
+        #expect(BundledFontsConfig.bundledRanges.count == 8, "Should bundle 8 ranges (0-2047)")
     }
 }

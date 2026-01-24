@@ -125,6 +125,13 @@
             // For active or inactive packs, observe progress
             // (inactive packs will resume when download mode is enabled)
             if pack.state == .active || pack.state == .inactive {
+                // Register with network blocker for per-region filtering
+                OfflineNetworkBlocker.shared.addActiveDownload(
+                    regionID: storedRegion.id,
+                    bounds: storedRegion.bounds,
+                    minZoom: storedRegion.minZoom,
+                    maxZoom: storedRegion.maxZoom
+                )
                 observePackProgress(pack, for: storedRegion.id)
                 if storedRegion.state != .downloading {
                     storedRegion.state = .downloading

@@ -48,14 +48,17 @@
                 if let observer = removePackObserver(for: regionID) {
                     NotificationCenter.default.removeObserver(observer)
                 }
-                if region.state != .complete {
-                    region.state = .complete
-                    region.downloadProgress = 1.0
-                }
-                saveRegionsToStorage()
+                region.state = .complete
+                region.downloadProgress = 1.0
             }
 
+            // IMPORTANT: Update array FIRST, then persist
+            // (region is a struct, so we must update the array before saving)
             updateRegion(region)
+
+            if pack.state == .complete {
+                saveRegionsToStorage()
+            }
         }
     }
 #endif

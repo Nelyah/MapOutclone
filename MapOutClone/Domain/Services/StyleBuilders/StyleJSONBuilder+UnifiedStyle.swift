@@ -52,6 +52,12 @@ extension StyleJSONBuilder {
             }
         }
 
+        // 1.5. Replace remote glyphs URL with local bundle path (vector styles only)
+        // Raster styles don't have a glyphs property - only vector styles need fonts
+        if case .vector = base, let localGlyphsURL = BundledFontsConfig.localGlyphsURLTemplate {
+            styleDict["glyphs"] = localGlyphsURL
+        }
+
         // 2. Add overlay sources and layers
         var sources = styleDict["sources"] as? [String: Any] ?? [:]
         var layers = styleDict["layers"] as? [[String: Any]] ?? []

@@ -131,4 +131,13 @@ final class MockOfflineManager: OfflineManaging {
         coordinate _: CLLocationCoordinate2D,
         style _: MapStyle
     ) -> [OfflineRegion] { [] }
+
+    // MARK: - Retry Mechanism
+
+    @discardableResult
+    func retryTrailDownload(for _: OfflineRegion) async -> Bool { false }
+
+    func retryAllMissingTrailDownloads() async -> Int { 0 }
+
+    func retryFailedDownload(_: OfflineRegion) async throws {}
 }

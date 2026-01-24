@@ -66,4 +66,17 @@ final class ScreenshotOfflineManager: OfflineManaging {
             $0.bounds.contains(coordinate) && $0.style == style
         }
     }
+
+    // MARK: - Retry Mechanism
+
+    @discardableResult
+    func retryTrailDownload(for _: OfflineRegion) async -> Bool {
+        false
+    }
+
+    func retryAllMissingTrailDownloads() async -> Int {
+        0
+    }
+
+    func retryFailedDownload(_: OfflineRegion) async throws {}
 }

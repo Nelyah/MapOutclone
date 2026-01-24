@@ -20,9 +20,9 @@
 		8933A0F52F24F0C200CD61EC /* FileTrailRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A07D2F24F0C200CD61EC /* FileTrailRepository.swift */; };
 		8933A0F62F24F0C200CD61EC /* InMemoryOfflineRegionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A07E2F24F0C200CD61EC /* InMemoryOfflineRegionRepository.swift */; };
 		8933A0F72F24F0C200CD61EC /* StyleFileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0802F24F0C200CD61EC /* StyleFileManager.swift */; };
-		8933A0F92F24F0C200CD61EC /* BundledFontsConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0852F24F0C200CD61EC /* BundledFontsConfig.swift */; };
 		8933A0FA2F24F0C200CD61EC /* BundledTilesConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0862F24F0C200CD61EC /* BundledTilesConfig.swift */; };
 		8933A0FB2F24F0C200CD61EC /* MapConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0872F24F0C200CD61EC /* MapConfig.swift */; };
+		354A9D20ABD341608434AD3D /* ActiveDownloadRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA588EF1F39348A9B69B2A5E /* ActiveDownloadRegion.swift */; };
 		8933A0FC2F24F0C200CD61EC /* CachedTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0892F24F0C200CD61EC /* CachedTrail.swift */; };
 		8933A0FD2F24F0C200CD61EC /* CoordinateBounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A08A2F24F0C200CD61EC /* CoordinateBounds.swift */; };
 		8933A0FE2F24F0C200CD61EC /* GridCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A08B2F24F0C200CD61EC /* GridCell.swift */; };
@@ -62,7 +62,6 @@
 		8933A1202F24F0C200CD61EC /* GridCellProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */; };
 		8933A1222F24F0C200CD61EC /* OverlayRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */; };
 		8933A1232F24F0C200CD61EC /* OverpassQueryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */; };
-		8933A1242F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */; };
 		8933A1262F24F0C200CD61EC /* Int64+FormattedFileSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0BA2F24F0C200CD61EC /* Int64+FormattedFileSize.swift */; };
 		8933A1272F24F0C200CD61EC /* DebugFileLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0CF2F24F0C200CD61EC /* DebugFileLogger.swift */; };
 		8933A1282F24F0C200CD61EC /* MBTilesSourceModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D12F24F0C200CD61EC /* MBTilesSourceModifier.swift */; };
@@ -86,9 +85,9 @@
 		8933A1552F24F0C200CD61EC /* InMemoryOfflineRegionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A07E2F24F0C200CD61EC /* InMemoryOfflineRegionRepository.swift */; };
 		8933A1562F24F0C200CD61EC /* StyleFileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0802F24F0C200CD61EC /* StyleFileManager.swift */; };
 		8933A1572F24F0C200CD61EC /* DIContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0832F24F0C200CD61EC /* DIContainer.swift */; };
-		8933A1582F24F0C200CD61EC /* BundledFontsConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0852F24F0C200CD61EC /* BundledFontsConfig.swift */; };
 		8933A1592F24F0C200CD61EC /* BundledTilesConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0862F24F0C200CD61EC /* BundledTilesConfig.swift */; };
 		8933A15A2F24F0C200CD61EC /* MapConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0872F24F0C200CD61EC /* MapConfig.swift */; };
+		98557FC2EF8443A4843783FB /* ActiveDownloadRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA588EF1F39348A9B69B2A5E /* ActiveDownloadRegion.swift */; };
 		8933A15B2F24F0C200CD61EC /* CachedTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0892F24F0C200CD61EC /* CachedTrail.swift */; };
 		8933A15C2F24F0C200CD61EC /* CoordinateBounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A08A2F24F0C200CD61EC /* CoordinateBounds.swift */; };
 		8933A15D2F24F0C200CD61EC /* GridCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A08B2F24F0C200CD61EC /* GridCell.swift */; };
@@ -128,7 +127,6 @@
 		8933A17F2F24F0C200CD61EC /* GridCellProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */; };
 		8933A1812F24F0C200CD61EC /* OverlayRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */; };
 		8933A1822F24F0C200CD61EC /* OverpassQueryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */; };
-		8933A1832F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */; };
 		8933A1842F24F0C200CD61EC /* CoordinateBounds+MapLibre.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B92F24F0C200CD61EC /* CoordinateBounds+MapLibre.swift */; };
 		8933A1852F24F0C200CD61EC /* Int64+FormattedFileSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0BA2F24F0C200CD61EC /* Int64+FormattedFileSize.swift */; };
 		8933A1862F24F0C200CD61EC /* DebugFileLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0CF2F24F0C200CD61EC /* DebugFileLogger.swift */; };
@@ -191,9 +189,9 @@
 		8933A07E2F24F0C200CD61EC /* InMemoryOfflineRegionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryOfflineRegionRepository.swift; sourceTree = "<group>"; };
 		8933A0802F24F0C200CD61EC /* StyleFileManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StyleFileManager.swift; sourceTree = "<group>"; };
 		8933A0832F24F0C200CD61EC /* DIContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DIContainer.swift; sourceTree = "<group>"; };
-		8933A0852F24F0C200CD61EC /* BundledFontsConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledFontsConfig.swift; sourceTree = "<group>"; };
 		8933A0862F24F0C200CD61EC /* BundledTilesConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledTilesConfig.swift; sourceTree = "<group>"; };
 		8933A0872F24F0C200CD61EC /* MapConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapConfig.swift; sourceTree = "<group>"; };
+		DA588EF1F39348A9B69B2A5E /* ActiveDownloadRegion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveDownloadRegion.swift; sourceTree = "<group>"; };
 		8933A0892F24F0C200CD61EC /* CachedTrail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CachedTrail.swift; sourceTree = "<group>"; };
 		8933A08A2F24F0C200CD61EC /* CoordinateBounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateBounds.swift; sourceTree = "<group>"; };
 		8933A08B2F24F0C200CD61EC /* GridCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridCell.swift; sourceTree = "<group>"; };
@@ -233,7 +231,6 @@
 		8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridCellProvider.swift; sourceTree = "<group>"; };
 		8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayRegistry.swift; sourceTree = "<group>"; };
 		8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverpassQueryService.swift; sourceTree = "<group>"; };
-		8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileSizeEstimator.swift; sourceTree = "<group>"; };
 		8933A0B92F24F0C200CD61EC /* CoordinateBounds+MapLibre.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CoordinateBounds+MapLibre.swift"; sourceTree = "<group>"; };
 		8933A0BA2F24F0C200CD61EC /* Int64+FormattedFileSize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Int64+FormattedFileSize.swift"; sourceTree = "<group>"; };
 		8933A0CC2F24F0C200CD61EC /* liberty-style.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "liberty-style.json"; sourceTree = "<group>"; };
@@ -383,7 +380,6 @@
 		8933A0882F24F0C200CD61EC /* Config */ = {
 			isa = PBXGroup;
 			children = (
-				8933A0852F24F0C200CD61EC /* BundledFontsConfig.swift */,
 				8933A0862F24F0C200CD61EC /* BundledTilesConfig.swift */,
 				8933A0872F24F0C200CD61EC /* MapConfig.swift */,
 			);
@@ -393,6 +389,7 @@
 		8933A0922F24F0C200CD61EC /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				DA588EF1F39348A9B69B2A5E /* ActiveDownloadRegion.swift */,
 				8933A0892F24F0C200CD61EC /* CachedTrail.swift */,
 				8933A08A2F24F0C200CD61EC /* CoordinateBounds.swift */,
 				8933A08B2F24F0C200CD61EC /* GridCell.swift */,
@@ -471,7 +468,6 @@
 				81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */,
 				8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */,
 				8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */,
-				8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -774,9 +770,9 @@
 				8933A1552F24F0C200CD61EC /* InMemoryOfflineRegionRepository.swift in Sources */,
 				8933A1562F24F0C200CD61EC /* StyleFileManager.swift in Sources */,
 				8933A1572F24F0C200CD61EC /* DIContainer.swift in Sources */,
-				8933A1582F24F0C200CD61EC /* BundledFontsConfig.swift in Sources */,
 				8933A1592F24F0C200CD61EC /* BundledTilesConfig.swift in Sources */,
 				8933A15A2F24F0C200CD61EC /* MapConfig.swift in Sources */,
+				98557FC2EF8443A4843783FB /* ActiveDownloadRegion.swift in Sources */,
 				8933A15B2F24F0C200CD61EC /* CachedTrail.swift in Sources */,
 				8933A15C2F24F0C200CD61EC /* CoordinateBounds.swift in Sources */,
 				8933A15D2F24F0C200CD61EC /* GridCell.swift in Sources */,
@@ -817,7 +813,6 @@
 				81A1364F40BD4006AC8D63FF /* ThunderforestContourProvider.swift in Sources */,
 				8933A1812F24F0C200CD61EC /* OverlayRegistry.swift in Sources */,
 				8933A1822F24F0C200CD61EC /* OverpassQueryService.swift in Sources */,
-				8933A1832F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */,
 				8933A1842F24F0C200CD61EC /* CoordinateBounds+MapLibre.swift in Sources */,
 				8933A1852F24F0C200CD61EC /* Int64+FormattedFileSize.swift in Sources */,
 				8933A1862F24F0C200CD61EC /* DebugFileLogger.swift in Sources */,
@@ -869,9 +864,9 @@
 				8933A0F52F24F0C200CD61EC /* FileTrailRepository.swift in Sources */,
 				8933A0F62F24F0C200CD61EC /* InMemoryOfflineRegionRepository.swift in Sources */,
 				8933A0F72F24F0C200CD61EC /* StyleFileManager.swift in Sources */,
-				8933A0F92F24F0C200CD61EC /* BundledFontsConfig.swift in Sources */,
 				8933A0FA2F24F0C200CD61EC /* BundledTilesConfig.swift in Sources */,
 				8933A0FB2F24F0C200CD61EC /* MapConfig.swift in Sources */,
+				354A9D20ABD341608434AD3D /* ActiveDownloadRegion.swift in Sources */,
 				8933A0FC2F24F0C200CD61EC /* CachedTrail.swift in Sources */,
 				8933A0FD2F24F0C200CD61EC /* CoordinateBounds.swift in Sources */,
 				8933A0FE2F24F0C200CD61EC /* GridCell.swift in Sources */,
@@ -912,7 +907,6 @@
 				81A1364F40BD4006AC8D63FD /* ThunderforestContourProvider.swift in Sources */,
 				8933A1222F24F0C200CD61EC /* OverlayRegistry.swift in Sources */,
 				8933A1232F24F0C200CD61EC /* OverpassQueryService.swift in Sources */,
-				8933A1242F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */,
 				8933A1262F24F0C200CD61EC /* Int64+FormattedFileSize.swift in Sources */,
 				8933A1272F24F0C200CD61EC /* DebugFileLogger.swift in Sources */,
 				8933A1282F24F0C200CD61EC /* MBTilesSourceModifier.swift in Sources */,

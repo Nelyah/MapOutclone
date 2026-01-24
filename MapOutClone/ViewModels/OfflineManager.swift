@@ -327,6 +327,7 @@ final class OfflineManager: OfflineManaging {
             var mutableRegion = region
             mutableRegion.state = .downloading
             updateRegion(mutableRegion)
+            saveRegionsToStorage()
         }
     }
 

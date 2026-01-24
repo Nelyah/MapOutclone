@@ -92,15 +92,22 @@ import os
                 return request
             }
 
-            // Allow style JSON, sprites, and glyphs to load from network
+            // Allow style JSON and sprites to load from network
             // These are needed for initial style setup
             if urlString.contains("/styles/") ||
-                urlString.contains("/sprites/") ||
-                urlString.contains("/fonts/") ||
-                urlString.contains("/glyphs/")
+                urlString.contains("/sprites/")
             {
                 print("OfflineNetworkBlocker: Allowing resource request: \(urlString.prefix(80))...")
                 Self.logDebug("ALLOW (resource): \(urlString.prefix(80))")
+                return request
+            }
+
+            // TEMPORARY: Allow font requests but log warnings to detect missing bundled ranges
+            // Fonts SHOULD be bundled locally - network requests indicate missing ranges
+            if urlString.contains("/fonts/") || urlString.contains("/glyphs/") {
+                Self.logger.warning("⚠️ Font network request (should be bundled): \(urlString.prefix(100))")
+                print("OfflineNetworkBlocker: ⚠️ Font network request (should be bundled): \(urlString.prefix(80))...")
+                Self.logDebug("WARN (font - should be bundled): \(urlString.prefix(80))")
                 return request
             }
 

@@ -15,6 +15,10 @@
                 self?.handlePackProgress(pack, for: regionID)
             }
             storePackObserver(observer, for: regionID)
+
+            // IMPORTANT: Request initial progress update to trigger first notification.
+            // MapLibre computes pack state/progress lazily - this kicks off the update cycle.
+            pack.requestProgress()
         }
 
         /// Handles progress updates for main packs.

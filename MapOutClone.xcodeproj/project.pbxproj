@@ -59,6 +59,7 @@
 		8933A11F2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */; };
 		8933A1202F24F0C200CD61EC /* GridCellProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */; };
 		8933A1212F24F0C200CD61EC /* MapTilerContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B32F24F0C200CD61EC /* MapTilerContourProvider.swift */; };
+		81A1364F40BD4006AC8D63FD /* ThunderforestContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */; };
 		8933A1222F24F0C200CD61EC /* OverlayRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */; };
 		8933A1232F24F0C200CD61EC /* OverpassQueryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */; };
 		8933A1242F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */; };
@@ -126,6 +127,7 @@
 		8933A17E2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */; };
 		8933A17F2F24F0C200CD61EC /* GridCellProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */; };
 		8933A1802F24F0C200CD61EC /* MapTilerContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B32F24F0C200CD61EC /* MapTilerContourProvider.swift */; };
+		81A1364F40BD4006AC8D63FF /* ThunderforestContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */; };
 		8933A1812F24F0C200CD61EC /* OverlayRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */; };
 		8933A1822F24F0C200CD61EC /* OverpassQueryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */; };
 		8933A1832F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */; };
@@ -230,6 +232,7 @@
 		8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrayscaleOverlayService.swift; sourceTree = "<group>"; };
 		8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridCellProvider.swift; sourceTree = "<group>"; };
 		8933A0B32F24F0C200CD61EC /* MapTilerContourProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapTilerContourProvider.swift; sourceTree = "<group>"; };
+		81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThunderforestContourProvider.swift; sourceTree = "<group>"; };
 		8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayRegistry.swift; sourceTree = "<group>"; };
 		8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverpassQueryService.swift; sourceTree = "<group>"; };
 		8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileSizeEstimator.swift; sourceTree = "<group>"; };
@@ -466,6 +469,7 @@
 				8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */,
 				8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */,
 				8933A0B32F24F0C200CD61EC /* MapTilerContourProvider.swift */,
+				81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */,
 				8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */,
 				8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */,
 				8933A0B62F24F0C200CD61EC /* TileSizeEstimator.swift */,
@@ -804,6 +808,7 @@
 				8933A17E2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */,
 				8933A17F2F24F0C200CD61EC /* GridCellProvider.swift in Sources */,
 				8933A1802F24F0C200CD61EC /* MapTilerContourProvider.swift in Sources */,
+				81A1364F40BD4006AC8D63FF /* ThunderforestContourProvider.swift in Sources */,
 				8933A1812F24F0C200CD61EC /* OverlayRegistry.swift in Sources */,
 				8933A1822F24F0C200CD61EC /* OverpassQueryService.swift in Sources */,
 				8933A1832F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */,
@@ -898,6 +903,7 @@
 				8933A11F2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */,
 				8933A1202F24F0C200CD61EC /* GridCellProvider.swift in Sources */,
 				8933A1212F24F0C200CD61EC /* MapTilerContourProvider.swift in Sources */,
+				81A1364F40BD4006AC8D63FD /* ThunderforestContourProvider.swift in Sources */,
 				8933A1222F24F0C200CD61EC /* OverlayRegistry.swift in Sources */,
 				8933A1232F24F0C200CD61EC /* OverpassQueryService.swift in Sources */,
 				8933A1242F24F0C200CD61EC /* TileSizeEstimator.swift in Sources */,

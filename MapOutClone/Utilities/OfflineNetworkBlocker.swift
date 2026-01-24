@@ -68,9 +68,8 @@ import os
 
         // MARK: - Active Download Tracking
 
-        /// Active download regions.
-        /// TODO: Task 4 will implement per-region filtering using these.
-        private var activeDownloads: Set<UUID> = []
+        /// Active download regions with bounds and zoom information for per-region filtering.
+        private var _activeDownloads: Set<ActiveDownloadRegion> = []
 
         /// Registers a region as actively downloading.
         /// Tile requests within this region's bounds and zoom range will be allowed.
@@ -81,10 +80,16 @@ import os
         ///   - minZoom: Minimum zoom level for the download
         ///   - maxZoom: Maximum zoom level for the download
         func addActiveDownload(regionID: UUID, bounds: CoordinateBounds, minZoom: Int, maxZoom: Int) {
+            let region = ActiveDownloadRegion(
+                regionID: regionID,
+                bounds: bounds,
+                minZoom: minZoom,
+                maxZoom: maxZoom
+            )
             blockingLock.lock()
-            activeDownloads.insert(regionID)
+            _activeDownloads.insert(region)
             blockingLock.unlock()
-            Self.logger.notice("📥 Active download added: \(regionID), total: \(self.activeDownloads.count)")
+            Self.logger.notice("📥 Added active download: \(regionID), total: \(self._activeDownloads.count)")
         }
 
         /// Removes a region from the active download set.
@@ -93,42 +98,50 @@ import os
         /// - Parameter regionID: Unique identifier for the region to remove
         func removeActiveDownload(regionID: UUID) {
             blockingLock.lock()
-            activeDownloads.remove(regionID)
+            _activeDownloads = _activeDownloads.filter { $0.regionID != regionID }
             blockingLock.unlock()
-            Self.logger.notice("📤 Active download removed: \(regionID), remaining: \(self.activeDownloads.count)")
+            Self.logger.notice("📤 Removed active download: \(regionID), remaining: \(self._activeDownloads.count)")
         }
 
         /// Whether any downloads are currently active.
         var hasActiveDownloads: Bool {
             blockingLock.lock()
             defer { blockingLock.unlock() }
-            return !activeDownloads.isEmpty
+            return !_activeDownloads.isEmpty
+        }
+
+        // MARK: - Per-Region Tile Filtering
+
+        /// Checks if a tile URL should be allowed based on active download regions.
+        ///
+        /// - Parameter url: The tile URL to check
+        /// - Returns: True if the tile is within any active download region's bounds and zoom range
+        private func shouldAllowTile(_ url: URL) -> Bool {
+            guard let coords = TileURLParser.parse(url) else { return false }
+
+            blockingLock.lock()
+            defer { blockingLock.unlock() }
+
+            return _activeDownloads.contains { region in
+                region.allowsTile(tileX: coords.tileX, tileY: coords.tileY, zoom: coords.zoom)
+            }
         }
 
         // MARK: - MLNNetworkConfigurationDelegate
 
         /// Intercepts outgoing network requests.
-        /// Blocks tile requests when offline-only mode is enabled by returning an invalid URL.
+        /// Uses per-region filtering: only tiles within active download regions are allowed.
+        /// All other tile requests are blocked (served from MLNOfflineStorage cache if available).
         @objc func willSend(_ request: NSMutableURLRequest) -> NSMutableURLRequest {
-            let urlString = request.url?.absoluteString ?? ""
+            guard let url = request.url else { return request }
+            let urlString = url.absoluteString
             let isContourRelated = urlString.contains("contours") || urlString.contains("contour")
-            let isTileRequest = urlString.contains(".pbf")
 
             // Log contour-related requests prominently
             if isContourRelated {
-                let blocking = self.isBlockingEnabled
                 Self.logger.warning(
-                    "🗻 CONTOUR: blocking=\(blocking), tile=\(isTileRequest), url=\(urlString.prefix(80))"
+                    "🗻 CONTOUR: activeDownloads=\(self._activeDownloads.count), url=\(urlString.prefix(80))"
                 )
-            }
-
-            guard self.isBlockingEnabled else {
-                // Download mode: allow all requests
-                Self.logDebug("ALLOW (download mode): \(request.url?.absoluteString.prefix(80) ?? "nil")")
-                if isContourRelated {
-                    Self.logger.notice("✅ CONTOUR ALLOWED (download mode): \(urlString.prefix(100))")
-                }
-                return request
             }
 
             // Allow style JSON and sprites to load from network
@@ -136,7 +149,6 @@ import os
             if urlString.contains("/styles/") ||
                 urlString.contains("/sprites/")
             {
-                print("OfflineNetworkBlocker: Allowing resource request: \(urlString.prefix(80))...")
                 Self.logDebug("ALLOW (resource): \(urlString.prefix(80))")
                 return request
             }
@@ -145,7 +157,6 @@ import os
             // Fonts SHOULD be bundled locally - network requests indicate missing ranges
             if urlString.contains("/fonts/") || urlString.contains("/glyphs/") {
                 Self.logger.warning("⚠️ Font network request (should be bundled): \(urlString.prefix(100))")
-                print("OfflineNetworkBlocker: ⚠️ Font network request (should be bundled): \(urlString.prefix(80))...")
                 Self.logDebug("WARN (font - should be bundled): \(urlString.prefix(80))")
                 return request
             }
@@ -159,24 +170,30 @@ import os
                 return request
             }
 
-            // Block other tile requests (.pbf, /planet/, etc.)
-            // Downloaded tiles are served from MLNOfflineStorage cache automatically.
-            // This includes both base map tiles AND contour tiles after region downloads.
-            if isTileRequest ||
+            // Check if this is a tile request
+            let isTileRequest = urlString.contains(".pbf") ||
                 urlString.contains("/planet/") ||
-                urlString.contains("/{z}/{x}/{y}")
-            {
-                print("OfflineNetworkBlocker: Blocking tile request: \(urlString.prefix(80))...")
-                Self.logDebug("BLOCK (tile): \(urlString.prefix(80))")
-                // Return request with invalid URL to block it
-                // Using about:blank causes the request to fail immediately without network activity
-                let blockedRequest = NSMutableURLRequest(url: URL(string: "about:blank")!)
-                return blockedRequest
+                (urlString.hasSuffix(".png") && urlString.contains("elevation-tiles"))
+
+            guard isTileRequest else {
+                Self.logDebug("ALLOW (other): \(urlString.prefix(80))")
+                return request
             }
 
-            // Allow other requests (attribution, etc.)
-            Self.logDebug("ALLOW (other): \(urlString.prefix(80))")
-            return request
+            // Per-region filtering: allow tile if within any active download region
+            if shouldAllowTile(url) {
+                Self.logDebug("ALLOW (in active region): \(urlString.prefix(80))")
+                if isContourRelated {
+                    Self.logger.notice("✅ CONTOUR ALLOWED (in active region): \(urlString.prefix(100))")
+                }
+                return request
+            }
+
+            // Block tile - not in any active download region
+            Self.logDebug("BLOCK (not in active region): \(urlString.prefix(80))")
+            // Return request with invalid URL to block it
+            // Using about:blank causes the request to fail immediately without network activity
+            return NSMutableURLRequest(url: URL(string: "about:blank")!)
         }
     }
 #else
@@ -184,7 +201,7 @@ import os
     final class OfflineNetworkBlocker: NetworkBlockingPolicy {
         static let shared = OfflineNetworkBlocker()
 
-        /// Lock protecting isBlockingEnabled for thread-safe access.
+        /// Lock protecting state for thread-safe access.
         private let blockingLock = NSLock()
 
         /// Backing storage for isBlockingEnabled.
@@ -205,8 +222,8 @@ import os
             }
         }
 
-        /// Track active downloads (stub - not used in unit tests).
-        private var activeDownloads: Set<UUID> = []
+        /// Active download regions with bounds and zoom information.
+        private var _activeDownloads: Set<ActiveDownloadRegion> = []
 
         private init() {}
 
@@ -216,19 +233,39 @@ import os
 
         // MARK: - NetworkBlockingPolicy (stub implementations)
 
-        /// Registers a region as actively downloading (stub - no-op in unit tests).
+        /// Registers a region as actively downloading.
+        ///
+        /// - Parameters:
+        ///   - regionID: Unique identifier for the region
+        ///   - bounds: Geographic bounds of the region
+        ///   - minZoom: Minimum zoom level for the download
+        ///   - maxZoom: Maximum zoom level for the download
         func addActiveDownload(regionID: UUID, bounds: CoordinateBounds, minZoom: Int, maxZoom: Int) {
-            activeDownloads.insert(regionID)
+            let region = ActiveDownloadRegion(
+                regionID: regionID,
+                bounds: bounds,
+                minZoom: minZoom,
+                maxZoom: maxZoom
+            )
+            blockingLock.lock()
+            _activeDownloads.insert(region)
+            blockingLock.unlock()
         }
 
-        /// Removes a region from the active download set (stub - no-op in unit tests).
+        /// Removes a region from the active download set.
+        ///
+        /// - Parameter regionID: Unique identifier for the region to remove
         func removeActiveDownload(regionID: UUID) {
-            activeDownloads.remove(regionID)
+            blockingLock.lock()
+            _activeDownloads = _activeDownloads.filter { $0.regionID != regionID }
+            blockingLock.unlock()
         }
 
         /// Whether any downloads are currently active.
         var hasActiveDownloads: Bool {
-            !activeDownloads.isEmpty
+            blockingLock.lock()
+            defer { blockingLock.unlock() }
+            return !_activeDownloads.isEmpty
         }
     }
 #endif

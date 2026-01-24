@@ -53,12 +53,11 @@ final class OfflineManager: OfflineManaging {
 
     /// Whether download mode is enabled. Downloads are only allowed when this is true.
     /// This prevents any tile downloads from occurring outside of the explicit download UI.
-    /// When enabled, also unblocks network tile requests for downloading and resumes
-    /// any interrupted downloads.
+    /// When enabled, resumes any interrupted downloads.
     var isDownloadModeEnabled: Bool = false {
         didSet {
-            // Sync network blocker state: blocking should be DISABLED when downloads are ENABLED
-            networkPolicy.isBlockingEnabled = !isDownloadModeEnabled
+            // NOTE: No longer syncs with network blocker.
+            // Per-region filtering now handles network access via addActiveDownload/removeActiveDownload.
             Self.logDebug("isDownloadModeEnabled changed from \(oldValue) to \(isDownloadModeEnabled)")
 
             // When download mode is enabled, resume any interrupted downloads
@@ -205,6 +204,14 @@ final class OfflineManager: OfflineManaging {
             Self.logDebug("ERROR - download mode is disabled!")
             throw OfflineError.downloadModeDisabled
         }
+
+        // Register with network blocker for per-region filtering
+        networkPolicy.addActiveDownload(
+            regionID: region.id,
+            bounds: region.bounds,
+            minZoom: region.minZoom,
+            maxZoom: region.maxZoom
+        )
 
         var mutableRegion = region
         mutableRegion.state = .downloading

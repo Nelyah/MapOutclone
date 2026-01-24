@@ -134,7 +134,7 @@ struct StyleJSONBuilderUnifiedTests {
             base: .vector(baseStyleData: baseData),
             overlays: [],
             configuration: MapLayerConfiguration(),
-            includeAllForDownload: false  // Render path
+            includeAllForDownload: false // Render path
         )
 
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -173,7 +173,7 @@ struct StyleJSONBuilderUnifiedTests {
             base: .vector(baseStyleData: baseData),
             overlays: [],
             configuration: MapLayerConfiguration(),
-            includeAllForDownload: true  // Download path
+            includeAllForDownload: true // Download path
         )
 
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]

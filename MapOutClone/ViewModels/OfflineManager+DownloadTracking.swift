@@ -25,6 +25,17 @@
             let completed = Double(progress.countOfResourcesCompleted)
             let expected = Double(progress.countOfResourcesExpected)
 
+            // DIAGNOSTIC: Log pack state and progress details
+            AppLogger.offline.info(
+                """
+                📦 Pack progress for \(region.name):
+                   State: \(pack.state.rawValue)
+                   Resources: \(progress.countOfResourcesCompleted)/\(progress.countOfResourcesExpected)
+                   Bytes: \(progress.countOfBytesCompleted)
+                   Tiles: \(progress.countOfTilesCompleted)
+                """
+            )
+
             if expected > 0 {
                 region.downloadProgress = min(completed / expected, 0.99)
             }
@@ -32,6 +43,7 @@
             region.sizeBytes = Int64(progress.countOfBytesCompleted)
 
             if pack.state == .complete {
+                AppLogger.offline.info("📦 Pack COMPLETE for \(region.name)")
                 clearActivePack(for: regionID)
                 if let observer = removePackObserver(for: regionID) {
                     NotificationCenter.default.removeObserver(observer)

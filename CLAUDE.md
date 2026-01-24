@@ -162,6 +162,7 @@ MapOutClone/
 2. **Programmatic Layers**: Programmatically added layers may not survive style changes - prefer JSON-defined layers
 3. **mbtiles:// URLs**: Cannot be fetched during offline pack downloads - must be added after style loads
 4. **DEM Sources**: Require programmatic creation with specific encoding type
+5. **Contour Offline-Only (BREAKING CHANGE)**: Contours are offline-only and require region downloads. When `OfflineNetworkBlocker` is enabled, contour tiles are blocked unless cached from a previous download. This enforces the offline-first model and prevents on-demand contour loading outside downloaded regions
 
 **Adding New Map Layers:**
 1. Add `LayerID` constant with appropriate namespace

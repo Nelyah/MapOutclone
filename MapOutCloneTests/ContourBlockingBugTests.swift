@@ -4,15 +4,15 @@ import MapLibre
 @testable import MapOutClone
 import Testing
 
-/// Tests verifying the contour blocking bug is FIXED.
+/// Tests verifying offline-only contour behavior.
 ///
-/// ROOT CAUSE (fixed): OfflineNetworkBlocker was blocking contour .pbf tile requests
-/// when isBlockingEnabled=true, causing MapLibre to receive empty responses.
+/// PRODUCT DECISION: Contours are offline-only and require region downloads.
+/// When network blocking is enabled, contour tiles are blocked unless cached.
 ///
-/// FIX: Contour tiles are now allowed through the blocker, so they can be:
-/// - Served from cache if previously downloaded
-/// - Fetched from network if not cached
-@Suite("Contour Blocking Bug Tests")
+/// This prevents on-demand contour loading and enforces the offline-first model:
+/// - Contours render ONLY in downloaded regions (from MLNOfflineStorage cache)
+/// - Contours do NOT render outside downloaded regions (network blocked)
+@Suite("Contour Offline-Only Tests")
 struct ContourBlockingBugTests {
     // Test location: Mont Blanc area (known to have contour data)
     static let testCoordinate = CLLocationCoordinate2D(latitude: 45.8326, longitude: 6.8652)
@@ -52,13 +52,14 @@ struct ContourBlockingBugTests {
         #expect(!features.isEmpty, "Contours SHOULD render when blocking is disabled")
     }
 
-    /// FIX VERIFICATION: Contours should render even with blocker configured.
+    /// OFFLINE-ONLY ENFORCEMENT: Contours are blocked without downloads.
     ///
-    /// After the fix, contour tiles are allowed through even when isBlockingEnabled=true,
-    /// so users can see contours regardless of blocking state.
-    @Test("Contours render with blocker active (fix verification)")
+    /// When network blocking is enabled and no offline pack exists,
+    /// contour tiles cannot load (network blocked, no cache available).
+    /// This enforces the offline-only product decision.
+    @Test("Contours blocked without download (offline-only enforcement)")
     @MainActor
-    func contoursRenderWithBlockerActive() async throws {
+    func contoursBlockedWithoutDownload() async throws {
         // Configure the blocker as the app does
         OfflineNetworkBlocker.configure()
 
@@ -74,7 +75,7 @@ struct ContourBlockingBugTests {
 
         mapView.setCenter(Self.testCoordinate, zoomLevel: Self.testZoom, animated: false)
 
-        // Wait for tile loading
+        // Wait for tile loading attempts
         try await Task.sleep(for: .seconds(5))
 
         let features = mapView.visibleFeatures(
@@ -82,18 +83,19 @@ struct ContourBlockingBugTests {
             styleLayerIdentifiers: [LayerID.contour.identifier]
         )
 
-        print("🗻 FIX VERIFICATION TEST:")
+        print("🗻 OFFLINE-ONLY ENFORCEMENT TEST:")
         print("🗻 - Blocking enabled: \(OfflineNetworkBlocker.shared.isBlockingEnabled)")
         print("🗻 - Visible features: \(features.count)")
 
-        // Contours should render even with blocking enabled
-        // because contour tiles are allowed through the blocker
+        // Contours should NOT render with blocking enabled (no download = no cache)
+        // Network is blocked, so tiles cannot load
         #expect(
-            !features.isEmpty,
+            features.isEmpty,
             """
-            Contours should render even with blocking enabled.
-            The blocker allows contour tiles through.
-            Found \(features.count) features, expected > 0.
+            Contours should NOT render without a downloaded region.
+            Network blocking prevents tile loading when cache is empty.
+            Found \(features.count) features, expected 0.
+            This is the intended offline-only behavior.
             """
         )
     }

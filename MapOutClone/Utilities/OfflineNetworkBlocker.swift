@@ -102,7 +102,7 @@ import os
                 return request
             }
 
-            // TEMPORARY: Allow font requests but log warnings to detect missing bundled ranges
+            // TODO: Remove this temporary allowance once all font ranges are bundled and verified
             // Fonts SHOULD be bundled locally - network requests indicate missing ranges
             if urlString.contains("/fonts/") || urlString.contains("/glyphs/") {
                 Self.logger.warning("⚠️ Font network request (should be bundled): \(urlString.prefix(100))")
@@ -112,26 +112,17 @@ import os
             }
 
             // Allow TileJSON metadata requests (e.g., tiles.json)
-            // TileJSON is required for MapLibre to discover tile endpoints.
-            // Without it, MapLibre can't load contours even if tiles are cached.
-            // BUG FIX: Previously, tiles.json was blocked because it contains "contours".
+            // TileJSON is required for MapLibre to discover tile endpoints and layer schemas.
+            // Both base tiles and contours need TileJSON to render correctly.
             if urlString.contains("tiles.json") {
                 Self.logger.notice("✅ TILEJSON ALLOWED: \(urlString.prefix(100))")
                 Self.logDebug("ALLOW (tilejson): \(urlString.prefix(80))")
                 return request
             }
 
-            // Allow contour tile requests to load from network.
-            // Unlike base map tiles (which have bundled MBTiles for offline use),
-            // contours have no offline caching mechanism and must load from network.
-            if isContourRelated && isTileRequest {
-                Self.logger.notice("✅ CONTOUR TILE ALLOWED (no offline cache available): \(urlString.prefix(100))")
-                Self.logDebug("ALLOW (contour tile - no offline cache): \(urlString)")
-                return request
-            }
-
             // Block other tile requests (.pbf, /planet/, etc.)
-            // Downloaded tiles are served from MLNOfflineStorage cache automatically
+            // Downloaded tiles are served from MLNOfflineStorage cache automatically.
+            // This includes both base map tiles AND contour tiles after region downloads.
             if isTileRequest ||
                 urlString.contains("/planet/") ||
                 urlString.contains("/{z}/{x}/{y}")

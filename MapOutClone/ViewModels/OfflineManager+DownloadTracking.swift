@@ -52,15 +52,33 @@
                 if let observer = removePackObserver(for: regionID) {
                     NotificationCenter.default.removeObserver(observer)
                 }
+
+                // Remove from active downloads - tiles will now be blocked
+                OfflineNetworkBlocker.shared.removeActiveDownload(regionID: regionID)
+
                 region.state = .complete
                 region.downloadProgress = 1.0
+            }
+
+            // Handle failure state
+            if pack.state == .invalid {
+                AppLogger.offline.error("📦 Pack INVALID/FAILED for \(region.name)")
+                clearActivePack(for: regionID)
+                if let observer = removePackObserver(for: regionID) {
+                    NotificationCenter.default.removeObserver(observer)
+                }
+
+                // Remove from active downloads on failure
+                OfflineNetworkBlocker.shared.removeActiveDownload(regionID: regionID)
+
+                region.state = .failed
             }
 
             // IMPORTANT: Update array FIRST, then persist
             // (region is a struct, so we must update the array before saving)
             updateRegion(region)
 
-            if pack.state == .complete {
+            if pack.state == .complete || pack.state == .invalid {
                 saveRegionsToStorage()
             }
         }

@@ -102,7 +102,7 @@ struct ContourBlockingBugTests {
 
     @MainActor
     private func createMapViewWithContourStyle() async throws -> MLNMapView {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
 
         let style: [String: Any] = [

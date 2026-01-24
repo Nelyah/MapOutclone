@@ -238,7 +238,7 @@ struct ContourRenderingBugTests {
     /// Creates a map view with contour style loaded.
     @MainActor
     private func createMapViewWithContourStyle() async throws -> MLNMapView {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
 
         let style: [String: Any] = [

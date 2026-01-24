@@ -5,6 +5,12 @@
 
     extension OfflineManager {
         /// Syncs stored regions with MLNOfflineStorage on launch.
+        ///
+        /// This method handles recovery from various states:
+        /// - `.complete` packs: Mark region as complete
+        /// - `.active` packs: Re-attach progress observers
+        /// - `.inactive` packs: Resume download if download mode enabled
+        /// - `.invalid` packs: Mark region as failed for retry
         func syncWithOfflineStorage() {
             guard let packs = MLNOfflineStorage.shared.packs else {
                 AppLogger.offline.warning("🗄️ No offline packs found in MLNOfflineStorage")
@@ -22,6 +28,33 @@
             }
 
             saveRegionsToStorage()
+        }
+
+        /// Resumes any incomplete downloads. Call this when download mode is enabled.
+        func resumeIncompleteDownloads() {
+            guard isDownloadModeEnabled else {
+                AppLogger.offline.info("🔄 Cannot resume downloads - download mode not enabled")
+                return
+            }
+
+            guard let packs = MLNOfflineStorage.shared.packs else { return }
+
+            var resumedCount = 0
+            for pack in packs {
+                // Only resume inactive packs (not active or complete)
+                guard pack.state == .inactive else { continue }
+
+                pack.resume()
+                resumedCount += 1
+
+                if let storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: pack.context) {
+                    AppLogger.offline.notice("🔄 Resumed: \(storedRegion.name)")
+                }
+            }
+
+            if resumedCount > 0 {
+                AppLogger.offline.notice("🔄 Resumed \(resumedCount) download(s)")
+            }
         }
 
         /// Logs a summary of the provided offline pack.
@@ -67,14 +100,37 @@
 
             trackActivePack(pack, for: storedRegion.id)
 
-            if pack.state == .complete && storedRegion.state != .complete {
-                storedRegion.state = .complete
-                storedRegion.downloadProgress = 1.0
-                storedRegion.sizeBytes = Int64(pack.progress.countOfBytesCompleted)
+            // If pack is complete, ensure region is marked complete
+            if pack.state == .complete {
+                if storedRegion.state != .complete {
+                    storedRegion.state = .complete
+                    storedRegion.downloadProgress = 1.0
+                    storedRegion.sizeBytes = Int64(pack.progress.countOfBytesCompleted)
+                    updateRegion(storedRegion)
+                    AppLogger.offline.notice("🗄️ Synced complete pack: \(storedRegion.name)")
+                }
+                clearActivePack(for: storedRegion.id)
+                return
+            }
+
+            // If pack is invalid, mark region as failed
+            if pack.state == .invalid {
+                storedRegion.state = .failed
                 updateRegion(storedRegion)
                 clearActivePack(for: storedRegion.id)
-            } else if pack.state == .active || storedRegion.state == .downloading {
+                AppLogger.offline.error("🗄️ Pack invalid: \(storedRegion.name)")
+                return
+            }
+
+            // For active or inactive packs, observe progress
+            // (inactive packs will resume when download mode is enabled)
+            if pack.state == .active || pack.state == .inactive {
                 observePackProgress(pack, for: storedRegion.id)
+                if storedRegion.state != .downloading {
+                    storedRegion.state = .downloading
+                    updateRegion(storedRegion)
+                }
+                AppLogger.offline.notice("🗄️ Observing pack: \(storedRegion.name) (state: \(pack.state.rawValue))")
             }
         }
     }

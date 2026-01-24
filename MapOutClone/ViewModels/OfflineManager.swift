@@ -314,6 +314,7 @@ final class OfflineManager: OfflineManaging {
         var mutableRegion = region
         mutableRegion.state = .pending
         updateRegion(mutableRegion)
+        saveRegionsToStorage()
     }
 
     /// Resumes a paused download. Does nothing if download mode is not enabled.

@@ -8,7 +8,7 @@ struct ContourVisibilityBugTests {
     /// The source maxzoom (14) controls data availability, not rendering cutoff.
     @Test("Contour layers should not have maxzoom set (allows overzooming)")
     func contourLayersShouldNotHaveMaxZoom() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
 
@@ -28,7 +28,7 @@ struct ContourVisibilityBugTests {
     /// The source minzoom (9) controls when tile data is available, not layer visibility.
     @Test("Contour layers should not have minzoom set (allows underzooming)")
     func contourLayersShouldNotHaveMinZoom() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
 
@@ -49,7 +49,7 @@ struct ContourVisibilityBugTests {
     /// Uses legacy filter syntax: ["!in", "nth_line", 10, 5]
     @Test("Regular contour filter excludes only index contour nth_line values")
     func regularContourFilterExcludesOnlyIndexValues() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
 

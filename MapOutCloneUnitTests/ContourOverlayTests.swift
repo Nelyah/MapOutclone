@@ -6,7 +6,7 @@ import Testing
 struct ContourOverlayTests {
     @Test("ContourOverlay has correct identifiers")
     func contourOverlayHasCorrectIdentifiers() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
 
         #expect(overlay.overlayID == "contours")
@@ -18,7 +18,7 @@ struct ContourOverlayTests {
 
     @Test("ContourOverlay generates valid source JSON")
     func contourOverlayGeneratesValidSourceJSON() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
 
         let json = overlay.sourceJSON()
@@ -30,7 +30,7 @@ struct ContourOverlayTests {
 
     @Test("ContourOverlay generates three layers")
     func contourOverlayGeneratesThreeLayers() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
 
         let layers = overlay.layersJSON()

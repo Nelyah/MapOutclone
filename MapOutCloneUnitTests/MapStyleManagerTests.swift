@@ -126,7 +126,7 @@ struct MapStyleManagerTests {
 
         let manager = MapStyleManager(
             styleFileManager: DefaultStyleFileManager(),
-            contourProvider: MapTilerContourProvider(),
+            contourProvider: makeTestContourProvider(),
             userDefaults: defaults
         )
         #expect(manager.layerConfiguration.contoursEnabled == true)
@@ -161,7 +161,7 @@ struct MapStyleManagerTests {
 
         let manager = MapStyleManager(
             styleFileManager: DefaultStyleFileManager(),
-            contourProvider: MapTilerContourProvider(),
+            contourProvider: makeTestContourProvider(),
             userDefaults: defaults
         )
 
@@ -200,7 +200,7 @@ struct MapStyleManagerTests {
         let styleFileManager = DefaultStyleFileManager(cacheDirectory: tempDir)
         let manager = MapStyleManager(
             styleFileManager: styleFileManager,
-            contourProvider: MapTilerContourProvider()
+            contourProvider: makeTestContourProvider()
         )
 
         // .standard is a vector style (usesRasterTiles == false)
@@ -226,7 +226,7 @@ struct MapStyleManagerTests {
         let styleFileManager = DefaultStyleFileManager(cacheDirectory: tempDir)
         let manager = MapStyleManager(
             styleFileManager: styleFileManager,
-            contourProvider: MapTilerContourProvider()
+            contourProvider: makeTestContourProvider()
         )
         manager.setStyle(.standard)
 

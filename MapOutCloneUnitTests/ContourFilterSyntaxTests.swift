@@ -19,7 +19,7 @@ struct ContourFilterSyntaxTests {
     /// This is more compatible with MapLibre GL Native than expression syntax.
     @Test("Regular contour filter uses legacy syntax")
     func regularContourFilterUsesLegacySyntax() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
 
@@ -73,7 +73,7 @@ struct ContourFilterSyntaxTests {
     /// MapTiler uses: ["in", "nth_line", 10, 5]
     @Test("Index contour filter uses legacy syntax")
     func indexContourFilterUsesLegacySyntax() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
 
@@ -113,7 +113,7 @@ struct ContourFilterSyntaxTests {
     /// Not: [">", ["get", "height"], 0]
     @Test("Elevation filter uses legacy comparison syntax")
     func elevationFilterUsesLegacySyntax() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
 

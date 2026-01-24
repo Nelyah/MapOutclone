@@ -7,7 +7,7 @@ struct StyleJSONBuilderDownloadRenderTests {
 
     @Test("Download style includes all sources")
     func downloadStyleIncludesAllSources() throws {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         let data = try StyleJSONBuilder.buildDownloadStyle(
             for: .terrain,
             tileURL: "https://example.com/{z}/{x}/{y}.png",
@@ -23,7 +23,7 @@ struct StyleJSONBuilderDownloadRenderTests {
 
     @Test("Download style includes all layers")
     func downloadStyleIncludesAllLayers() throws {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         let data = try StyleJSONBuilder.buildDownloadStyle(
             for: .terrain,
             tileURL: "https://example.com/{z}/{x}/{y}.png",
@@ -43,7 +43,7 @@ struct StyleJSONBuilderDownloadRenderTests {
 
     @Test("Render style excludes contour layers when disabled")
     func renderStyleExcludesContourLayersWhenDisabled() throws {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         var config = MapLayerConfiguration()
         config.contoursEnabled = false
 
@@ -65,7 +65,7 @@ struct StyleJSONBuilderDownloadRenderTests {
 
     @Test("Render style includes contour source even when layers disabled")
     func renderStyleIncludesContourSourceEvenWhenLayersDisabled() throws {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         var config = MapLayerConfiguration()
         config.contoursEnabled = false
 
@@ -85,7 +85,7 @@ struct StyleJSONBuilderDownloadRenderTests {
 
     @Test("Render style includes contour layers when enabled")
     func renderStyleIncludesContourLayersWhenEnabled() throws {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         var config = MapLayerConfiguration()
         config.contoursEnabled = true
 
@@ -115,7 +115,7 @@ struct StyleJSONBuilderDownloadRenderTests {
         ]
         let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
 
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         let result = try StyleJSONBuilder.addContoursToStyle(
             baseStyleData: baseData,
             contourProvider: contourProvider,
@@ -139,7 +139,7 @@ struct StyleJSONBuilderDownloadRenderTests {
         ]
         let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
 
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         let result = try StyleJSONBuilder.addContoursToStyle(
             baseStyleData: baseData,
             contourProvider: contourProvider,
@@ -164,7 +164,7 @@ struct StyleJSONBuilderDownloadRenderTests {
         ]
         let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
 
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         let result = try StyleJSONBuilder.addContoursToStyle(
             baseStyleData: baseData,
             contourProvider: contourProvider,
@@ -192,7 +192,7 @@ struct StyleJSONBuilderDownloadRenderTests {
         ]
         let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
 
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         let result = try StyleJSONBuilder.addContoursToStyle(
             baseStyleData: baseData,
             contourProvider: contourProvider,

@@ -81,7 +81,7 @@ struct MapLayerConfigurationTests {
 
     @Test("isEnabled returns true for contours when enabled")
     func isEnabledReturnsTrueForContoursWhenEnabled() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         var config = MapLayerConfiguration()
         config.contoursEnabled = true
@@ -91,7 +91,7 @@ struct MapLayerConfigurationTests {
 
     @Test("isEnabled returns false for contours when disabled")
     func isEnabledReturnsFalseForContoursWhenDisabled() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         var config = MapLayerConfiguration()
         config.contoursEnabled = false

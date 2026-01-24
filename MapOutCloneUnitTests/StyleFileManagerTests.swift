@@ -75,11 +75,12 @@ struct StyleFileManagerTests {
         let config = MapLayerConfiguration()
 
         // Simulate existing cached file using dynamic cache key
-        // Filename includes bundle hash for cache invalidation on app reinstall
-        let bundleHash = BundledTilesConfig.bundlePathHash
+        // Filename includes both tiles and fonts bundle hashes for cache invalidation on app reinstall
+        let tilesHash = BundledTilesConfig.bundlePathHash
+        let fontsHash = BundledFontsConfig.bundlePathHash
         let cachedPath = mockFileManager.mockCacheDirectory
             .appendingPathComponent("styles")
-            .appendingPathComponent("terrain_render_\(config.cacheKey)_v3_b\(bundleHash).json")
+            .appendingPathComponent("terrain_render_\(config.cacheKey)_v3_t\(tilesHash)_f\(fontsHash).json")
         mockFileManager.existingPaths.insert(cachedPath.path)
 
         try sut.invalidateRenderStyle(for: .terrain, configuration: config)

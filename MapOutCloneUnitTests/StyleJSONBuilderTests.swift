@@ -20,7 +20,7 @@ struct StyleJSONBuilderTests {
 
     @Test("Raster style includes contours by default")
     func rasterStyleIncludesContoursByDefault() throws {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         let data = try StyleJSONBuilder.buildRasterStyle(
             tileURL: "https://example.com/{z}/{x}/{y}.png",
             contourProvider: contourProvider
@@ -68,7 +68,7 @@ struct StyleJSONBuilderTests {
 
     @Test("Contour only style builds valid JSON")
     func contourOnlyStyleBuildsValidJSON() throws {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let data = try StyleJSONBuilder.buildContourOnlyStyle(using: provider)
 
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -79,7 +79,7 @@ struct StyleJSONBuilderTests {
 
     @Test("Contour only style contains only contour source")
     func contourOnlyStyleContainsOnlyContourSource() throws {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let data = try StyleJSONBuilder.buildContourOnlyStyle(using: provider)
 
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -91,7 +91,7 @@ struct StyleJSONBuilderTests {
 
     @Test("Contour only style string returns valid JSON")
     func contourOnlyStyleStringReturnsValidJSON() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         guard let string = StyleJSONBuilder.buildContourOnlyStyleString(using: provider) else {
             Issue.record("buildContourOnlyStyleString returned nil")
             return

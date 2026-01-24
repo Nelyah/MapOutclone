@@ -38,7 +38,7 @@ struct MapStyleManagerPrepareTests {
 
         let manager = MapStyleManager(
             styleFileManager: DefaultStyleFileManager(),
-            contourProvider: MapTilerContourProvider(),
+            contourProvider: makeTestContourProvider(),
             styleDataFetcher: mockFetcher
         )
         manager.setStyle(.standard) // Vector style
@@ -71,7 +71,7 @@ struct MapStyleManagerPrepareTests {
 
         let manager = MapStyleManager(
             styleFileManager: styleFileManager,
-            contourProvider: MapTilerContourProvider(),
+            contourProvider: makeTestContourProvider(),
             styleDataFetcher: mockFetcher
         )
         manager.setStyle(.standard) // Vector style
@@ -105,7 +105,7 @@ struct MapStyleManagerPrepareTests {
 
         let manager = MapStyleManager(
             styleFileManager: DefaultStyleFileManager(),
-            contourProvider: MapTilerContourProvider(),
+            contourProvider: makeTestContourProvider(),
             styleDataFetcher: mockFetcher
         )
         manager.setStyle(.standard) // Vector style
@@ -125,7 +125,7 @@ struct MapStyleManagerPrepareTests {
 
         let manager = MapStyleManager(
             styleFileManager: DefaultStyleFileManager(),
-            contourProvider: MapTilerContourProvider(),
+            contourProvider: makeTestContourProvider(),
             styleDataFetcher: mockFetcher
         )
         manager.setStyle(.terrain) // Raster style
@@ -143,7 +143,7 @@ struct MapStyleManagerPrepareTests {
 
         let manager = MapStyleManager(
             styleFileManager: DefaultStyleFileManager(),
-            contourProvider: MapTilerContourProvider(),
+            contourProvider: makeTestContourProvider(),
             styleDataFetcher: mockFetcher
         )
         manager.setStyle(.standard) // Vector style

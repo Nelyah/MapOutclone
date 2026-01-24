@@ -12,7 +12,7 @@ struct ContourDownloadTests {
     /// If this fails, contour tiles won't be downloaded with offline regions.
     @Test("Download style includes contour source")
     func downloadStyleIncludesContourSource() throws {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
 
         // Build the download style for terrain (raster) style
         let styleData = try StyleJSONBuilder.buildDownloadStyle(
@@ -31,14 +31,14 @@ struct ContourDownloadTests {
         // Verify it's a vector source with the correct URL
         #expect(contourSource?["type"] as? String == "vector", "Contour source should be vector type")
         let url = contourSource?["url"] as? String
-        #expect(url?.contains("contours") == true, "Contour source URL should reference contours")
+        #expect(url == provider.tileJSONURL, "Contour source URL should match provider's TileJSON URL")
     }
 
     /// Verify the download style includes contour layers.
     /// If layers are missing, MapLibre won't know how to render the downloaded tiles.
     @Test("Download style includes all contour layers")
     func downloadStyleIncludesContourLayers() throws {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
 
         let styleData = try StyleJSONBuilder.buildDownloadStyle(
             for: .terrain,
@@ -63,7 +63,7 @@ struct ContourDownloadTests {
     /// This style is used to download contour tiles separately.
     @Test("Contour-only style has correct structure for downloading")
     func contourOnlyStyleHasCorrectStructure() throws {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
 
         let styleData = try StyleJSONBuilder.buildContourOnlyStyle(using: provider)
         let styleJSON = try JSONSerialization.jsonObject(with: styleData) as? [String: Any]
@@ -79,8 +79,8 @@ struct ContourDownloadTests {
 
         // Verify source uses TileJSON URL format (minzoom/maxzoom come from TileJSON response)
         let url = contourSource?["url"] as? String
-        #expect(url?.contains("contours") == true, "Contour source URL should reference contours")
-        #expect(url?.contains("tiles.json") == true, "Contour source should use TileJSON URL")
+        #expect(url == provider.tileJSONURL, "Contour source URL should match provider's TileJSON URL")
+        #expect(url?.contains(".json") == true, "Contour source should use TileJSON URL format")
 
         // Verify layers
         let layers = styleJSON?["layers"] as? [[String: Any]] ?? []

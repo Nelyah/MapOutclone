@@ -6,7 +6,7 @@ import Testing
 struct OverlayRegistryTests {
     @Test("allOverlays returns contour, hillshade, and trails overlays")
     func allOverlaysReturnsContourHillshadeAndTrails() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlays = OverlayRegistry.allOverlays(contourProvider: provider)
 
         let ids = overlays.map(\.overlayID)
@@ -18,7 +18,7 @@ struct OverlayRegistryTests {
 
     @Test("jsonOverlays returns contour overlay (has JSON)")
     func jsonOverlaysReturnsContour() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlays = OverlayRegistry.jsonOverlays(contourProvider: provider)
 
         // Contours should be included (has JSON source and layers)
@@ -27,7 +27,7 @@ struct OverlayRegistryTests {
 
     @Test("programmaticOverlays returns hillshade only")
     func programmaticOverlaysReturnsHillshade() {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlays = OverlayRegistry.programmaticOverlays(contourProvider: provider)
 
         // ContourOverlay works via JSON (requiresProgrammaticSource = false)
@@ -38,7 +38,7 @@ struct OverlayRegistryTests {
 
     @Test("Registry includes TrailsOverlay when trails enabled")
     func registryIncludesTrailsOverlay() {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         let trailProvider = OpenFreeMapTrailProvider()
         var config = MapLayerConfiguration()
         config.hikingTrailsEnabled = true // Enable at least one trail type
@@ -55,7 +55,7 @@ struct OverlayRegistryTests {
 
     @Test("allOverlays returns three overlays when trails enabled")
     func allOverlaysReturnsThreeOverlays() {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         var config = MapLayerConfiguration()
         config.hikingTrailsEnabled = true
 
@@ -73,7 +73,7 @@ struct OverlayRegistryTests {
 
     @Test("jsonOverlays includes trails overlay")
     func jsonOverlaysIncludesTrails() {
-        let contourProvider = MapTilerContourProvider()
+        let contourProvider = makeTestContourProvider()
         var config = MapLayerConfiguration()
         config.cyclingTrailsEnabled = true
 

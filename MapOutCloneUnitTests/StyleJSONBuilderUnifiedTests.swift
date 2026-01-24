@@ -7,7 +7,7 @@ struct StyleJSONBuilderUnifiedTests {
     /// Tests that building a style with raster base includes overlay sources and layers.
     @Test("buildStyle with raster base includes overlays")
     func buildStyleWithRasterBaseIncludesOverlays() throws {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlays: [StyleOverlay] = [ContourOverlay(provider: provider)]
         let config = MapLayerConfiguration()
 
@@ -30,7 +30,7 @@ struct StyleJSONBuilderUnifiedTests {
     /// Tests that configuration is respected when not downloading (disabled contours excluded).
     @Test("buildStyle respects configuration when not downloading")
     func buildStyleRespectsConfigurationWhenNotDownloading() throws {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlays: [StyleOverlay] = [ContourOverlay(provider: provider)]
         var config = MapLayerConfiguration()
         config.contoursEnabled = false
@@ -56,7 +56,7 @@ struct StyleJSONBuilderUnifiedTests {
     /// Tests that all layers are included for download even when disabled in config.
     @Test("buildStyle includes all layers for download")
     func buildStyleIncludesAllLayersForDownload() throws {
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlays: [StyleOverlay] = [ContourOverlay(provider: provider)]
         var config = MapLayerConfiguration()
         config.contoursEnabled = false // Disabled but should still include for download
@@ -86,7 +86,7 @@ struct StyleJSONBuilderUnifiedTests {
         ]
         let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
 
-        let provider = MapTilerContourProvider()
+        let provider = makeTestContourProvider()
         let overlays: [StyleOverlay] = [ContourOverlay(provider: provider)]
         let config = MapLayerConfiguration()
 

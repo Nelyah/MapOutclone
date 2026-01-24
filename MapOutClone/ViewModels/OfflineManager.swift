@@ -25,8 +25,11 @@ final class OfflineManager: OfflineManaging {
     /// Manager for map style resolution and download style URLs.
     private let styleManager: MapStyleManager
 
+    /// Number of regions currently downloading.
+    /// Uses region state (synchronous) rather than activePacks (async) to avoid race conditions
+    /// where the view dismisses before all async pack registrations complete.
     var activeDownloadCount: Int {
-        activePacks.count
+        regions.filter { $0.state == .downloading }.count
     }
 
     /// Combined progress across all active downloads (0.0 to 1.0).
@@ -49,12 +52,20 @@ final class OfflineManager: OfflineManaging {
 
     /// Whether download mode is enabled. Downloads are only allowed when this is true.
     /// This prevents any tile downloads from occurring outside of the explicit download UI.
-    /// When enabled, also unblocks network tile requests for downloading.
+    /// When enabled, also unblocks network tile requests for downloading and resumes
+    /// any interrupted downloads.
     var isDownloadModeEnabled: Bool = false {
         didSet {
             // Sync network blocker state: blocking should be DISABLED when downloads are ENABLED
             networkPolicy.isBlockingEnabled = !isDownloadModeEnabled
             Self.logDebug("isDownloadModeEnabled changed from \(oldValue) to \(isDownloadModeEnabled)")
+
+            // When download mode is enabled, resume any interrupted downloads
+            if isDownloadModeEnabled, !oldValue {
+                #if !UNIT_TESTS
+                    resumeIncompleteDownloads()
+                #endif
+            }
         }
     }
 
@@ -340,6 +351,124 @@ final class OfflineManager: OfflineManaging {
         for region in regionsToDelete {
             try await deleteRegion(region)
         }
+    }
+
+    // MARK: - Retry Mechanism
+
+    /// Retries trail download for a region that is complete but missing trail data.
+    ///
+    /// This is useful when the initial trail download failed (e.g., HTTP 504)
+    /// but the map tiles downloaded successfully.
+    ///
+    /// - Parameter region: The region to retry trail download for.
+    /// - Returns: True if trails were successfully downloaded, false otherwise.
+    @discardableResult
+    func retryTrailDownload(for region: OfflineRegion) async -> Bool {
+        guard region.state == .complete else {
+            AppLogger.offline.warning("Cannot retry trail download - region not complete: \(region.name)")
+            return false
+        }
+
+        guard !region.hasTrailData else {
+            AppLogger.offline.info("Region already has trail data: \(region.name)")
+            return true
+        }
+
+        AppLogger.offline.info("🔄 Retrying trail download for: \(region.name)")
+
+        if let trails = await fetchTrailsGracefully(bounds: region.bounds) {
+            do {
+                try trailRepository.saveTrails(trails, for: region.id)
+                var mutableRegion = region
+                mutableRegion.hasTrailData = true
+                updateRegion(mutableRegion)
+                saveRegionsToStorage()
+                AppLogger.offline.info("✅ Trail retry successful: \(trails.count) trails saved for \(region.name)")
+                return true
+            } catch {
+                AppLogger.offline.error("Failed to save trails on retry: \(error.localizedDescription)")
+                return false
+            }
+        }
+
+        AppLogger.offline.warning("Trail retry failed for: \(region.name)")
+        return false
+    }
+
+    /// Retries trail downloads for all complete regions that are missing trail data.
+    ///
+    /// - Returns: Number of regions that successfully got trail data.
+    func retryAllMissingTrailDownloads() async -> Int {
+        let regionsNeedingTrails = regions.filter { $0.state == .complete && !$0.hasTrailData }
+
+        guard !regionsNeedingTrails.isEmpty else {
+            AppLogger.offline.info("No regions need trail downloads")
+            return 0
+        }
+
+        AppLogger.offline.info("🔄 Retrying trail downloads for \(regionsNeedingTrails.count) region(s)")
+
+        var successCount = 0
+        for region in regionsNeedingTrails {
+            // Add a small delay between requests to avoid rate limiting
+            if successCount > 0 {
+                try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+            }
+
+            if await retryTrailDownload(for: region) {
+                successCount += 1
+            }
+        }
+
+        AppLogger.offline.info("✅ Trail retry complete: \(successCount)/\(regionsNeedingTrails.count) successful")
+        return successCount
+    }
+
+    /// Retries a failed region download.
+    ///
+    /// This deletes the failed pack and starts a fresh download.
+    ///
+    /// - Parameter region: The failed region to retry.
+    func retryFailedDownload(_ region: OfflineRegion) async throws {
+        guard region.state == .failed else {
+            AppLogger.offline.warning("Cannot retry - region not in failed state: \(region.name)")
+            return
+        }
+
+        guard isDownloadModeEnabled else {
+            throw OfflineError.downloadModeDisabled
+        }
+
+        AppLogger.offline.info("🔄 Retrying failed download: \(region.name)")
+
+        // Create a fresh region with pending state
+        var freshRegion = region
+        freshRegion.state = .pending
+        freshRegion.downloadProgress = 0
+
+        // Remove any existing failed pack
+        #if !UNIT_TESTS
+            if let packs = MLNOfflineStorage.shared.packs {
+                for pack in packs {
+                    if let storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: pack.context),
+                       storedRegion.id == region.id
+                    {
+                        try? await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                            MLNOfflineStorage.shared.removePack(pack) { error in
+                                if let error {
+                                    continuation.resume(throwing: error)
+                                } else {
+                                    continuation.resume()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        #endif
+
+        // Start fresh download
+        try await downloadRegion(freshRegion)
     }
 
     // MARK: - Region Queries

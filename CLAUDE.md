@@ -4,6 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## VERY IMPORTANT NOTES - ALWAYS RESPECT
 
+### CONSULT AI-LEARNINGS BEFORE ARCHITECTURAL CHANGES
+
+**IMPORTANT:** Before making changes to offline handling, map layers, overlays, style building, or OfflineManager, you MUST check the relevant Architecture Decision Records (ADRs) in `docs/ai-learnings/decisions/`:
+
+| ADR | Topic | Check When... |
+|-----|-------|---------------|
+| [001-offline-first](docs/ai-learnings/decisions/001-offline-first.md) | Offline-First Architecture | Modifying network/tile behavior |
+| [002-postload-modifier-pattern](docs/ai-learnings/decisions/002-postload-modifier-pattern.md) | PostLoadModifier Pattern | Adding programmatic map modifications |
+| [003-style-overlay-pattern](docs/ai-learnings/decisions/003-style-overlay-pattern.md) | StyleOverlay Pattern | Adding new map overlays |
+| [004-file-based-repositories](docs/ai-learnings/decisions/004-file-based-repositories.md) | File-Based Repositories | Adding data persistence |
+| [005-no-local-glyphs-url](docs/ai-learnings/decisions/005-no-local-glyphs-url.md) | No Local file:// URLs | Working with fonts/glyphs |
+| [006-offline-manager-state-mutations](docs/ai-learnings/decisions/006-offline-manager-state-mutations.md) | OfflineManager State Mutations | Modifying OfflineManager state |
+| [007-thunderforest-vector-pbf-extension](docs/ai-learnings/decisions/007-thunderforest-vector-pbf-extension.md) | Thunderforest Vector PBF | Working with contour tiles |
+
+These ADRs document past decisions and their rationale. Ignoring them leads to repeating mistakes.
+
+### Other Important Notes
+
 - ALL functions MUST have docstrings describing them
 - Keep changes minimal and focused. Prefer existing conventions and keep instructions actionable.
 - Never remove TODO comments unless the TODO has been fully addressed.
@@ -61,7 +79,7 @@ xcodebuild -project MapOutClone.xcodeproj -scheme MapOutCloneTests -destination 
 
 **MapOutCloneUnitTests** (hostless, no MapLibre):
 - Model tests (GridCell, CoordinateBounds, OfflineRegion, MapStyle)
-- Service tests (TileSizeEstimator, GrayscaleOverlayService)
+- Service tests (GrayscaleOverlayService)
 - ViewModel tests (GridSelectionManager, MapStyleManager)
 - Provider tests (GridCellProvider)
 
@@ -94,7 +112,7 @@ MapOutClone/
 ├── Domain/           # Business logic layer
 │   ├── Models/       # Domain models (GridCell, MapStyle, OfflineRegion, LayerID, SourceID)
 │   ├── Protocols/    # Repository & service protocols
-│   ├── Services/     # Business services (StyleJSONBuilder, TileSizeEstimator, overlays)
+│   ├── Services/     # Business services (StyleJSONBuilder, overlays)
 │   └── Config/       # MapConfig
 ├── Data/             # Data layer
 │   └── Repositories/ # Protocol implementations (FileOfflineRegionRepository)

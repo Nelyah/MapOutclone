@@ -173,9 +173,16 @@ final class OfflineManager: OfflineManaging {
     // MARK: - Size Estimation
 
     func estimateSize(bounds: CoordinateBounds, style _: MapStyle, maxZoom: Int) -> Int64 {
-        // Use grayscale threshold as min zoom - downloads start from where online tiles become grayscale
+        // Simple tile count estimation: ~25KB per tile average
         let minZoom = Int(MapConfig.grayscaleThreshold)
-        return TileSizeEstimator.estimateSize(bounds: bounds, minZoom: minZoom, maxZoom: maxZoom)
+        var totalTiles: Int64 = 0
+        for zoom in minZoom ... maxZoom {
+            let tilesPerAxis = Double(1 << zoom)
+            let width = Int(ceil((bounds.northeast.longitude - bounds.southwest.longitude) / 360 * tilesPerAxis)) + 1
+            let height = Int(ceil((bounds.northeast.latitude - bounds.southwest.latitude) / 180 * tilesPerAxis)) + 1
+            totalTiles += Int64(max(1, width * height))
+        }
+        return totalTiles * 25000
     }
 
     // MARK: - Download Management

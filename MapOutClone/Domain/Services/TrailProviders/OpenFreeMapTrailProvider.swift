@@ -31,37 +31,55 @@ struct OpenFreeMapTrailProvider: TrailTileProviding {
 
     /// Filter for hiking trails: paths where foot access is allowed.
     ///
-    /// Includes: path, footway, bridleway (not track - those are vehicle roads)
+    /// Includes: path, footway, bridleway, steps, pedestrian subclasses
+    /// Also includes track and service class roads (common hiking routes)
     /// Excludes: paths where foot=no
     func hikingFilter() -> [Any] {
         [
             "all",
             ["!=", ["get", "foot"], "no"],
-            ["in", ["get", "subclass"], ["literal", ["path", "footway", "bridleway"]]],
+            [
+                "any",
+                ["in", ["get", "subclass"], ["literal", ["path", "footway", "bridleway", "steps", "pedestrian"]]],
+                ["==", ["get", "class"], "track"],
+                ["==", ["get", "class"], "service"],
+            ],
         ]
     }
 
     /// Filter for cycling trails: paths where bicycle access is allowed.
     ///
-    /// Includes: path, track, cycleway
+    /// Includes: path, cycleway subclasses
+    /// Also includes track and service class roads
     /// Excludes: paths where bicycle=no
     func cyclingFilter() -> [Any] {
         [
             "all",
             ["!=", ["get", "bicycle"], "no"],
-            ["in", ["get", "subclass"], ["literal", ["path", "track", "cycleway"]]],
+            [
+                "any",
+                ["in", ["get", "subclass"], ["literal", ["path", "cycleway"]]],
+                ["==", ["get", "class"], "track"],
+                ["==", ["get", "class"], "service"],
+            ],
         ]
     }
 
     /// Filter for horse trails: paths where horse access is allowed.
     ///
-    /// Includes: path, bridleway, track
+    /// Includes: path, bridleway subclasses
+    /// Also includes track and service class roads
     /// Excludes: paths where horse=no
     func horseFilter() -> [Any] {
         [
             "all",
             ["!=", ["get", "horse"], "no"],
-            ["in", ["get", "subclass"], ["literal", ["path", "bridleway", "track"]]],
+            [
+                "any",
+                ["in", ["get", "subclass"], ["literal", ["path", "bridleway"]]],
+                ["==", ["get", "class"], "track"],
+                ["==", ["get", "class"], "service"],
+            ],
         ]
     }
 

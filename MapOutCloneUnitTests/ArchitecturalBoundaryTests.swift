@@ -45,8 +45,8 @@ struct ArchitecturalBoundaryTests {
 
     /// Verifies that Domain layer services can be used without MapLibre.
     ///
-    /// If this test compiles and runs, it proves that GrayscaleOverlayService,
-    /// TileSizeEstimator, and GridCellProvider have no MapLibre dependencies.
+    /// If this test compiles and runs, it proves that GrayscaleOverlayService
+    /// and GridCellProvider have no MapLibre dependencies.
     @Test("Domain services have no MapLibre dependencies")
     func domainServicesArePure() {
         // GrayscaleOverlayService - pure domain service
@@ -55,14 +55,6 @@ struct ArchitecturalBoundaryTests {
             isInDownloadMode: false
         )
         #expect(shouldShow == true)
-
-        // TileSizeEstimator - pure domain service
-        let bounds = CoordinateBounds(
-            southwest: CoordinateBounds.Coordinate(latitude: 48.0, longitude: 2.0),
-            northeast: CoordinateBounds.Coordinate(latitude: 49.0, longitude: 3.0)
-        )
-        let size = TileSizeEstimator.estimateSize(bounds: bounds, minZoom: 10, maxZoom: 12)
-        #expect(size > 0)
 
         // GridCellProvider - pure domain service
         let provider = GridCellProvider()

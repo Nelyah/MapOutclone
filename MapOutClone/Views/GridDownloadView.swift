@@ -27,6 +27,9 @@ struct GridDownloadView: View {
     @State private var currentZoom: Double = 10
     @State private var hasAppliedPreSelection = false
 
+    /// Maximum number of concurrent region downloads.
+    private let maxConcurrentDownloads = 5
+
     // MARK: - Initialization
 
     /// Creates a grid download view with injected dependencies.
@@ -100,10 +103,6 @@ struct GridDownloadView: View {
                     selectionManager.selectCell(cell)
                 }
             }
-            .onAppear {
-                // Enable download mode when this view appears
-                offlineManager.isDownloadModeEnabled = true
-            }
             .onDisappear {
                 // Only disable download mode if no downloads are in progress.
                 // Active downloads need network access to complete.
@@ -128,10 +127,6 @@ struct GridDownloadView: View {
                 if selectionManager.selectedCellCount > 0 {
                     Text("\(selectionManager.selectedCellCount) cells selected")
                         .font(.headline)
-
-                    Text(selectionManager.totalEstimatedSize(style: styleManager.currentStyle).formattedFileSize)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
                 } else {
                     Text("No cells selected")
                         .font(.subheadline)
@@ -189,11 +184,30 @@ struct GridDownloadView: View {
 
         isDownloading = true
         downloadError = nil
+        offlineManager.isDownloadModeEnabled = true
 
         do {
-            // Download each region
-            for region in regions {
-                try await offlineManager.downloadRegion(region)
+            // Download regions in parallel with concurrency limit
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                var iterator = regions.makeIterator()
+                var activeCount = 0
+
+                // Start initial batch up to limit
+                while activeCount < maxConcurrentDownloads, let region = iterator.next() {
+                    group.addTask {
+                        try await self.offlineManager.downloadRegion(region)
+                    }
+                    activeCount += 1
+                }
+
+                // As tasks complete, start new ones
+                while try await group.next() != nil {
+                    if let region = iterator.next() {
+                        group.addTask {
+                            try await self.offlineManager.downloadRegion(region)
+                        }
+                    }
+                }
             }
             dismiss()
         } catch {

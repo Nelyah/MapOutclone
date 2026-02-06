@@ -157,6 +157,17 @@ final class OfflineManager: OfflineManaging {
         networkPolicy.removeActiveDownload(regionID: regionID)
     }
 
+    /// Disables download mode when all active downloads have completed or failed.
+    ///
+    /// Called after any download state transition (completion, failure, deletion).
+    /// Centralizes the "when to turn off download mode" decision so views
+    /// don't need to manage this independently.
+    func disableDownloadModeIfComplete() {
+        guard isDownloadModeEnabled, activeDownloadCount == 0 else { return }
+        Self.logDebug("All downloads complete/failed, disabling download mode")
+        isDownloadModeEnabled = false
+    }
+
     // MARK: - Pack Tracking
 
     /// Tracks an active offline pack for the given region.

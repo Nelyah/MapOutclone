@@ -119,7 +119,7 @@ struct StyleJSONBuilderDownloadRenderTests {
         let result = try StyleJSONBuilder.addContoursToStyle(
             baseStyleData: baseData,
             contourProvider: contourProvider,
-            includeLayers: true
+            configuration: MapLayerConfiguration()
         )
 
         let json = try JSONSerialization.jsonObject(with: result) as? [String: Any]
@@ -143,7 +143,7 @@ struct StyleJSONBuilderDownloadRenderTests {
         let result = try StyleJSONBuilder.addContoursToStyle(
             baseStyleData: baseData,
             contourProvider: contourProvider,
-            includeLayers: true
+            configuration: MapLayerConfiguration()
         )
 
         let json = try JSONSerialization.jsonObject(with: result) as? [String: Any]
@@ -164,11 +164,14 @@ struct StyleJSONBuilderDownloadRenderTests {
         ]
         let baseData = try JSONSerialization.data(withJSONObject: baseStyle)
 
+        var config = MapLayerConfiguration()
+        config.contoursEnabled = false
+
         let contourProvider = makeTestContourProvider()
         let result = try StyleJSONBuilder.addContoursToStyle(
             baseStyleData: baseData,
             contourProvider: contourProvider,
-            includeLayers: false
+            configuration: config
         )
 
         let json = try JSONSerialization.jsonObject(with: result) as? [String: Any]
@@ -196,7 +199,7 @@ struct StyleJSONBuilderDownloadRenderTests {
         let result = try StyleJSONBuilder.addContoursToStyle(
             baseStyleData: baseData,
             contourProvider: contourProvider,
-            includeLayers: true
+            configuration: MapLayerConfiguration()
         )
 
         let json = try JSONSerialization.jsonObject(with: result) as? [String: Any]

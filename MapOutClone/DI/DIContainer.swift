@@ -50,6 +50,7 @@ final class DIContainer {
     /// Returns concrete type to preserve @Observable tracking in SwiftUI views.
     lazy var offlineManager: OfflineManager = .init(
         regionRepository: offlineRegionRepository,
+        trailRepository: trailRepository,
         networkPolicy: networkBlockingPolicy,
         styleManager: styleManager
     )

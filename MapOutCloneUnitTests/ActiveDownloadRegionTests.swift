@@ -3,7 +3,6 @@ import Testing
 
 @Suite("ActiveDownloadRegion Tests")
 struct ActiveDownloadRegionTests {
-
     @Test("allowsTile returns true when tile is within bounds and zoom range")
     func allowsTileWithinBoundsAndZoom() {
         // Region covering roughly Switzerland at zoom 8-14

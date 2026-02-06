@@ -109,8 +109,9 @@ struct GridDownloadView: View {
                 if offlineManager.activeDownloadCount == 0 {
                     offlineManager.isDownloadModeEnabled = false
                 }
-                // Note: Download mode will be disabled when all downloads complete
-                // via the progress observer in OfflineManager.
+                // Note: If downloads are still in progress, download mode remains enabled.
+                // OfflineManager.disableDownloadModeIfComplete() handles disabling
+                // when all downloads complete via the pack progress observer.
             }
         }
     }

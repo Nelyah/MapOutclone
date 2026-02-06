@@ -164,9 +164,6 @@ private final class FailingStyleDataFetcher: StyleDataFetching {
 
 /// Tracks active download registration calls for network policy lifecycle assertions.
 private final class TrackingNetworkPolicy: NetworkBlockingPolicy {
-    /// Whether blocking is enabled.
-    var isBlockingEnabled: Bool = true
-
     /// Active download IDs registered by OfflineManager.
     private(set) var activeDownloads: Set<UUID> = []
 

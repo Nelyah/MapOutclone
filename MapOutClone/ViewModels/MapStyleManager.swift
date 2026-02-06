@@ -198,8 +198,8 @@ final class MapStyleManager: MapStyleProviding {
             return try StyleJSONBuilder.addContoursToStyle(
                 baseStyleData: baseStyleData,
                 contourProvider: contourProvider,
-                includeLayers: true, // Download includes all layers
-                includeAllForDownload: true // Skips base layer injection for download
+                configuration: MapLayerConfiguration(), // Ignored due to includeAllForDownload
+                includeAllForDownload: true
             )
         }
     }
@@ -229,7 +229,7 @@ final class MapStyleManager: MapStyleProviding {
             return try StyleJSONBuilder.addContoursToStyle(
                 baseStyleData: baseStyleData,
                 contourProvider: contourProvider,
-                includeLayers: layerConfiguration.contoursEnabled
+                configuration: layerConfiguration
             )
         }
     }

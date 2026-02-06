@@ -104,7 +104,7 @@ struct ContourCacheTests {
 
     /// Creates download style with contours enabled.
     private func createDownloadStyle() throws -> URL {
-        let provider = makeTestContourProvider()
+        let provider = makeLiveContourProvider()
         var config = MapLayerConfiguration()
         config.contoursEnabled = true
 
@@ -147,9 +147,9 @@ struct ContourCacheTests {
 
         return try await withCheckedThrowingContinuation { continuation in
             MLNOfflineStorage.shared.addPack(for: packRegion, withContext: Data()) { pack, error in
-                if let error = error {
+                if let error {
                     continuation.resume(throwing: error)
-                } else if let pack = pack {
+                } else if let pack {
                     continuation.resume(returning: pack)
                 } else {
                     continuation.resume(throwing: TestError.packCreationFailed)
@@ -177,7 +177,7 @@ struct ContourCacheTests {
 
                 if progress.countOfResourcesCompleted == progress.countOfResourcesExpected {
                     print("✅ Download complete!")
-                    if let observer = observer {
+                    if let observer {
                         NotificationCenter.default.removeObserver(observer)
                     }
                     continuation.resume()
@@ -233,7 +233,7 @@ struct ContourCacheTests {
 
     /// Creates render style with contours enabled.
     private func createRenderStyle() throws -> URL {
-        let provider = makeTestContourProvider()
+        let provider = makeLiveContourProvider()
         var config = MapLayerConfiguration()
         config.contoursEnabled = true
 
@@ -279,7 +279,7 @@ struct ContourCacheTests {
     private func removeOfflinePack(_ pack: MLNOfflinePack) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             MLNOfflineStorage.shared.removePack(pack) { error in
-                if let error = error {
+                if let error {
                     continuation.resume(throwing: error)
                 } else {
                     continuation.resume()

@@ -23,7 +23,7 @@ struct ActiveDownloadRegion: Hashable {
     ///   - zoom: Zoom level of the tile
     /// - Returns: True if the tile intersects this region's bounds and is within zoom range.
     func allowsTile(tileX: Int, tileY: Int, zoom: Int) -> Bool {
-        guard zoom >= minZoom && zoom <= maxZoom else { return false }
+        guard zoom >= minZoom, zoom <= maxZoom else { return false }
         let tileBounds = GridCell(tileX: tileX, tileY: tileY, zoom: zoom).bounds
         return bounds.intersects(tileBounds)
     }

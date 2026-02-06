@@ -117,23 +117,25 @@ enum StyleJSONBuilder {
     /// - Parameters:
     ///   - baseStyleData: The base style JSON as Data.
     ///   - contourProvider: The contour tile provider.
-    ///   - includeLayers: Whether to include contour layers (true for download, config-based for render).
+    ///   - configuration: Layer visibility configuration controlling which overlays are included.
+    ///   - includeAllForDownload: When true, ignores configuration and includes all layers.
     /// - Returns: The merged style JSON as Data.
     /// - Throws: If JSON parsing or serialization fails.
     static func addContoursToStyle(
         baseStyleData: Data,
         contourProvider: ContourTileProviding,
-        includeLayers: Bool,
+        configuration: MapLayerConfiguration,
         includeAllForDownload: Bool = false
     ) throws -> Data {
-        let overlays = OverlayRegistry.jsonOverlays(contourProvider: contourProvider)
-        var config = MapLayerConfiguration()
-        config.contoursEnabled = includeLayers
+        let overlays = OverlayRegistry.jsonOverlays(
+            contourProvider: contourProvider,
+            configuration: configuration
+        )
 
         return try buildStyle(
             base: .vector(baseStyleData: baseStyleData),
             overlays: overlays,
-            configuration: config,
+            configuration: configuration,
             includeAllForDownload: includeAllForDownload
         )
     }

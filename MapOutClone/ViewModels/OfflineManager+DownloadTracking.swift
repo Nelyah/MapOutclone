@@ -80,6 +80,7 @@
 
             if pack.state == .complete || pack.state == .invalid {
                 saveRegionsToStorage()
+                disableDownloadModeIfComplete()
             }
         }
     }

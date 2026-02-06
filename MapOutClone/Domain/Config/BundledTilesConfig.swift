@@ -66,11 +66,15 @@ enum BundledTilesConfig {
     ///
     /// This can be embedded directly in the style JSON so the source is available
     /// when the style loads, rather than being added programmatically after.
+    ///
+    /// Uses `"tiles"` array format instead of `"url"` because MapLibre iOS
+    /// silently fails to render local mbtiles with the `"url"` format.
+    /// See: https://github.com/maplibre/maplibre-native/issues/1366
     static var baseSourceJSON: [String: Any]? {
         guard let config = mbtilesConfig else { return nil }
         return [
             "type": "vector",
-            "url": config.mbtilesURL.absoluteString,
+            "tiles": [config.mbtilesURL.absoluteString],
             "maxzoom": config.maxZoom,
         ]
     }

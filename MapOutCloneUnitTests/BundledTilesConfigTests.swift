@@ -59,4 +59,23 @@ struct BundledTilesConfigTests {
         let result = BundledTilesConfig.hasBaseTiles
         #expect(result == (BundledTilesConfig.mbtilesConfig != nil))
     }
+
+    @Test("Stable hash helper is deterministic for same input")
+    func stableHashHelperIsDeterministic() {
+        let inputPath = "/tmp/tiles/world-base.mbtiles"
+
+        let hashA = BundledTilesConfig.stableHashPrefix(for: inputPath)
+        let hashB = BundledTilesConfig.stableHashPrefix(for: inputPath)
+
+        #expect(hashA == hashB)
+    }
+
+    @Test("Stable hash helper produces expected SHA256 prefix")
+    func stableHashHelperMatchesExpectedSHA256Prefix() {
+        let inputPath = "/tmp/tiles/world-base.mbtiles"
+
+        let hash = BundledTilesConfig.stableHashPrefix(for: inputPath)
+
+        #expect(hash == "077e7fee")
+    }
 }

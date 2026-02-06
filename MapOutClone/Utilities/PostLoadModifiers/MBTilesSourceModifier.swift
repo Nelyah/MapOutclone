@@ -56,3 +56,7 @@ struct MBTilesSourceModifier: PostLoadModifier {
         }
     #endif
 }
+
+#if !UNIT_TESTS
+    extension MBTilesSourceModifier: MapStyleRuntimeApplying {}
+#endif

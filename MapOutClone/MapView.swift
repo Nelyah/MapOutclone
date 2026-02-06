@@ -9,7 +9,7 @@ struct MapView: UIViewRepresentable {
     /// Offline manager - optional, uses concrete type when provided.
     var offlineManager: OfflineManager?
     /// Trail repository for loading cached trail data.
-    var trailRepository: TrailRepository = DIContainer.shared.trailRepository
+    var trailRepository: TrailRepository = FileTrailRepository()
 
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
@@ -26,6 +26,7 @@ struct MapView: UIViewRepresentable {
     /// Called when user taps on a trail, providing the trail data for display.
     var onTrailTapped: ((CachedTrail) -> Void)?
 
+    /// Creates a coordinator that bridges UIKit delegate callbacks to SwiftUI state.
     func makeCoordinator() -> Coordinator {
         Coordinator(
             styleManager: styleManager,
@@ -39,6 +40,10 @@ struct MapView: UIViewRepresentable {
         )
     }
 
+    /// Creates and configures the backing `MLNMapView`.
+    ///
+    /// - Parameter context: SwiftUI context containing the coordinator.
+    /// - Returns: Configured map view instance.
     func makeUIView(context: Context) -> MLNMapView {
         // Get the style URL BEFORE creating the map view to prevent MapLibre
         // from defaulting to demo tiles while we configure the view.
@@ -91,6 +96,11 @@ struct MapView: UIViewRepresentable {
         return mapView
     }
 
+    /// Updates map view bindings and reloads style when style configuration changes.
+    ///
+    /// - Parameters:
+    ///   - mapView: The existing map view instance.
+    ///   - context: SwiftUI context containing the coordinator.
     func updateUIView(_ mapView: MLNMapView, context: Context) {
         // Update coordinator references
         context.coordinator.offlineManager = offlineManager
@@ -127,6 +137,9 @@ struct MapView: UIViewRepresentable {
         styleManager.currentRenderStyleURL
     }
 
+    /// Applies the resolved render style URL to the map view.
+    ///
+    /// - Parameter mapView: The map view to configure.
     private func configureMapView(_ mapView: MLNMapView) {
         if let styleURL = styleManager.currentRenderStyleURL {
             AppLogger.map.notice("🎨 configureMapView: Setting styleURL to \(styleURL.absoluteString)")
@@ -186,6 +199,14 @@ struct MapView: UIViewRepresentable {
         func shouldReloadStyle(for styleManager: MapStyleManager) -> Bool {
             currentStyle != styleManager.currentStyle ||
                 currentLayerConfiguration != styleManager.layerConfiguration
+        }
+
+        /// Returns the layer configuration to apply after a style finishes loading.
+        ///
+        /// Uses coordinator state so post-load overlays follow the user's active
+        /// layer toggles rather than resetting to defaults.
+        func postLoadLayerConfiguration() -> MapLayerConfiguration {
+            currentLayerConfiguration
         }
 
         /// Handles a tap on a non-downloaded grid cell.
@@ -274,16 +295,15 @@ struct MapView: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             let currentZoom = mapView.zoomLevel
             AppLogger.map.notice("🗺️ STYLE LOADED: zoom=\(currentZoom), styleName=\(style.name ?? "unnamed")")
-            AppLogger.map.notice(
-                "🗺️ Blocking status: \(OfflineNetworkBlocker.shared.isBlockingEnabled ? "BLOCKING" : "ALLOWING")"
-            )
+            let hasActiveDownloads = (offlineManager?.activeDownloadCount ?? 0) > 0
+            AppLogger.map.notice("🗺️ Active download state: \(hasActiveDownloads ? "ACTIVE" : "IDLE")")
 
             // Add bundled MBTiles source and layers for zoom 0-6
             // (not included in style JSON to avoid mbtiles:// URL issues during downloads)
             MapLayerConfigurator.addBundledMBTilesLayers(to: style)
 
             // Apply programmatic overlays (hillshade requires MLNRasterDEMSource)
-            let configuration = MapLayerConfiguration()
+            let configuration = postLoadLayerConfiguration()
             MapLayerConfigurator.applyPostLoadModifications(
                 to: style,
                 configuration: configuration,

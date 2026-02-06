@@ -32,6 +32,8 @@ struct ContentView: View {
     let styleManager: MapStyleManager
     /// Offline manager - uses concrete type to preserve @Observable tracking.
     let offlineManager: OfflineManager
+    /// Repository for trail data shown from map taps.
+    let trailRepository: TrailRepository
 
     // MARK: - State
 
@@ -53,12 +55,15 @@ struct ContentView: View {
     /// - Parameters:
     ///   - styleManager: Manager for map style selection
     ///   - offlineManager: Manager for offline region downloads
+    ///   - trailRepository: Repository for cached trail lookups.
     init(
         styleManager: MapStyleManager,
-        offlineManager: OfflineManager
+        offlineManager: OfflineManager,
+        trailRepository: TrailRepository = FileTrailRepository()
     ) {
         self.styleManager = styleManager
         self.offlineManager = offlineManager
+        self.trailRepository = trailRepository
     }
 
     var body: some View {
@@ -80,7 +85,7 @@ struct ContentView: View {
             MapView(
                 styleManager: styleManager,
                 offlineManager: offlineManager,
-                trailRepository: DIContainer.shared.trailRepository,
+                trailRepository: trailRepository,
                 onCameraChanged: { center, zoom in
                     currentMapCenter = center
                     currentMapZoom = zoom

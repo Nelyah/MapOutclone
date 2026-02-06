@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Configuration for bundled offline tiles and styles.
@@ -83,8 +84,21 @@ enum BundledTilesConfig {
         guard let path = Bundle.main.path(forResource: baseTilesMBTilesName, ofType: "mbtiles") else {
             return "none"
         }
-        // Use first 8 chars of hash for brevity
-        let hash = path.hashValue
-        return String(format: "%08x", abs(hash))
+        return stableHashPrefix(for: path)
+    }
+
+    /// Returns a deterministic short hash prefix for a given input string.
+    ///
+    /// Uses SHA-256 to avoid process-randomized hashing (`hashValue`), which
+    /// changes across launches and would invalidate style cache keys unnecessarily.
+    ///
+    /// - Parameters:
+    ///   - value: Input string to hash.
+    ///   - length: Number of hex characters to return.
+    /// - Returns: Lowercase hex prefix with at most `length` characters.
+    static func stableHashPrefix(for value: String, length: Int = 8) -> String {
+        let digest = SHA256.hash(data: Data(value.utf8))
+        let hex = digest.map { String(format: "%02x", $0) }.joined()
+        return String(hex.prefix(max(0, length)))
     }
 }

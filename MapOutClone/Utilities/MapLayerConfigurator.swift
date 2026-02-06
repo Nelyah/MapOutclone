@@ -1,6 +1,17 @@
 import MapLibre
 import os
 
+/// Infrastructure-level contract for runtime MapLibre style mutations.
+///
+/// Keeps MapLibre types out of the Domain layer while allowing overlays and
+/// modifiers to apply post-load behavior where needed.
+protocol MapStyleRuntimeApplying {
+    /// Applies runtime modifications after the style has loaded.
+    ///
+    /// - Parameter style: Loaded MapLibre style to mutate.
+    func applyAfterLoad(to style: MLNStyle)
+}
+
 /// Configures additional map layers like hillshade and contour lines.
 ///
 /// Uses the `OverlayRegistry` to determine which programmatic overlays to apply
@@ -25,7 +36,7 @@ enum MapLayerConfigurator {
         for overlay in overlays where configuration.isEnabled(overlay) {
             if overlay.requiresProgrammaticSource {
                 AppLogger.map.debug("Applying \(overlay.overlayID) programmatic modifications")
-                overlay.applyAfterLoad(to: style)
+                (overlay as? MapStyleRuntimeApplying)?.applyAfterLoad(to: style)
             }
         }
 

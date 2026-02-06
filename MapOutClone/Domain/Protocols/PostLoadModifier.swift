@@ -35,21 +35,4 @@ protocol PostLoadModifier {
     /// Used for verification and documentation. Return an empty array if the
     /// modifier only adds sources without layers.
     var affectedLayers: [LayerID] { get }
-
-    #if !UNIT_TESTS
-        /// Applies the modification to the loaded style.
-        ///
-        /// This method is called after the style has fully loaded and is safe to modify.
-        /// Implementations should:
-        /// - Check if the modification has already been applied (idempotent)
-        /// - Add sources before layers that reference them
-        /// - Log the modification for debugging
-        ///
-        /// - Parameter style: The fully-loaded MLNStyle to modify.
-        func applyAfterLoad(to style: MLNStyle)
-    #endif
 }
-
-#if !UNIT_TESTS
-    import MapLibre
-#endif

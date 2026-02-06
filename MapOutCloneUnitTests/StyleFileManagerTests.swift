@@ -54,6 +54,17 @@ struct StyleFileManagerTests {
         #expect(url.lastPathComponent.contains(config.cacheKey))
     }
 
+    @Test("Render style URL includes deterministic bundle hash suffix")
+    func renderStyleURLIncludesDeterministicBundleHash() throws {
+        let (sut, _) = makeSUT()
+        let config = MapLayerConfiguration()
+
+        let url = try sut.renderStyleURL(for: .terrain, configuration: config) { Data() }
+
+        #expect(url.lastPathComponent.contains("_b"))
+        #expect(url.lastPathComponent.hasSuffix(".json"))
+    }
+
     @Test("Different configs produce different URLs")
     func differentConfigsProduceDifferentURLs() throws {
         let (sut, _) = makeSUT()

@@ -85,3 +85,7 @@ struct HillshadeOverlay: StyleOverlay {
         }
     #endif
 }
+
+#if !UNIT_TESTS
+    extension HillshadeOverlay: MapStyleRuntimeApplying {}
+#endif

@@ -81,6 +81,27 @@ struct MapViewCoordinatorTests {
         let coordinator = mapView.makeCoordinator()
         #expect(coordinator.offlineManager == nil)
     }
+
+    @Test("Coordinator post-load configuration follows current layer configuration")
+    func coordinatorPostLoadConfigurationFollowsCurrentLayerConfiguration() {
+        let styleManager = MapStyleManager()
+        var configuration = MapLayerConfiguration()
+        configuration.contoursEnabled = false
+        styleManager.layerConfiguration = configuration
+
+        let mapView = MapView(
+            styleManager: styleManager
+        )
+        let coordinator = mapView.makeCoordinator()
+
+        #expect(coordinator.postLoadLayerConfiguration() == configuration)
+
+        var updatedConfiguration = configuration
+        updatedConfiguration.hillshadeEnabled = false
+        coordinator.currentLayerConfiguration = updatedConfiguration
+
+        #expect(coordinator.postLoadLayerConfiguration() == updatedConfiguration)
+    }
 }
 
 @Suite("MapConfig Zoom Configuration Tests")

@@ -76,9 +76,8 @@ struct DownloadCompletionIntegrationTests {
     @Test("syncWithOfflineStorage updates region state from pack state")
     func syncUpdatesRegionStateFromPackState() {
         // Clear state
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 46.5, longitude: 7.5)

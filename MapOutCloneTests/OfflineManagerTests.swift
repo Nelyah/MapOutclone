@@ -4,6 +4,31 @@ import Testing
 
 @testable import MapOutClone
 
+/// Creates an offline manager backed by an in-memory region repository.
+///
+/// Integration tests use this helper to avoid sharing on-disk state between tests.
+/// This keeps setup deterministic without relying on legacy UserDefaults keys.
+///
+@MainActor
+func makeIsolatedOfflineManager() -> OfflineManager {
+    makeIsolatedOfflineManager(styleManager: MapStyleManager())
+}
+
+/// Creates an offline manager backed by an in-memory region repository.
+///
+/// Integration tests use this helper to avoid sharing on-disk state between tests.
+/// This keeps setup deterministic without relying on legacy UserDefaults keys.
+///
+/// - Parameter styleManager: Style manager injected into the offline manager.
+/// - Returns: Isolated offline manager for test usage.
+@MainActor
+func makeIsolatedOfflineManager(styleManager: MapStyleManager) -> OfflineManager {
+    OfflineManager(
+        regionRepository: InMemoryOfflineRegionRepository(),
+        styleManager: styleManager
+    )
+}
+
 @Suite("OfflineManager Tests")
 struct OfflineManagerTests {
     // MARK: - Initialization Tests
@@ -11,9 +36,8 @@ struct OfflineManagerTests {
     @Test("Manager initializes with empty regions")
     func managerInitializesWithEmptyRegions() {
         // Clear any persisted data for testing
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         #expect(manager.regions.isEmpty)
     }
 
@@ -22,10 +46,9 @@ struct OfflineManagerTests {
         // This test verifies that a fresh manager (no persisted regions) has zero active downloads.
         // Note: activeDownloadCount is based on activePacks which are synced from MLNOfflineStorage.
         // In a test environment without real downloads, this should be zero.
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
         // Create a fresh manager
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
 
         // A fresh manager with no downloads should start with zero active
         // Even if regions are loaded from storage, activePacks is only populated
@@ -37,7 +60,7 @@ struct OfflineManagerTests {
 
     @Test("Size estimation returns positive value")
     func sizeEstimationReturnsPositiveValue() {
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -49,7 +72,7 @@ struct OfflineManagerTests {
 
     @Test("Higher max zoom results in larger estimated size")
     func higherMaxZoomResultsInLargerEstimatedSize() {
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -63,7 +86,7 @@ struct OfflineManagerTests {
 
     @Test("Larger bounds result in larger estimated size")
     func largerBoundsResultInLargerEstimatedSize() {
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
 
         let smallBounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -86,9 +109,8 @@ struct OfflineManagerTests {
     @Test("isRegionDownloaded returns false when no regions downloaded")
     func isRegionDownloadedReturnsFalseWhenNoRegionsDownloaded() {
         // Clear any persisted data for testing
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         let coordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
 
         #expect(!manager.isRegionDownloaded(at: coordinate, zoom: 15, style: .terrain))
@@ -97,9 +119,8 @@ struct OfflineManagerTests {
     @Test("regionsContaining returns empty array when no regions downloaded")
     func regionsContainingReturnsEmptyArrayWhenNoRegionsDownloaded() {
         // Clear any persisted data for testing
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         let coordinate = CLLocationCoordinate2D(latitude: 46.5, longitude: 7.5)
 
         #expect(manager.regionsContaining(coordinate: coordinate, style: .terrain).isEmpty)
@@ -109,7 +130,7 @@ struct OfflineManagerTests {
 
     @Test("Manager conforms to OfflineManaging protocol")
     func managerConformsToOfflineManagingProtocol() {
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         let _: any OfflineManaging = manager
     }
 }
@@ -118,7 +139,7 @@ struct OfflineManagerTests {
 struct OfflineManagerSizeEstimationTests {
     @Test("Estimation includes hillshade tiles")
     func estimationIncludesHillshadeTiles() {
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 46.1, longitude: 7.1)
@@ -131,7 +152,7 @@ struct OfflineManagerSizeEstimationTests {
 
     @Test("Estimation handles zoom level at online max")
     func estimationHandlesZoomLevelAtOnlineMax() {
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
             northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
@@ -173,8 +194,7 @@ struct OfflineManagerIntegrationTests {
     // MARK: - Setup
 
     private func createCleanManager() -> OfflineManager {
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
-        return OfflineManager(styleManager: MapStyleManager())
+        return makeIsolatedOfflineManager()
     }
 
     private func createTestRegion(

@@ -7,7 +7,7 @@ import Testing
 struct OfflineRegionsListViewTests {
     @Test("View can be instantiated with offline manager")
     func viewCanBeInstantiatedWithOfflineManager() {
-        let offlineManager = OfflineManager(styleManager: MapStyleManager())
+        let offlineManager = makeIsolatedOfflineManager()
 
         let view = OfflineRegionsListView(offlineManager: offlineManager)
 
@@ -16,7 +16,7 @@ struct OfflineRegionsListViewTests {
 
     @Test("View can be instantiated with selection callback")
     func viewCanBeInstantiatedWithSelectionCallback() {
-        let offlineManager = OfflineManager(styleManager: MapStyleManager())
+        let offlineManager = makeIsolatedOfflineManager()
         var selectedRegion: OfflineRegion?
 
         let view = OfflineRegionsListView(
@@ -34,9 +34,8 @@ struct OfflineRegionsListViewTests {
     @Test("View handles empty regions gracefully")
     func viewHandlesEmptyRegionsGracefully() {
         // Clear any persisted data for testing
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let offlineManager = OfflineManager(styleManager: MapStyleManager())
+        let offlineManager = makeIsolatedOfflineManager()
 
         // Should show empty state when no regions
         #expect(offlineManager.regions.isEmpty)

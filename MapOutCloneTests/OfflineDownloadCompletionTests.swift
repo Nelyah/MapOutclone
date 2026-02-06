@@ -13,9 +13,8 @@ struct OfflineDownloadCompletionTests {
     @Test("Download completes and region state updates to complete")
     func downloadCompletesSuccessfully() async throws {
         // Clear any existing state
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
 
         // Enable download mode
         manager.isDownloadModeEnabled = true
@@ -85,9 +84,8 @@ struct OfflineDownloadCompletionTests {
     /// Downloads multiple regions and verifies ALL complete.
     @Test("Multiple downloads all complete successfully")
     func multipleDownloadsAllComplete() async throws {
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         manager.isDownloadModeEnabled = true
 
         // Create 3 small regions
@@ -177,9 +175,8 @@ struct OfflineDownloadCompletionTests {
     /// Verifies that pack progress notifications are actually received.
     @Test("Pack progress notifications are received")
     func packProgressNotificationsReceived() async throws {
-        UserDefaults.standard.removeObject(forKey: "offline_regions")
 
-        let manager = OfflineManager(styleManager: MapStyleManager())
+        let manager = makeIsolatedOfflineManager()
         manager.isDownloadModeEnabled = true
 
         // Track if we receive any progress notifications

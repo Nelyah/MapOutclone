@@ -306,6 +306,7 @@ final class OfflineManager: OfflineManaging {
                 unregisterActiveDownload(regionID: region.id)
 
                 mutateRegion(region.id) { $0.state = .failed }
+                disableDownloadModeIfComplete()
             }
         }
 
@@ -426,6 +427,7 @@ final class OfflineManager: OfflineManaging {
         try? trailRepository.deleteTrails(for: region.id)
 
         saveRegionsToStorage()
+        disableDownloadModeIfComplete()
     }
 
     /// Pauses an active download and blocks further tile requests for that region.
@@ -433,6 +435,7 @@ final class OfflineManager: OfflineManaging {
         activePacks[region.id]?.suspend()
         unregisterActiveDownload(regionID: region.id)
         mutateRegion(region.id) { $0.state = .pending }
+        disableDownloadModeIfComplete()
     }
 
     /// Resumes a paused download. Does nothing if download mode is not enabled.

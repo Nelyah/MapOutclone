@@ -171,6 +171,7 @@ struct MapView: UIViewRepresentable {
         private let styleManager: MapStyleManager
         private let trailRepository: TrailRepository
         private var lastGrayscaleState = false
+        private var lastReportedCutoutBounds: [CoordinateBounds] = []
 
         init(
             styleManager: MapStyleManager,
@@ -364,18 +365,21 @@ struct MapView: UIViewRepresentable {
 
             // Calculate cutout regions and grid cells if showing overlay
             let visibleBounds = CoordinateBounds(mapView.visibleCoordinateBounds)
-
-            if shouldShowGrayscale {
-                let cutoutBounds = GridOverlayCalculator.calculateCutoutRegions(
+            let cutoutBounds = shouldShowGrayscale
+                ? GridOverlayCalculator.calculateCutoutRegions(
                     visibleBounds: visibleBounds,
                     currentZoom: currentZoom,
-                    downloadedRegions: regions
+                    downloadedRegions: regions,
+                    style: currentStyle
                 )
+                : []
 
+            if shouldShowGrayscale {
                 let gridCells = GridOverlayCalculator.calculateVisibleGridCells(
                     mapView: mapView,
                     currentZoom: currentZoom,
-                    downloadedRegions: regions
+                    downloadedRegions: regions,
+                    style: currentStyle
                 )
 
                 // Update the overlay
@@ -388,16 +392,12 @@ struct MapView: UIViewRepresentable {
                 gridOverlay?.gridCells = []
             }
 
-            // Notify if state changed
-            if shouldShowGrayscale != lastGrayscaleState {
+            // Notify when grayscale visibility toggles OR when cutout geometry changes.
+            let didGrayscaleStateChange = shouldShowGrayscale != lastGrayscaleState
+            let didCutoutsChange = cutoutBounds != lastReportedCutoutBounds
+            if didGrayscaleStateChange || didCutoutsChange {
                 lastGrayscaleState = shouldShowGrayscale
-                let cutoutBounds = shouldShowGrayscale
-                    ? GridOverlayCalculator.calculateCutoutRegions(
-                        visibleBounds: visibleBounds,
-                        currentZoom: currentZoom,
-                        downloadedRegions: regions
-                    )
-                    : []
+                lastReportedCutoutBounds = cutoutBounds
                 DispatchQueue.main.async { [weak self] in
                     self?.onGrayscaleModeChanged?(shouldShowGrayscale, cutoutBounds)
                 }

@@ -20,12 +20,15 @@ struct OfflineManagerNetworkLifecycleTests {
             userDefaults: makeIsolatedUserDefaults()
         )
 
-        return OfflineManager(
+        let manager = OfflineManager(
             regionRepository: InMemoryOfflineRegionRepository(),
             trailRepository: FileTrailRepository(baseURL: tempDirectory),
             networkPolicy: networkPolicy,
             styleManager: styleManager
         )
+        // Prevent leakage from shared MLNOfflineStorage into this test suite.
+        manager.clearRegionsForTesting()
+        return manager
     }
 
     /// Creates a dedicated UserDefaults suite so tests do not share persisted state.
@@ -76,6 +79,7 @@ struct OfflineManagerNetworkLifecycleTests {
             #expect(policy.removeActiveDownloadCallCount == 1)
             #expect(!policy.activeDownloads.contains(region.id))
             #expect(manager.regions.first(where: { $0.id == region.id })?.state == .failed)
+            #expect(manager.isDownloadModeEnabled == false)
         }
     }
 

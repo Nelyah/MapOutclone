@@ -23,10 +23,13 @@ func makeIsolatedOfflineManager() -> OfflineManager {
 /// - Returns: Isolated offline manager for test usage.
 @MainActor
 func makeIsolatedOfflineManager(styleManager: MapStyleManager) -> OfflineManager {
-    OfflineManager(
+    let manager = OfflineManager(
         regionRepository: InMemoryOfflineRegionRepository(),
         styleManager: styleManager
     )
+    // Ensure tests do not inherit regions synced from shared MapLibre storage.
+    manager.clearRegionsForTesting()
+    return manager
 }
 
 @Suite("OfflineManager Tests")

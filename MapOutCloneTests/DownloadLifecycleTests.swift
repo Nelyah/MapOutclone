@@ -170,6 +170,33 @@ struct DownloadLifecycleTests {
         manager.disableDownloadModeIfComplete()
         #expect(manager.isDownloadModeEnabled == false)
     }
+
+    @Test("pauseDownload disables download mode when no active downloads remain")
+    @MainActor
+    func pauseDownloadDisablesModeWhenNoActiveDownloadsRemain() {
+        let region = makeRegion(state: .downloading)
+        let (manager, _) = makeManager(regions: [region])
+        manager.isDownloadModeEnabled = true
+
+        manager.pauseDownload(region)
+
+        #expect(manager.activeDownloadCount == 0)
+        #expect(manager.isDownloadModeEnabled == false)
+    }
+
+    @Test("deleteRegion disables download mode when last active region is removed")
+    @MainActor
+    func deleteRegionDisablesModeWhenLastRegionRemoved() async throws {
+        let region = makeRegion(state: .downloading)
+        let (manager, _) = makeManager(regions: [region])
+        manager.isDownloadModeEnabled = true
+
+        try await manager.deleteRegion(region)
+
+        #expect(manager.regions.isEmpty)
+        #expect(manager.activeDownloadCount == 0)
+        #expect(manager.isDownloadModeEnabled == false)
+    }
 }
 
 // MARK: - Test Double

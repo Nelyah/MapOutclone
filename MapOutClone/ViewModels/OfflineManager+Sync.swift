@@ -116,7 +116,7 @@
         /// Syncs a single pack into the manager's tracking state.
         private func syncPack(_ pack: MLNOfflinePack) {
             let context = pack.context
-            guard var storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: context) else {
+            guard let storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: context) else {
                 return
             }
 
@@ -124,21 +124,20 @@
 
             // If pack is complete, ensure region is marked complete
             if pack.state == .complete {
-                if storedRegion.state != .complete {
-                    storedRegion.state = .complete
-                    storedRegion.downloadProgress = 1.0
-                    storedRegion.sizeBytes = Int64(pack.progress.countOfBytesCompleted)
-                    updateRegion(storedRegion)
-                    AppLogger.offline.notice("🗄️ Synced complete pack: \(storedRegion.name)")
-                }
+                reconcileRegion(
+                    from: storedRegion,
+                    state: .complete,
+                    progress: 1.0,
+                    sizeBytes: Int64(pack.progress.countOfBytesCompleted)
+                )
+                AppLogger.offline.notice("🗄️ Synced complete pack: \(storedRegion.name)")
                 clearActivePack(for: storedRegion.id)
                 return
             }
 
             // If pack is invalid, mark region as failed
             if pack.state == .invalid {
-                storedRegion.state = .failed
-                updateRegion(storedRegion)
+                reconcileRegion(from: storedRegion, state: .failed)
                 clearActivePack(for: storedRegion.id)
                 AppLogger.offline.error("🗄️ Pack invalid: \(storedRegion.name)")
                 return
@@ -148,10 +147,7 @@
             if pack.state == .active {
                 registerActiveDownload(for: storedRegion)
                 observePackProgress(pack, for: storedRegion.id)
-                if storedRegion.state != .downloading {
-                    storedRegion.state = .downloading
-                    updateRegion(storedRegion)
-                }
+                reconcileRegion(from: storedRegion, state: .downloading)
                 AppLogger.offline.notice("🗄️ Observing active pack: \(storedRegion.name)")
             }
 
@@ -160,12 +156,37 @@
             // (and registered) by resumeIncompleteDownloads() when download mode is enabled.
             if pack.state == .inactive {
                 observePackProgress(pack, for: storedRegion.id)
-                if storedRegion.state != .pending {
-                    storedRegion.state = .pending
-                    updateRegion(storedRegion)
-                }
+                reconcileRegion(from: storedRegion, state: .pending)
                 AppLogger.offline.notice("🗄️ Observing inactive (paused) pack: \(storedRegion.name)")
             }
+        }
+
+        /// Reconciles synced pack state into region storage while preserving local metadata.
+        ///
+        /// If a region already exists in memory, this updates only mutable download fields
+        /// so launch-time sync does not clobber newer local metadata (for example, trail cache flags).
+        /// If no region exists, the decoded pack context is upserted as a new region entry.
+        ///
+        /// - Parameters:
+        ///   - storedRegion: Region metadata decoded from the pack context.
+        ///   - state: Download state to write.
+        ///   - progress: Optional progress to overwrite.
+        ///   - sizeBytes: Optional byte count to overwrite.
+        private func reconcileRegion(
+            from storedRegion: OfflineRegion,
+            state: DownloadState,
+            progress: Double? = nil,
+            sizeBytes: Int64? = nil
+        ) {
+            var reconciled = regions.first(where: { $0.id == storedRegion.id }) ?? storedRegion
+            reconciled.state = state
+            if let progress {
+                reconciled.downloadProgress = progress
+            }
+            if let sizeBytes {
+                reconciled.sizeBytes = sizeBytes
+            }
+            updateRegion(reconciled)
         }
     }
 #endif

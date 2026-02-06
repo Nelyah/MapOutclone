@@ -33,6 +33,16 @@ struct TileURLParsingTests {
         #expect(coords?.tileY == 1365)
     }
 
+    @Test("parses Thunderforest vector.pbf contour URL")
+    func parsesThunderforestVectorPbfURL() {
+        let url = URL(string: "https://a.tile.thunderforest.com/thunderforest.outdoors-v2/10/535/360.vector.pbf?apikey=abc123")!
+        let coords = TileURLParser.parse(url)
+
+        #expect(coords?.zoom == 10)
+        #expect(coords?.tileX == 535)
+        #expect(coords?.tileY == 360)
+    }
+
     @Test("returns nil for non-tile URL")
     func returnsNilForNonTileURL() {
         let url = URL(string: "https://example.com/styles/outdoor.json")!

@@ -37,16 +37,21 @@ enum GrayscaleOverlayService {
     ///   - visibleBounds: The currently visible map bounds
     ///   - currentZoom: The current map zoom level (unused, kept for API compatibility)
     ///   - downloadedRegions: All offline regions (will be filtered to complete ones)
+    ///   - style: Optional style filter. When provided, only matching style regions are considered.
     /// - Returns: Array of bounds representing regions that should show in full color
     static func calculateCutoutRegions(
         visibleBounds: CoordinateBounds,
         currentZoom _: Double,
-        downloadedRegions: [OfflineRegion]
+        downloadedRegions: [OfflineRegion],
+        style: MapStyle? = nil
     ) -> [CoordinateBounds] {
         downloadedRegions
             .filter { region in
                 // Only include complete downloads
                 guard region.state == .complete else { return false }
+
+                // If style is specified, only include matching style regions
+                if let style, region.style != style { return false }
 
                 // Only include regions that intersect with visible bounds
                 return visibleBounds.intersects(region.bounds)
@@ -60,15 +65,18 @@ enum GrayscaleOverlayService {
     ///   - coordinate: The coordinate to check
     ///   - currentZoom: The current zoom level
     ///   - downloadedRegions: All offline regions
+    ///   - style: Optional style filter. When provided, only matching style regions are considered.
     /// - Returns: True if offline data covers this location at this zoom level
     static func hasOfflineData(
         at coordinate: CoordinateBounds.Coordinate,
         currentZoom: Double,
-        downloadedRegions: [OfflineRegion]
+        downloadedRegions: [OfflineRegion],
+        style: MapStyle? = nil
     ) -> Bool {
         let zoomInt = Int(currentZoom)
         return downloadedRegions.contains { region in
             region.state == .complete &&
+                (style == nil || region.style == style) &&
                 zoomInt >= region.minZoom &&
                 zoomInt <= region.maxZoom &&
                 region.bounds.contains(coordinate.clLocationCoordinate)

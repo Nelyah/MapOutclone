@@ -2,6 +2,20 @@ import Foundation
 
 /// Parses tile coordinates (z/x/y) from tile URLs.
 enum TileURLParser {
+    /// Supported tile extensions ordered longest-to-shortest.
+    ///
+    /// `.vector.pbf` must come before `.pbf` so Thunderforest contour URLs are
+    /// trimmed correctly during suffix matching.
+    private static let supportedExtensions = [
+        ".vector.pbf",
+        ".pbf",
+        ".png",
+        ".mvt",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+    ]
+
     /// Tile coordinates extracted from a URL.
     struct TileCoordinates {
         let zoom: Int
@@ -18,15 +32,12 @@ enum TileURLParser {
     static func parse(_ url: URL) -> TileCoordinates? {
         var path = url.path
 
-        // Remove file extension
-        if path.hasSuffix(".pbf") {
-            path = String(path.dropLast(4))
-        } else if path.hasSuffix(".png") {
-            path = String(path.dropLast(4))
-        } else {
+        // Remove known tile extension.
+        guard let matchedExtension = supportedExtensions.first(where: { path.hasSuffix($0) }) else {
             // Not a recognized tile format
             return nil
         }
+        path = String(path.dropLast(matchedExtension.count))
 
         let components = path.split(separator: "/")
 

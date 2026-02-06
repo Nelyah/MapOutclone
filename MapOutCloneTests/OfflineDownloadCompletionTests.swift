@@ -126,6 +126,9 @@ struct OfflineDownloadCompletionTests {
 
         // Start all downloads
         for region in regions {
+            // Download mode can auto-disable when no active downloads remain.
+            // Re-enable before each enqueue to keep this test focused on completion behavior.
+            manager.isDownloadModeEnabled = true
             try await manager.downloadRegion(region)
         }
 

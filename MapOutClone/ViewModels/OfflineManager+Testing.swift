@@ -40,6 +40,9 @@ extension OfflineManager {
             networkPolicy: networkPolicy,
             styleManager: styleManager ?? MapStyleManager()
         )
+        // Drop any synced regions from shared offline storage so test fixtures
+        // are fully deterministic and controlled by the provided `regions`.
+        manager.clearRegionsForTesting()
         for region in regions {
             manager.addRegionForTesting(region)
         }

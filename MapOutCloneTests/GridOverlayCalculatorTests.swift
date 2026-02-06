@@ -129,6 +129,39 @@ struct GridOverlayCalculatorTests {
 
             #expect(!isDownloaded)
         }
+
+        @Test("Returns false when style does not match downloaded region style")
+        func styleMismatchReturnsNotDownloaded() {
+            let cell = GridCell(tileX: 133, tileY: 90, zoom: 8)
+            let cellCenter = cell.bounds.center
+
+            var region = OfflineRegion(
+                name: "Terrain Region",
+                style: .terrain,
+                bounds: CoordinateBounds(
+                    southwest: CoordinateBounds.Coordinate(
+                        latitude: cellCenter.latitude - 5,
+                        longitude: cellCenter.longitude - 5
+                    ),
+                    northeast: CoordinateBounds.Coordinate(
+                        latitude: cellCenter.latitude + 5,
+                        longitude: cellCenter.longitude + 5
+                    )
+                ),
+                minZoom: 10,
+                maxZoom: 17
+            )
+            region.state = .complete
+
+            let isDownloaded = GridOverlayCalculator.isCellDownloaded(
+                cell: cell,
+                currentZoom: 11,
+                downloadedRegions: [region],
+                style: .standard
+            )
+
+            #expect(!isDownloaded)
+        }
     }
 
     // MARK: - calculateCutoutRegions Tests
@@ -234,6 +267,48 @@ struct GridOverlayCalculatorTests {
 
             #expect(cutouts.count == 1)
             #expect(cutouts.first == regionBounds)
+        }
+
+        @Test("Returns only cutouts matching requested style")
+        func returnsOnlyStyleMatchedCutouts() {
+            let visibleBounds = CoordinateBounds(
+                southwest: CoordinateBounds.Coordinate(latitude: 45.0, longitude: 5.0),
+                northeast: CoordinateBounds.Coordinate(latitude: 50.0, longitude: 12.0)
+            )
+
+            var standardRegion = OfflineRegion(
+                name: "Standard Region",
+                style: .standard,
+                bounds: visibleBounds,
+                minZoom: 10,
+                maxZoom: 17
+            )
+            standardRegion.state = .complete
+
+            var terrainRegion = OfflineRegion(
+                name: "Terrain Region",
+                style: .terrain,
+                bounds: visibleBounds,
+                minZoom: 10,
+                maxZoom: 17
+            )
+            terrainRegion.state = .complete
+
+            let standardCutouts = GridOverlayCalculator.calculateCutoutRegions(
+                visibleBounds: visibleBounds,
+                currentZoom: 11,
+                downloadedRegions: [standardRegion, terrainRegion],
+                style: .standard
+            )
+            let terrainCutouts = GridOverlayCalculator.calculateCutoutRegions(
+                visibleBounds: visibleBounds,
+                currentZoom: 11,
+                downloadedRegions: [standardRegion, terrainRegion],
+                style: .terrain
+            )
+
+            #expect(standardCutouts.count == 1)
+            #expect(terrainCutouts.count == 1)
         }
 
         @Test("Returns cutout regardless of zoom level")

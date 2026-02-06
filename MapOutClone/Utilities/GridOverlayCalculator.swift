@@ -18,11 +18,13 @@ enum GridOverlayCalculator {
     ///   - mapView: The map view to calculate positions from
     ///   - currentZoom: Current map zoom level
     ///   - downloadedRegions: All offline regions (will be filtered to complete ones)
+    ///   - style: Optional style filter. When provided, only matching style regions are considered downloaded.
     /// - Returns: Array of grid cell render data with screen positions and download status
     static func calculateVisibleGridCells(
         mapView: MLNMapView,
         currentZoom: Double,
-        downloadedRegions: [OfflineRegion]
+        downloadedRegions: [OfflineRegion],
+        style: MapStyle? = nil
     ) -> [InteractiveGridOverlayView.GridCellRenderData] {
         // Determine grid zoom level based on map zoom
         let gridZoom = GridCell.displayGridZoom(forMapZoom: currentZoom)
@@ -40,7 +42,8 @@ enum GridOverlayCalculator {
                 cell: cell,
                 mapView: mapView,
                 currentZoom: currentZoom,
-                downloadedRegions: downloadedRegions
+                downloadedRegions: downloadedRegions,
+                style: style
             )
         }
     }
@@ -50,7 +53,8 @@ enum GridOverlayCalculator {
         cell: GridCell,
         mapView: MLNMapView,
         currentZoom: Double,
-        downloadedRegions: [OfflineRegion]
+        downloadedRegions: [OfflineRegion],
+        style: MapStyle?
     ) -> InteractiveGridOverlayView.GridCellRenderData? {
         let cellBounds = cell.bounds
 
@@ -92,7 +96,8 @@ enum GridOverlayCalculator {
         let isDownloaded = isCellDownloaded(
             cell: cell,
             currentZoom: currentZoom,
-            downloadedRegions: downloadedRegions
+            downloadedRegions: downloadedRegions,
+            style: style
         )
 
         return InteractiveGridOverlayView.GridCellRenderData(
@@ -112,11 +117,13 @@ enum GridOverlayCalculator {
     ///   - cell: The grid cell to check
     ///   - currentZoom: Current map zoom level
     ///   - downloadedRegions: All offline regions
+    ///   - style: Optional style filter. When provided, only matching style regions are considered downloaded.
     /// - Returns: True if the cell has been downloaded
     static func isCellDownloaded(
         cell: GridCell,
         currentZoom: Double,
-        downloadedRegions: [OfflineRegion]
+        downloadedRegions: [OfflineRegion],
+        style: MapStyle? = nil
     ) -> Bool {
         let cellCenter = cell.bounds.center
         let coordinate = CoordinateBounds.Coordinate(
@@ -126,7 +133,8 @@ enum GridOverlayCalculator {
         return GrayscaleOverlayService.hasOfflineData(
             at: coordinate,
             currentZoom: currentZoom,
-            downloadedRegions: downloadedRegions
+            downloadedRegions: downloadedRegions,
+            style: style
         )
     }
 
@@ -138,16 +146,19 @@ enum GridOverlayCalculator {
     ///   - visibleBounds: The currently visible map bounds
     ///   - currentZoom: Current map zoom level (unused, kept for API compatibility)
     ///   - downloadedRegions: All offline regions
+    ///   - style: Optional style filter. When provided, only matching style regions are considered cutouts.
     /// - Returns: Array of bounds representing downloaded areas to cut out
     static func calculateCutoutRegions(
         visibleBounds: CoordinateBounds,
         currentZoom: Double,
-        downloadedRegions: [OfflineRegion]
+        downloadedRegions: [OfflineRegion],
+        style: MapStyle? = nil
     ) -> [CoordinateBounds] {
         GrayscaleOverlayService.calculateCutoutRegions(
             visibleBounds: visibleBounds,
             currentZoom: currentZoom,
-            downloadedRegions: downloadedRegions
+            downloadedRegions: downloadedRegions,
+            style: style
         )
     }
 }

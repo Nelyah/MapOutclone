@@ -275,6 +275,73 @@ struct GrayscaleOverlayServiceTests {
         #expect(result == false)
     }
 
+    @Test("hasOfflineData filters regions by style when provided")
+    func hasOfflineDataFiltersByStyle() {
+        let regionBounds = makeTestBounds(swLat: 40, swLon: -75, neLat: 42, neLon: -73)
+        let terrainRegion = OfflineRegion(
+            name: "Terrain Region",
+            style: .terrain,
+            bounds: regionBounds,
+            minZoom: 10,
+            maxZoom: 14,
+            state: .complete
+        )
+        let coordinate = CoordinateBounds.Coordinate(latitude: 41, longitude: -74)
+
+        let styleMismatch = GrayscaleOverlayService.hasOfflineData(
+            at: coordinate,
+            currentZoom: 12,
+            downloadedRegions: [terrainRegion],
+            style: .standard
+        )
+        let styleMatch = GrayscaleOverlayService.hasOfflineData(
+            at: coordinate,
+            currentZoom: 12,
+            downloadedRegions: [terrainRegion],
+            style: .terrain
+        )
+
+        #expect(styleMismatch == false)
+        #expect(styleMatch == true)
+    }
+
+    @Test("calculateCutoutRegions filters by style when provided")
+    func calculateCutoutRegionsFiltersByStyle() {
+        let visibleBounds = makeTestBounds(swLat: 40, swLon: -75, neLat: 42, neLon: -73)
+        let standardRegion = OfflineRegion(
+            name: "Standard Region",
+            style: .standard,
+            bounds: visibleBounds,
+            minZoom: 10,
+            maxZoom: 14,
+            state: .complete
+        )
+        let terrainRegion = OfflineRegion(
+            name: "Terrain Region",
+            style: .terrain,
+            bounds: visibleBounds,
+            minZoom: 10,
+            maxZoom: 14,
+            state: .complete
+        )
+
+        let standardCutouts = GrayscaleOverlayService.calculateCutoutRegions(
+            visibleBounds: visibleBounds,
+            currentZoom: 12,
+            downloadedRegions: [standardRegion, terrainRegion],
+            style: .standard
+        )
+        let terrainCutouts = GrayscaleOverlayService.calculateCutoutRegions(
+            visibleBounds: visibleBounds,
+            currentZoom: 12,
+            downloadedRegions: [standardRegion, terrainRegion],
+            style: .terrain
+        )
+
+        #expect(standardCutouts.count == 1)
+        #expect(terrainCutouts.count == 1)
+    }
+
     // MARK: - Test Helpers
 
     private func makeTestBounds(swLat: Double, swLon: Double, neLat: Double, neLon: Double) -> CoordinateBounds {

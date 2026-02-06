@@ -71,4 +71,32 @@ struct ActiveDownloadRegionTests {
         // Zoom 16 is above maxZoom 14
         #expect(region.allowsTile(tileX: 34000, tileY: 23000, zoom: 16) == false)
     }
+
+    @Test("allowsTile returns false for edge-touching neighbor tile")
+    func allowsTileRejectsEdgeTouchingNeighbor() {
+        let selectedTile = GridCell(tileX: 133, tileY: 90, zoom: 8)
+        let region = ActiveDownloadRegion(
+            regionID: UUID(),
+            bounds: selectedTile.bounds,
+            minZoom: 8,
+            maxZoom: 14
+        )
+
+        // East neighbor touches only at the vertical edge.
+        #expect(region.allowsTile(tileX: 134, tileY: 90, zoom: 8) == false)
+    }
+
+    @Test("allowsTile returns false for corner-touching neighbor tile")
+    func allowsTileRejectsCornerTouchingNeighbor() {
+        let selectedTile = GridCell(tileX: 133, tileY: 90, zoom: 8)
+        let region = ActiveDownloadRegion(
+            regionID: UUID(),
+            bounds: selectedTile.bounds,
+            minZoom: 8,
+            maxZoom: 14
+        )
+
+        // Southeast neighbor touches only at one corner.
+        #expect(region.allowsTile(tileX: 134, tileY: 91, zoom: 8) == false)
+    }
 }

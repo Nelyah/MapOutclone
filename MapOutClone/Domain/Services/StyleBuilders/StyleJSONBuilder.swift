@@ -158,7 +158,8 @@ enum StyleJSONBuilder {
         tileURL: String,
         contourProvider: ContourTileProviding
     ) throws -> Data {
-        let overlays = OverlayRegistry.jsonOverlays(contourProvider: contourProvider)
+        var overlays = OverlayRegistry.jsonOverlays(contourProvider: contourProvider)
+        overlays.append(HillshadeDownloadOverlay())
 
         return try buildStyle(
             base: .raster(tileURL: tileURL, name: "\(style.rawValue)_download"),
@@ -199,5 +200,50 @@ enum StyleJSONBuilder {
             configuration: configuration,
             includeAllForDownload: false
         )
+    }
+}
+
+/// Download-only hillshade overlay that contributes raster DEM source JSON.
+///
+/// This overlay is used only in download styles so MLNOfflineStorage fetches
+/// DEM tiles deterministically during pack creation. Runtime rendering still
+/// uses `HillshadeOverlay` for programmatic source/layer application.
+private struct HillshadeDownloadOverlay: StyleOverlay {
+    /// Unique identifier for this download overlay.
+    var overlayID: String { "hillshade-download" }
+
+    /// Source identifier matching runtime hillshade source ID.
+    var sourceID: SourceID { .terrainDEM }
+
+    /// Layer identifier matching runtime hillshade layer ID.
+    var layerIDs: [LayerID] { [.hillshade] }
+
+    /// Download JSON source does not require programmatic creation.
+    var requiresProgrammaticSource: Bool { false }
+
+    /// Returns raster DEM source JSON for download-time caching.
+    ///
+    /// - Returns: MapLibre JSON source definition using Terrarium DEM tiles.
+    func sourceJSON() -> [String: Any]? {
+        [
+            "type": "raster-dem",
+            "tiles": [HillshadeOverlay.tileURLTemplate],
+            "tileSize": 256,
+            "maxzoom": 14,
+            "encoding": "terrarium",
+        ]
+    }
+
+    /// Returns a hillshade layer referencing the DEM source for download styles.
+    ///
+    /// - Returns: Single hillshade layer JSON entry.
+    func layersJSON() -> [[String: Any]] {
+        [
+            [
+                "id": LayerID.hillshade.identifier,
+                "type": "hillshade",
+                "source": SourceID.terrainDEM.identifier,
+            ],
+        ]
     }
 }

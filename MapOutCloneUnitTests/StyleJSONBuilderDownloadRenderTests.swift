@@ -39,6 +39,24 @@ struct StyleJSONBuilderDownloadRenderTests {
         #expect(layerIDs.contains(LayerID.contourLabel.identifier))
     }
 
+    @Test("Download style includes hillshade source and layer for deterministic DEM caching")
+    func downloadStyleIncludesHillshadeSourceAndLayer() throws {
+        let contourProvider = makeTestContourProvider()
+        let data = try StyleJSONBuilder.buildDownloadStyle(
+            for: .terrain,
+            tileURL: "https://example.com/{z}/{x}/{y}.png",
+            contourProvider: contourProvider
+        )
+
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let sources = json?["sources"] as? [String: Any]
+        let layers = json?["layers"] as? [[String: Any]] ?? []
+        let layerIDs = layers.compactMap { $0["id"] as? String }
+
+        #expect(sources?[SourceID.terrainDEM.identifier] != nil)
+        #expect(layerIDs.contains(LayerID.hillshade.identifier))
+    }
+
     // MARK: - Render Style Tests
 
     @Test("Render style excludes contour layers when disabled")

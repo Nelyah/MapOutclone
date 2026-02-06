@@ -25,6 +25,22 @@ struct ActiveDownloadRegion: Hashable {
     func allowsTile(tileX: Int, tileY: Int, zoom: Int) -> Bool {
         guard zoom >= minZoom, zoom <= maxZoom else { return false }
         let tileBounds = GridCell(tileX: tileX, tileY: tileY, zoom: zoom).bounds
-        return bounds.intersects(tileBounds)
+        return hasPositiveAreaOverlap(with: tileBounds)
+    }
+
+    /// Returns whether two bounds overlap with positive area in both dimensions.
+    ///
+    /// Edge-only or corner-only contact returns false. This prevents neighbor tiles
+    /// from being considered downloadable when they only touch the selected region
+    /// boundary.
+    /// - Parameter other: Bounds to compare with this region.
+    /// - Returns: True if overlap has positive latitude and longitude area.
+    private func hasPositiveAreaOverlap(with other: CoordinateBounds) -> Bool {
+        let overlapSouth = max(bounds.southwest.latitude, other.southwest.latitude)
+        let overlapNorth = min(bounds.northeast.latitude, other.northeast.latitude)
+        let overlapWest = max(bounds.southwest.longitude, other.southwest.longitude)
+        let overlapEast = min(bounds.northeast.longitude, other.northeast.longitude)
+
+        return overlapNorth > overlapSouth && overlapEast > overlapWest
     }
 }

@@ -108,9 +108,18 @@ final class GridSelectionManager: GridSelecting {
         return leafCells
     }
 
-    /// Number of effective cells selected for download.
+    /// Number of canonical download cells selected for download.
     var selectedCellCount: Int {
-        effectiveSelectedCells.count
+        canonicalDownloadCells.count
+    }
+
+    /// Returns canonical download cells at the minimum offline zoom level.
+    ///
+    /// The selection UI may operate at zoom 8-13, but downloads are normalized
+    /// to the canonical offline unit (zoom 10). This ensures predictable region
+    /// boundaries and avoids accidental neighbor coverage relative to selection.
+    private var canonicalDownloadCells: Set<GridCell> {
+        Set(effectiveSelectedCells.map(canonicalDownloadCell(for:)))
     }
 
     // MARK: - Size Estimation
@@ -119,7 +128,7 @@ final class GridSelectionManager: GridSelecting {
     /// - Parameter style: The map style to use for estimation
     /// - Returns: Estimated size in bytes
     func totalEstimatedSize(style: MapStyle) -> Int64 {
-        let cells = effectiveSelectedCells
+        let cells = canonicalDownloadCells
         guard !cells.isEmpty else { return 0 }
 
         return cells.reduce(0) { total, cell in
@@ -137,7 +146,7 @@ final class GridSelectionManager: GridSelecting {
     /// - Parameter style: The map style for the regions
     /// - Returns: Array of OfflineRegion objects ready for download
     func regionsToDownload(style: MapStyle) -> [OfflineRegion] {
-        effectiveSelectedCells.map { cell in
+        canonicalDownloadCells.map { cell in
             OfflineRegion(
                 name: "Grid \(cell.displayName)",
                 style: style,
@@ -178,5 +187,22 @@ final class GridSelectionManager: GridSelecting {
         for descendant in descendants {
             selectedCells.remove(descendant)
         }
+    }
+
+    /// Returns the canonical download cell for a selected leaf cell.
+    ///
+    /// The canonical cell is the ancestor at `MapConfig.grayscaleThreshold`
+    /// (zoom 10), which is the fixed minimum zoom for offline downloads.
+    /// - Parameter cell: A selected leaf cell (zoom 13).
+    /// - Returns: The corresponding canonical zoom-10 cell.
+    private func canonicalDownloadCell(for cell: GridCell) -> GridCell {
+        let canonicalZoom = Int(MapConfig.grayscaleThreshold)
+        var current = cell
+
+        while current.zoom > canonicalZoom, let parent = current.parent {
+            current = parent
+        }
+
+        return current
     }
 }

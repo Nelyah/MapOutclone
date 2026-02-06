@@ -274,14 +274,14 @@ struct GridSelectionManagerTests {
         #expect(size == 0)
     }
 
-    @Test("Total estimated size aggregates all selected cells")
-    func totalEstimatedSizeAggregatesSelectedCells() {
+    @Test("Total estimated size aggregates canonical download cells")
+    func totalEstimatedSizeAggregatesCanonicalDownloadCells() {
         let mockManager = MockOfflineManager()
         mockManager.fixedSizeEstimate = 1_000_000 // 1MB per cell
 
         let manager = GridSelectionManager(offlineManager: mockManager)
         let cell1 = GridCell(tileX: 1064, tileY: 720, zoom: 13)
-        let cell2 = GridCell(tileX: 1065, tileY: 720, zoom: 13)
+        let cell2 = GridCell(tileX: 1072, tileY: 720, zoom: 13) // Different zoom-10 ancestor
 
         manager.toggleCell(cell1)
         manager.toggleCell(cell2)
@@ -293,11 +293,11 @@ struct GridSelectionManagerTests {
 
     // MARK: - Region Creation Tests
 
-    @Test("Creates OfflineRegion for each effective cell")
-    func createsOfflineRegionForEachEffectiveCell() {
+    @Test("Creates OfflineRegion for each canonical download cell")
+    func createsOfflineRegionForEachCanonicalDownloadCell() {
         let manager = createManager()
         let cell1 = GridCell(tileX: 1064, tileY: 720, zoom: 13)
-        let cell2 = GridCell(tileX: 1065, tileY: 720, zoom: 13)
+        let cell2 = GridCell(tileX: 1072, tileY: 720, zoom: 13) // Different zoom-10 ancestor
 
         manager.toggleCell(cell1)
         manager.toggleCell(cell2)
@@ -307,16 +307,43 @@ struct GridSelectionManagerTests {
         #expect(regions.count == 2)
     }
 
-    @Test("Created regions have correct bounds")
-    func createdRegionsHaveCorrectBounds() {
+    @Test("Created regions use canonical zoom-10 bounds")
+    func createdRegionsUseCanonicalZoomTenBounds() {
         let manager = createManager()
         let cell = GridCell(tileX: 1064, tileY: 720, zoom: 13)
 
         manager.toggleCell(cell)
 
         let regions = manager.regionsToDownload(style: .standard)
+        let canonicalCell = GridCell(tileX: 133, tileY: 90, zoom: 10)
 
-        #expect(regions.first?.bounds == cell.bounds)
+        #expect(regions.first?.bounds == canonicalCell.bounds)
+    }
+
+    @Test("Multiple leaf cells in same canonical zoom-10 area create one region")
+    func multipleLeafCellsInSameCanonicalAreaCreateOneRegion() {
+        let manager = createManager()
+        let cell1 = GridCell(tileX: 1064, tileY: 720, zoom: 13)
+        let cell2 = GridCell(tileX: 1065, tileY: 720, zoom: 13) // Same zoom-10 ancestor as cell1
+
+        manager.toggleCell(cell1)
+        manager.toggleCell(cell2)
+
+        let regions = manager.regionsToDownload(style: .standard)
+
+        #expect(regions.count == 1)
+    }
+
+    @Test("selectedCellCount uses canonical zoom-10 download cells")
+    func selectedCellCountUsesCanonicalZoomTenCells() {
+        let manager = createManager()
+        let cell1 = GridCell(tileX: 1064, tileY: 720, zoom: 13)
+        let cell2 = GridCell(tileX: 1065, tileY: 720, zoom: 13) // Same zoom-10 ancestor
+
+        manager.toggleCell(cell1)
+        manager.toggleCell(cell2)
+
+        #expect(manager.selectedCellCount == 1)
     }
 
     @Test("Created regions have parentCellID set")

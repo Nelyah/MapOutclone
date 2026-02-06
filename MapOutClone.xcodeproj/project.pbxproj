@@ -8,12 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		0C271D444FCF49A182778EA2 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = 8933A1CD2F24F16F00CD61EC /* fonts */; };
+		16455B8DC41A0F50054092D6 /* TileURLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED8B0B84690A0BCD485DED7 /* TileURLParser.swift */; };
 		354A9D20ABD341608434AD3D /* ActiveDownloadRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA588EF1F39348A9B69B2A5E /* ActiveDownloadRegion.swift */; };
 		57A54B55BE0A7EBCB8A6ABD9 /* StyleDataFetching.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB294D7D84DEE8440A9661A0 /* StyleDataFetching.swift */; };
 		58887FAA95334D708E71176B /* (null) in Sources */ = {isa = PBXBuildFile; };
 		647E4A069AF80F326F63D368 /* MockStyleDataFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D174407A58D87DEE194B12B /* MockStyleDataFetcher.swift */; };
 		81A1364F40BD4006AC8D63FD /* ThunderforestContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */; };
 		81A1364F40BD4006AC8D63FF /* ThunderforestContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */; };
+		83898B4D58540586279D6DA3 /* TileURLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED8B0B84690A0BCD485DED7 /* TileURLParser.swift */; };
 		891987D12F14380000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987D02F14380000DF8FCA /* MapLibre */; };
 		891987E12F14390000DF8FCA /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 891987E02F14390000DF8FCA /* MapLibre */; };
 		8933A0F32F24F0C200CD61EC /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0792F24F0C200CD61EC /* Secrets.swift */; };
@@ -67,7 +69,6 @@
 		8933A1282F24F0C200CD61EC /* MBTilesSourceModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D12F24F0C200CD61EC /* MBTilesSourceModifier.swift */; };
 		8933A1292F24F0C200CD61EC /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D32F24F0C200CD61EC /* AppLogger.swift */; };
 		8933A12A2F24F0C200CD61EC /* ContourURLClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D42F24F0C200CD61EC /* ContourURLClassifier.swift */; };
-		16455B8DC41A0F50054092D6 /* TileURLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED8B0B84690A0BCD485DED7 /* TileURLParser.swift */; };
 		8933A12C2F24F0C200CD61EC /* LayerRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D62F24F0C200CD61EC /* LayerRegistry.swift */; };
 		8933A12F2F24F0C200CD61EC /* GridSelectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0DA2F24F0C200CD61EC /* GridSelectionManager.swift */; };
 		8933A1302F24F0C200CD61EC /* MapStyleManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0DB2F24F0C200CD61EC /* MapStyleManager.swift */; };
@@ -133,7 +134,6 @@
 		8933A1872F24F0C200CD61EC /* MBTilesSourceModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D12F24F0C200CD61EC /* MBTilesSourceModifier.swift */; };
 		8933A1882F24F0C200CD61EC /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D32F24F0C200CD61EC /* AppLogger.swift */; };
 		8933A1892F24F0C200CD61EC /* ContourURLClassifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D42F24F0C200CD61EC /* ContourURLClassifier.swift */; };
-		83898B4D58540586279D6DA3 /* TileURLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED8B0B84690A0BCD485DED7 /* TileURLParser.swift */; };
 		8933A18A2F24F0C200CD61EC /* GridOverlayCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D52F24F0C200CD61EC /* GridOverlayCalculator.swift */; };
 		8933A18B2F24F0C200CD61EC /* LayerRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D62F24F0C200CD61EC /* LayerRegistry.swift */; };
 		8933A18C2F24F0C200CD61EC /* MapLayerConfigurator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0D72F24F0C200CD61EC /* MapLayerConfigurator.swift */; };
@@ -179,6 +179,7 @@
 
 /* Begin PBXFileReference section */
 		2D174407A58D87DEE194B12B /* MockStyleDataFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MockStyleDataFetcher.swift; path = MapOutCloneUnitTests/Mocks/MockStyleDataFetcher.swift; sourceTree = SOURCE_ROOT; };
+		6ED8B0B84690A0BCD485DED7 /* TileURLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileURLParser.swift; sourceTree = "<group>"; };
 		80A44D79BF03536C0CB5DF6E /* StyleDataFetching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StyleDataFetching.swift; path = MapOutClone/Domain/Protocols/StyleDataFetching.swift; sourceTree = SOURCE_ROOT; };
 		81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThunderforestContourProvider.swift; sourceTree = "<group>"; };
 		891987BB2F1436B700DF8FCA /* MapOutClone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapOutClone.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -240,7 +241,6 @@
 		8933A0D12F24F0C200CD61EC /* MBTilesSourceModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MBTilesSourceModifier.swift; sourceTree = "<group>"; };
 		8933A0D32F24F0C200CD61EC /* AppLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLogger.swift; sourceTree = "<group>"; };
 		8933A0D42F24F0C200CD61EC /* ContourURLClassifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContourURLClassifier.swift; sourceTree = "<group>"; };
-		6ED8B0B84690A0BCD485DED7 /* TileURLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileURLParser.swift; sourceTree = "<group>"; };
 		8933A0D52F24F0C200CD61EC /* GridOverlayCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridOverlayCalculator.swift; sourceTree = "<group>"; };
 		8933A0D62F24F0C200CD61EC /* LayerRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayerRegistry.swift; sourceTree = "<group>"; };
 		8933A0D72F24F0C200CD61EC /* MapLayerConfigurator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapLayerConfigurator.swift; sourceTree = "<group>"; };

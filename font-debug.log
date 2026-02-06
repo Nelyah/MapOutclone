@@ -1,0 +1,13 @@
+getpwuid_r did not find a match for uid 501
+Filtering the log data using "processIdentifier == 31762"
+Timestamp               Ty Process[PID:TID]
+2026-01-24 18:59:38.860 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint IPv4#f1263197:443 has nothing to cleanup, no protocol instance registrars
+2026-01-24 18:59:38.865 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint IPv4#cd2631e3:443 has nothing to cleanup, no protocol instance registrars
+2026-01-24 18:59:38.866 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint Hostname#e34aa100:443 has nothing to cleanup, no protocol instance registrars
+2026-01-24 18:59:38.866 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint Hostname#e34aa100:443 has nothing to cleanup, no protocol instance registrars
+2026-01-24 18:59:38.866 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint Hostname#e34aa100:443 has associations
+2026-01-24 19:00:08.890 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint Hostname#e34aa100:443 has nothing to cleanup, no protocol instance registrars
+2026-01-24 19:00:08.891 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint Hostname#e34aa100:443 has associations
+2026-01-24 19:00:38.903 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint Hostname#e34aa100:443 has nothing to cleanup, no protocol instance registrars
+2026-01-24 19:00:38.904 Db MapOutClone[31762:13431727] [com.apple.network:endpoint] endpoint Hostname#e34aa100:443 has associations
+Child process terminated with signal 9: Killed

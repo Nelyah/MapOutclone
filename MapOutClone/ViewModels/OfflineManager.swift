@@ -85,19 +85,19 @@ final class OfflineManager: OfflineManaging {
     /// Creates an OfflineManager with the given dependencies.
     ///
     /// - Parameters:
-    ///   - regionRepository: Repository for storing region metadata.
-    ///   - trailRepository: Repository for trail data persistence.
-    ///   - networkPolicy: Policy for controlling network blocking during downloads.
+    ///   - regionRepository: Repository for storing region metadata. Uses file storage when nil.
+    ///   - trailRepository: Repository for trail data persistence. Uses file storage when nil.
+    ///   - networkPolicy: Policy for controlling network blocking during downloads. Uses `OfflineNetworkBlocker.shared` when nil.
     ///   - styleManager: Manager for resolving download style URLs.
     init(
-        regionRepository: OfflineRegionRepository = FileOfflineRegionRepository(),
-        trailRepository: TrailRepository = FileTrailRepository(),
-        networkPolicy: NetworkBlockingPolicy = OfflineNetworkBlocker.shared,
+        regionRepository: OfflineRegionRepository? = nil,
+        trailRepository: TrailRepository? = nil,
+        networkPolicy: NetworkBlockingPolicy? = nil,
         styleManager: MapStyleManager
     ) {
-        self.regionRepository = regionRepository
-        self.trailRepository = trailRepository
-        self.networkPolicy = networkPolicy
+        self.regionRepository = regionRepository ?? FileOfflineRegionRepository()
+        self.trailRepository = trailRepository ?? FileTrailRepository()
+        self.networkPolicy = networkPolicy ?? OfflineNetworkBlocker.shared
         self.styleManager = styleManager
         Self.logDebug("OfflineManager init, instance=\(ObjectIdentifier(self))")
         loadRegionsFromStorage()
@@ -302,10 +302,14 @@ final class OfflineManager: OfflineManaging {
                     return
                 }
 
-                self?.activePacks[region.id] = pack
-                self?.observePackProgress(pack, for: region.id)
-                pack.resume()
-                continuation.resume()
+                Task { @MainActor [weak self] in
+                    if let self {
+                        self.activePacks[region.id] = pack
+                        self.observePackProgress(pack, for: region.id)
+                    }
+                    pack.resume()
+                    continuation.resume()
+                }
             }
         }
         shouldRollbackActiveDownload = false

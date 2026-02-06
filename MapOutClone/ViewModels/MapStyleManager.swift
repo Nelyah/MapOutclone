@@ -73,12 +73,12 @@ final class MapStyleManager: MapStyleProviding {
     init(
         styleFileManager: StyleFileManaging,
         contourProvider: ContourTileProviding,
-        styleDataFetcher: StyleDataFetching = URLSessionStyleDataFetcher(),
+        styleDataFetcher: StyleDataFetching? = nil,
         userDefaults: UserDefaults = .standard
     ) {
         self.styleFileManager = styleFileManager
         self.contourProvider = contourProvider
-        self.styleDataFetcher = styleDataFetcher
+        self.styleDataFetcher = styleDataFetcher ?? URLSessionStyleDataFetcher()
         self.userDefaults = userDefaults
         loadConfiguration()
     }

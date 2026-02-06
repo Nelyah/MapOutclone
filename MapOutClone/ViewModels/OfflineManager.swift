@@ -21,7 +21,7 @@ final class OfflineManager: OfflineManaging {
     private let trailRepository: TrailRepository
 
     /// Policy for controlling network blocking during downloads.
-    private var networkPolicy: NetworkBlockingPolicy
+    private let networkPolicy: NetworkBlockingPolicy
 
     /// Manager for map style resolution and download style URLs.
     private let styleManager: MapStyleManager
@@ -106,10 +106,16 @@ final class OfflineManager: OfflineManaging {
 
     // MARK: - Region Persistence
 
-    /// Updates a region entry in memory if it already exists.
+    /// Upserts a region entry in memory.
+    ///
+    /// If a matching region exists, it is replaced. Otherwise a new
+    /// region is appended. This behavior is required for launch-time
+    /// recovery when packs exist but local metadata is missing.
     func updateRegion(_ region: OfflineRegion) {
         if let index = regions.firstIndex(where: { $0.id == region.id }) {
             regions[index] = region
+        } else {
+            regions.append(region)
         }
     }
 
@@ -130,6 +136,25 @@ final class OfflineManager: OfflineManaging {
             Self.logDebug("Failed to load regions: \(error.localizedDescription)")
             regions = []
         }
+    }
+
+    /// Registers a region as actively downloading in the network policy.
+    ///
+    /// - Parameter region: The region whose tile requests should be allowed.
+    func registerActiveDownload(for region: OfflineRegion) {
+        networkPolicy.addActiveDownload(
+            regionID: region.id,
+            bounds: region.bounds,
+            minZoom: region.minZoom,
+            maxZoom: region.maxZoom
+        )
+    }
+
+    /// Unregisters a region from active download tracking.
+    ///
+    /// - Parameter regionID: The region identifier to unregister.
+    func unregisterActiveDownload(regionID: UUID) {
+        networkPolicy.removeActiveDownload(regionID: regionID)
     }
 
     // MARK: - Pack Tracking
@@ -213,28 +238,30 @@ final class OfflineManager: OfflineManaging {
         }
 
         // Register with network blocker for per-region filtering
-        networkPolicy.addActiveDownload(
-            regionID: region.id,
-            bounds: region.bounds,
-            minZoom: region.minZoom,
-            maxZoom: region.maxZoom
-        )
+        registerActiveDownload(for: region)
+        var shouldRollbackActiveDownload = true
+        defer {
+            if shouldRollbackActiveDownload {
+                unregisterActiveDownload(regionID: region.id)
+
+                if let index = regions.firstIndex(where: { $0.id == region.id }) {
+                    regions[index].state = .failed
+                    saveRegionsToStorage()
+                }
+            }
+        }
 
         var mutableRegion = region
         mutableRegion.state = .downloading
 
-        // Add to regions if not already present
-        if !regions.contains(where: { $0.id == region.id }) {
-            regions.append(mutableRegion)
-        } else {
-            updateRegion(mutableRegion)
-        }
-
+        // Upsert in-memory region state before asynchronous operations.
+        updateRegion(mutableRegion)
         saveRegionsToStorage()
 
         // Start trail fetch in parallel with tile download setup
         // Trail fetch runs concurrently and failures don't block tile download
-        async let trailResult = fetchTrailsGracefully(bounds: mutableRegion.bounds)
+        let trailBounds = mutableRegion.bounds
+        async let trailResult = fetchTrailsGracefully(bounds: trailBounds)
 
         // Create the offline region for main map tiles
         // IMPORTANT: Use the download style URL which includes ALL sources for caching.
@@ -260,7 +287,7 @@ final class OfflineManager: OfflineManaging {
         )
 
         // Encode region metadata as context
-        let context = try JSONEncoder().encode(region)
+        let context = try JSONEncoder().encode(mutableRegion)
 
         // Start the main map download
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -281,6 +308,7 @@ final class OfflineManager: OfflineManaging {
                 continuation.resume()
             }
         }
+        shouldRollbackActiveDownload = false
 
         // Await trail download result and save if successful
         // IMPORTANT: Re-read region from array to avoid overwriting state changes
@@ -303,18 +331,8 @@ final class OfflineManager: OfflineManaging {
     }
 
     func deleteRegion(_ region: OfflineRegion) async throws {
-        // Remove from our tracking
-        regions.removeAll { $0.id == region.id }
-        activePacks.removeValue(forKey: region.id)
-
-        if let observer = packObservers.removeValue(forKey: region.id) {
-            NotificationCenter.default.removeObserver(observer)
-        }
-
-        // Delete cached trail data for this region
-        try? trailRepository.deleteTrails(for: region.id)
-
-        saveRegionsToStorage()
+        // Ensure requests for this region are blocked immediately.
+        unregisterActiveDownload(regionID: region.id)
 
         // Find and remove ALL matching packs from MLNOfflineStorage
         // (includes all packs associated with the region context)
@@ -337,10 +355,24 @@ final class OfflineManager: OfflineManaging {
             }
             // Don't break - continue to remove all packs matching this region
         }
+
+        // Remove manager tracking after pack removals succeed.
+        activePacks.removeValue(forKey: region.id)
+        if let observer = packObservers.removeValue(forKey: region.id) {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        regions.removeAll { $0.id == region.id }
+
+        // Delete cached trail data for this region
+        try? trailRepository.deleteTrails(for: region.id)
+
+        saveRegionsToStorage()
     }
 
+    /// Pauses an active download and blocks further tile requests for that region.
     func pauseDownload(_ region: OfflineRegion) {
         activePacks[region.id]?.suspend()
+        unregisterActiveDownload(regionID: region.id)
         var mutableRegion = region
         mutableRegion.state = .pending
         updateRegion(mutableRegion)
@@ -354,6 +386,7 @@ final class OfflineManager: OfflineManaging {
 
         if let pack = activePacks[region.id] {
             pack.resume()
+            registerActiveDownload(for: region)
             var mutableRegion = region
             mutableRegion.state = .downloading
             updateRegion(mutableRegion)

@@ -54,7 +54,7 @@
                 }
 
                 // Remove from active downloads - tiles will now be blocked
-                OfflineNetworkBlocker.shared.removeActiveDownload(regionID: regionID)
+                unregisterActiveDownload(regionID: regionID)
 
                 region.state = .complete
                 region.downloadProgress = 1.0
@@ -69,7 +69,7 @@
                 }
 
                 // Remove from active downloads on failure
-                OfflineNetworkBlocker.shared.removeActiveDownload(regionID: regionID)
+                unregisterActiveDownload(regionID: regionID)
 
                 region.state = .failed
             }

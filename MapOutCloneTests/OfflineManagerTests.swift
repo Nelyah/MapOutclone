@@ -194,7 +194,7 @@ struct OfflineManagerIntegrationTests {
     // MARK: - Setup
 
     private func createCleanManager() -> OfflineManager {
-        return makeIsolatedOfflineManager()
+        makeIsolatedOfflineManager()
     }
 
     private func createTestRegion(

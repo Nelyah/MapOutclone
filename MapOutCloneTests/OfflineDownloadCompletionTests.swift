@@ -84,7 +84,6 @@ struct OfflineDownloadCompletionTests {
     /// Downloads multiple regions and verifies ALL complete.
     @Test("Multiple downloads all complete successfully")
     func multipleDownloadsAllComplete() async throws {
-
         let manager = makeIsolatedOfflineManager()
         manager.isDownloadModeEnabled = true
 
@@ -175,7 +174,6 @@ struct OfflineDownloadCompletionTests {
     /// Verifies that pack progress notifications are actually received.
     @Test("Pack progress notifications are received")
     func packProgressNotificationsReceived() async throws {
-
         let manager = makeIsolatedOfflineManager()
         manager.isDownloadModeEnabled = true
 

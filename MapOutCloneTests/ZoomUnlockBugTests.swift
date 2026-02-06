@@ -47,7 +47,6 @@ struct ZoomUnlockBugTests {
 
     @Test("isRegionDownloaded returns false for downloading region")
     func isRegionDownloadedReturnsFalseForDownloadingRegion() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -78,7 +77,6 @@ struct ZoomUnlockBugTests {
 
     @Test("isRegionDownloaded returns false for pending region")
     func isRegionDownloadedReturnsFalseForPendingRegion() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -107,7 +105,6 @@ struct ZoomUnlockBugTests {
 
     @Test("isRegionDownloaded returns false for coordinate outside bounds")
     func isRegionDownloadedReturnsFalseForCoordinateOutsideBounds() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -137,7 +134,6 @@ struct ZoomUnlockBugTests {
 
     @Test("isRegionDownloaded respects style matching")
     func isRegionDownloadedRespectsStyleMatching() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -172,7 +168,6 @@ struct ZoomUnlockBugTests {
 
     @Test("isRegionDownloaded respects zoom range")
     func isRegionDownloadedRespectsZoomRange() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -207,7 +202,6 @@ struct ZoomUnlockBugTests {
 
     @Test("regionsContaining returns matching complete regions")
     func regionsContainingReturnsMatchingCompleteRegions() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -237,7 +231,6 @@ struct ZoomUnlockBugTests {
 
     @Test("regionsContaining excludes incomplete regions")
     func regionsContainingExcludesIncompleteRegions() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -285,7 +278,6 @@ struct ZoomUnlockBugTests {
 struct TestingHelpersTests {
     @Test("addRegionForTesting adds region to manager")
     func addRegionForTestingAddsRegion() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
@@ -309,7 +301,6 @@ struct TestingHelpersTests {
 
     @Test("clearRegionsForTesting removes all regions")
     func clearRegionsForTestingRemovesAllRegions() {
-
         let manager = makeIsolatedOfflineManager()
         let bounds = CoordinateBounds(
             southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),

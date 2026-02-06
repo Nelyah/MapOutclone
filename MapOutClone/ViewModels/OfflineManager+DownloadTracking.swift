@@ -42,6 +42,10 @@
 
             if expected > 0 {
                 region.downloadProgress = min(completed / expected, 0.99)
+            } else if region.state == .downloading {
+                // Pack hasn't determined resource count yet; show a small non-zero
+                // value so the UI indicates "preparing" rather than stuck at 0%.
+                region.downloadProgress = max(region.downloadProgress, 0.01)
             }
 
             region.sizeBytes = Int64(progress.countOfBytesCompleted)

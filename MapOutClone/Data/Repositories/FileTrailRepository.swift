@@ -5,18 +5,18 @@ import os
 ///
 /// Stores trails as JSON at: Documents/trails/{regionId}/trails.json
 /// Each region has its own directory to allow atomic deletion.
-final class FileTrailRepository: TrailRepository {
+final class FileTrailRepository: TrailRepository, Sendable {
     /// Logger for repository operations.
     private static let logger = Logger(subsystem: "com.nelyah.MapOutClone", category: "trailRepository")
 
     /// Base URL for trail storage (typically Documents directory).
     private let baseURL: URL
 
-    /// JSON encoder configured for compact output.
-    private let encoder = JSONEncoder()
+    /// JSON encoder created locally in each method to maintain Sendable conformance.
+    /// JSONEncoder is not Sendable, so we avoid storing it as a property.
 
-    /// JSON decoder for reading trail data.
-    private let decoder = JSONDecoder()
+    /// JSON decoder created locally in each method to maintain Sendable conformance.
+    /// JSONDecoder is not Sendable, so we avoid storing it as a property.
 
     /// Creates a file-based trail repository.
     ///
@@ -40,6 +40,7 @@ final class FileTrailRepository: TrailRepository {
         }
 
         let data = try Data(contentsOf: fileURL)
+        let decoder = JSONDecoder()
         let trails = try decoder.decode([CachedTrail].self, from: data)
 
         Self.logger.debug("Loaded \(trails.count) trails for region \(regionId.uuidString)")
@@ -50,6 +51,7 @@ final class FileTrailRepository: TrailRepository {
         let dirURL = regionDirectory(for: regionId)
         try FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
 
+        let encoder = JSONEncoder()
         let data = try encoder.encode(trails)
         try data.write(to: trailsURL(for: regionId), options: .atomic)
 

@@ -21,7 +21,8 @@ struct MockConformanceTests {
         let _: any MapStyleProviding = mockStyle
         let _: any OfflineManaging = mockOffline
 
-        #expect(true) // If we get here, mocks conform correctly
+        // Compilation of this test verifies the mocks conform to protocols correctly
+        #expect(true) // Compilation success is the assertion
     }
 
     @Test("MockMapStyleProvider tracks setStyle calls")

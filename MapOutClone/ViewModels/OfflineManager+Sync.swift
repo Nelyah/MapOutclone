@@ -51,16 +51,25 @@
                     // Register with network blocker so tile requests are allowed
                     registerActiveDownload(for: storedRegion)
 
+                    // Defense-in-depth: clean up any existing observer to avoid double-firing,
+                    // then set up a fresh observer and track the pack before resuming.
+                    if let existingObserver = removePackObserver(for: storedRegion.id) {
+                        NotificationCenter.default.removeObserver(existingObserver)
+                    }
+                    observePackProgress(pack, for: storedRegion.id)
+                    trackActivePack(pack, for: storedRegion.id)
+
                     // Update region state to downloading
                     if storedRegion.state != .downloading {
                         storedRegion.state = .downloading
                         updateRegion(storedRegion)
                     }
 
+                    pack.resume()
                     AppLogger.offline.notice("🔄 Resumed: \(storedRegion.name)")
+                } else {
+                    pack.resume()
                 }
-
-                pack.resume()
                 resumedCount += 1
             }
 

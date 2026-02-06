@@ -88,8 +88,9 @@ import os
             )
             blockingLock.lock()
             _activeDownloads.insert(region)
+            let count = _activeDownloads.count
             blockingLock.unlock()
-            Self.logger.notice("📥 Added active download: \(regionID), total: \(self._activeDownloads.count)")
+            Self.logger.notice("📥 Added active download: \(regionID), total: \(count)")
         }
 
         /// Removes a region from the active download set.
@@ -99,8 +100,9 @@ import os
         func removeActiveDownload(regionID: UUID) {
             blockingLock.lock()
             _activeDownloads = _activeDownloads.filter { $0.regionID != regionID }
+            let count = _activeDownloads.count
             blockingLock.unlock()
-            Self.logger.notice("📤 Removed active download: \(regionID), remaining: \(self._activeDownloads.count)")
+            Self.logger.notice("📤 Removed active download: \(regionID), remaining: \(count)")
         }
 
         /// Whether any downloads are currently active.
@@ -134,13 +136,23 @@ import os
         /// All other tile requests are blocked (served from MLNOfflineStorage cache if available).
         @objc func willSend(_ request: NSMutableURLRequest) -> NSMutableURLRequest {
             guard let url = request.url else { return request }
+
+            // Global kill switch: when blocking is disabled, allow all requests through.
+            // Used during testing and can serve as an emergency bypass.
+            if !isBlockingEnabled {
+                return request
+            }
+
             let urlString = url.absoluteString
             let isContourRelated = urlString.contains("contours") || urlString.contains("contour")
 
             // Log contour-related requests prominently
             if isContourRelated {
+                blockingLock.lock()
+                let activeCount = _activeDownloads.count
+                blockingLock.unlock()
                 Self.logger.warning(
-                    "🗻 CONTOUR: activeDownloads=\(self._activeDownloads.count), url=\(urlString.prefix(80))"
+                    "🗻 CONTOUR: activeDownloads=\(activeCount), url=\(urlString.prefix(80))"
                 )
             }
 
@@ -171,9 +183,11 @@ import os
             }
 
             // Check if this is a tile request
+            // Covers vector tiles (.pbf), base map tiles (/planet/), and all raster PNG tiles
+            // (elevation-tiles and map raster tiles like opentopomap)
             let isTileRequest = urlString.contains(".pbf") ||
                 urlString.contains("/planet/") ||
-                (urlString.hasSuffix(".png") && urlString.contains("elevation-tiles"))
+                (urlString.hasSuffix(".png") && TileURLParser.parse(url) != nil)
 
             guard isTileRequest else {
                 Self.logDebug("ALLOW (other): \(urlString.prefix(80))")

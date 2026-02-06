@@ -73,6 +73,12 @@ enum ElevationService {
             let segmentLength = CLLocation(latitude: fromCoord.latitude, longitude: fromCoord.longitude)
                 .distance(from: CLLocation(latitude: toCoord.latitude, longitude: toCoord.longitude))
 
+            // Skip zero-length segments to avoid division by zero
+            // (e.g., duplicate consecutive geometry points)
+            if segmentLength < 1e-10 {
+                continue
+            }
+
             let segmentEnd = cumulativeDistance + segmentLength
 
             while nextSampleDistance <= segmentEnd {
@@ -181,12 +187,17 @@ enum ElevationService {
     ///
     /// Returns nil if tile not cached.
     ///
+    /// - Note: **STUB** — This method currently always returns `nil`. Full DEM tile
+    ///   reading requires MLNOfflineStorage integration with MapLibre, which has not
+    ///   yet been implemented. Any UI displaying elevation data should handle the `nil`
+    ///   case gracefully (e.g., show "No elevation data available").
+    ///
     /// - Parameter coord: Geographic coordinate.
     /// - Returns: Elevation in meters, or nil if tile not available.
     /// - Throws: If tile reading fails.
     static func getElevation(at coord: CLLocationCoordinate2D) async throws -> Double? {
-        // NOTE: Stub implementation - returns nil until MLNOfflineStorage integration.
-        // DEM tile reading will be implemented when integrating with MapLibre.
+        // TODO: Implement DEM tile reading via MLNOfflineStorage integration
+        // This stub returns nil until MapLibre tile cache access is available.
         _ = tileCoordinates(for: coord, zoom: queryZoom)
         return nil
     }

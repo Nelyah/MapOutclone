@@ -21,7 +21,10 @@ enum OverpassQueryService {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.httpBody = Data("data=\(query)".utf8)
+        var components = URLComponents()
+        components.queryItems = [URLQueryItem(name: "data", value: query)]
+        request.httpBody = components.percentEncodedQuery?.data(using: .utf8)
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.setValue("MapOutClone/1.0", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 60
 

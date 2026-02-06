@@ -12,17 +12,27 @@ struct GridCellProvider: GridCellProviding, Sendable {
     }
 
     /// Returns all grid cells that intersect the given bounds at the specified zoom level.
+    ///
+    /// Clamps input coordinates to valid ranges (latitude: -85.051 to 85.051,
+    /// longitude: -180 to 180) to prevent division by zero at Mercator poles
+    /// and invalid tile calculations.
     func cellsInBounds(_ bounds: CoordinateBounds, zoom: Int) -> [GridCell] {
         let tileCount = Double(1 << zoom)
 
+        // Clamp coordinates to valid Mercator ranges
+        let swLat = min(max(bounds.southwest.latitude, -85.051129), 85.051129)
+        let neLat = min(max(bounds.northeast.latitude, -85.051129), 85.051129)
+        let swLon = min(max(bounds.southwest.longitude, -180.0), 180.0)
+        let neLon = min(max(bounds.northeast.longitude, -180.0), 180.0)
+
         // Calculate tile range for longitude (simple linear)
-        let minTileX = Int(floor((bounds.southwest.longitude + 180) / 360 * tileCount))
-        let maxTileX = Int(floor((bounds.northeast.longitude + 180) / 360 * tileCount))
+        let minTileX = Int(floor((swLon + 180) / 360 * tileCount))
+        let maxTileX = Int(floor((neLon + 180) / 360 * tileCount))
 
         // Calculate tile range for latitude (Mercator projection)
         // Note: lower latitude = higher tile Y (tiles count from north)
-        let swLatRad = bounds.southwest.latitude * .pi / 180
-        let neLatRad = bounds.northeast.latitude * .pi / 180
+        let swLatRad = swLat * .pi / 180
+        let neLatRad = neLat * .pi / 180
 
         let maxTileY = Int(floor((1 - log(tan(swLatRad) + 1 / cos(swLatRad)) / .pi) / 2 * tileCount))
         let minTileY = Int(floor((1 - log(tan(neLatRad) + 1 / cos(neLatRad)) / .pi) / 2 * tileCount))

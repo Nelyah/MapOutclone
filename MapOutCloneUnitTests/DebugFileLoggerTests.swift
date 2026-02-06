@@ -52,6 +52,29 @@ struct DebugFileLoggerTests {
         #expect(FileManager.default.fileExists(atPath: tempURL.path))
     }
 
+    @Test("rotates log file when exceeding max size")
+    func rotatesWhenExceedingMaxSize() throws {
+        let tempURL = makeTempFileURL()
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+
+        // Use a very small max size so rotation triggers easily
+        let logger = DebugFileLogger(fileURL: tempURL, maxLogFileSize: 100)
+
+        // Write enough data to exceed 100 bytes
+        for index in 0 ..< 10 {
+            logger.log("Message number \(index) with some padding text to exceed limit")
+        }
+        logger.flush()
+
+        // After rotation, the file should exist but be small (only the last message(s))
+        let attrs = try FileManager.default.attributesOfItem(atPath: tempURL.path)
+        let size = attrs[.size] as? UInt64 ?? 0
+
+        // The file should have been rotated, so it should be well under what
+        // 10 full messages would be without rotation (~800+ bytes)
+        #expect(size < 500, "File should have been rotated, size is \(size)")
+    }
+
     @Test("logs contain ISO8601 timestamp format")
     func logsContainISO8601Timestamp() throws {
         let tempURL = makeTempFileURL()

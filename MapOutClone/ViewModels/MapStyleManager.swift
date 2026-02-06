@@ -42,7 +42,9 @@ final class MapStyleManager: MapStyleProviding {
     /// automatically persisted to UserDefaults on change.
     var layerConfiguration: MapLayerConfiguration = .init() {
         didSet {
-            saveConfiguration()
+            if !isLoadingConfiguration {
+                saveConfiguration()
+            }
         }
     }
 
@@ -52,6 +54,9 @@ final class MapStyleManager: MapStyleProviding {
     private let contourProvider: ContourTileProviding
     private let styleDataFetcher: StyleDataFetching
     private let userDefaults: UserDefaults
+
+    /// Guard flag to prevent saveConfiguration during loadConfiguration.
+    private var isLoadingConfiguration = false
 
     /// Cache for fetched vector style base data, keyed by style URL.
     private var vectorStyleCache: [URL: Data] = [:]
@@ -237,13 +242,18 @@ final class MapStyleManager: MapStyleProviding {
     // MARK: - Configuration Persistence
 
     /// Loads saved configuration from UserDefaults.
+    ///
+    /// Uses `isLoadingConfiguration` guard to prevent the `didSet` observer
+    /// from triggering `saveConfiguration()` during load.
     private func loadConfiguration() {
+        isLoadingConfiguration = true
+        defer { isLoadingConfiguration = false }
+
         guard let data = userDefaults.data(forKey: Self.configurationKey),
               let config = try? JSONDecoder().decode(MapLayerConfiguration.self, from: data)
         else {
             return
         }
-        // Set directly to avoid triggering didSet (we're loading, not saving)
         layerConfiguration = config
     }
 

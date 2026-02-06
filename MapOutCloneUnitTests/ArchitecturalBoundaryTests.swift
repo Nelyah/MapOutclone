@@ -82,6 +82,7 @@ struct ArchitecturalBoundaryTests {
         // MapStyleProviding - protocol exists and can be referenced
         // (We can't easily test this without a concrete implementation in unit tests,
         // but if this compiles, the protocol has no MapLibre dependencies)
-        #expect(true)
+        // Compilation of this test verifies the architectural boundary is maintained
+        #expect(true) // Compilation success is the assertion
     }
 }

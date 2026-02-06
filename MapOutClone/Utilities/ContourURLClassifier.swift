@@ -41,10 +41,10 @@ enum ContourURLClassifier {
         // Check if it's a contour-related URL
         let isContourRelated = urlString.contains("contours") || urlString.contains("contour")
 
-        // Check if it's an actual tile request
+        // Check if it's an actual tile request (vector .pbf, base map /planet/, or raster .png tiles)
         let isTileRequest = urlString.contains(".pbf") ||
             urlString.contains("/planet/") ||
-            urlString.contains("/{z}/{x}/{y}")
+            urlString.hasSuffix(".png")
 
         if isContourRelated, isTileRequest {
             return .contourTile

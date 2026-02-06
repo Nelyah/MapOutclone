@@ -5,6 +5,7 @@ import Testing
 /// Tests for GridSelectionManager - the selection state management for grid-based downloads.
 /// Following TDD: these tests are written before the implementation.
 @Suite("GridSelectionManager Tests")
+@MainActor
 struct GridSelectionManagerTests {
     // MARK: - Test Setup
 

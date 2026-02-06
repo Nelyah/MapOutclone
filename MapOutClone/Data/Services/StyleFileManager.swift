@@ -17,6 +17,8 @@ final class DefaultStyleFileManager: StyleFileManaging {
 
     /// Creates a style file manager.
     ///
+    /// Falls back to the temporary directory if no caches directory is available.
+    ///
     /// - Parameters:
     ///   - fileManager: File manager for file operations.
     ///   - cacheDirectory: Optional custom cache directory.
@@ -25,9 +27,17 @@ final class DefaultStyleFileManager: StyleFileManaging {
         cacheDirectory: URL? = nil
     ) {
         self.fileManager = fileManager
-        self.cacheDirectory = cacheDirectory ??
-            fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("styles")
+        if let cacheDirectory {
+            self.cacheDirectory = cacheDirectory
+        } else {
+            guard let cachesURL = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first else {
+                // Fall back to temporary directory if caches directory is unavailable
+                self.cacheDirectory = fileManager.temporaryDirectory
+                    .appendingPathComponent("styles")
+                return
+            }
+            self.cacheDirectory = cachesURL.appendingPathComponent("styles")
+        }
     }
 
     func downloadStyleURL(for style: MapStyle, generator: () throws -> Data) throws -> URL {

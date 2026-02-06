@@ -119,6 +119,21 @@ final class OfflineManager: OfflineManaging {
         }
     }
 
+    /// Atomically updates a region by ID and persists the change to storage.
+    ///
+    /// This eliminates the two-phase `updateRegion` + `saveRegionsToStorage` pattern,
+    /// ensuring that a crash between the in-memory update and the disk write cannot
+    /// cause state loss. Compliant with ADR-006 Rule 2.
+    ///
+    /// - Parameters:
+    ///   - id: The unique identifier of the region to mutate.
+    ///   - mutation: A closure that receives an `inout` reference to the region for modification.
+    func mutateRegion(_ id: UUID, _ mutation: (inout OfflineRegion) -> Void) {
+        guard let index = regions.firstIndex(where: { $0.id == id }) else { return }
+        mutation(&regions[index])
+        saveRegionsToStorage()
+    }
+
     /// Persists regions using the configured repository.
     func saveRegionsToStorage() {
         do {
@@ -208,17 +223,52 @@ final class OfflineManager: OfflineManaging {
 
     // MARK: - Size Estimation
 
+    /// Estimates the download size for a region based on Mercator tile counts.
+    ///
+    /// Uses the Web Mercator tile grid formula to accurately count tiles at each zoom level,
+    /// then multiplies by an average tile size of ~25 KB.
+    ///
+    /// - Parameters:
+    ///   - bounds: The geographic bounds of the region.
+    ///   - style: The map style (unused in estimation, reserved for future per-style weighting).
+    ///   - maxZoom: The maximum zoom level to download.
+    /// - Returns: Estimated size in bytes.
     func estimateSize(bounds: CoordinateBounds, style _: MapStyle, maxZoom: Int) -> Int64 {
-        // Simple tile count estimation: ~25KB per tile average
         let minZoom = Int(MapConfig.grayscaleThreshold)
         var totalTiles: Int64 = 0
         for zoom in minZoom ... maxZoom {
-            let tilesPerAxis = Double(1 << zoom)
-            let width = Int(ceil((bounds.northeast.longitude - bounds.southwest.longitude) / 360 * tilesPerAxis)) + 1
-            let height = Int(ceil((bounds.northeast.latitude - bounds.southwest.latitude) / 180 * tilesPerAxis)) + 1
-            totalTiles += Int64(max(1, width * height))
+            totalTiles += Int64(mercatorTileCount(
+                south: bounds.southwest.latitude,
+                north: bounds.northeast.latitude,
+                west: bounds.southwest.longitude,
+                east: bounds.northeast.longitude,
+                zoom: zoom
+            ))
         }
+        // ~25KB per tile average
         return totalTiles * 25000
+    }
+
+    /// Calculates the number of tiles at a given zoom level using Mercator projection.
+    ///
+    /// Converts geographic bounds to Slippy Map tile coordinates at the given zoom level,
+    /// accounting for the non-linear Mercator latitude distortion. This produces accurate
+    /// tile counts unlike a naive linear-latitude approach.
+    ///
+    /// - Parameters:
+    ///   - south: Southern latitude of the bounding box.
+    ///   - north: Northern latitude of the bounding box.
+    ///   - west: Western longitude of the bounding box.
+    ///   - east: Eastern longitude of the bounding box.
+    ///   - zoom: The zoom level.
+    /// - Returns: The number of tiles covering the bounding box at the given zoom level.
+    private func mercatorTileCount(south: Double, north: Double, west: Double, east: Double, zoom: Int) -> Int {
+        let tileCount = pow(2.0, Double(zoom))
+        let xMin = Int(floor((west + 180.0) / 360.0 * tileCount))
+        let xMax = Int(floor((east + 180.0) / 360.0 * tileCount))
+        let yMin = Int(floor((1.0 - log(tan(north * .pi / 180.0) + 1.0 / cos(north * .pi / 180.0)) / .pi) / 2.0 * tileCount))
+        let yMax = Int(floor((1.0 - log(tan(south * .pi / 180.0) + 1.0 / cos(south * .pi / 180.0)) / .pi) / 2.0 * tileCount))
+        return max(1, (xMax - xMin + 1) * (yMax - yMin + 1))
     }
 
     // MARK: - Download Management
@@ -255,10 +305,7 @@ final class OfflineManager: OfflineManaging {
             if shouldRollbackActiveDownload {
                 unregisterActiveDownload(regionID: region.id)
 
-                if let index = regions.firstIndex(where: { $0.id == region.id }) {
-                    regions[index].state = .failed
-                    saveRegionsToStorage()
-                }
+                mutateRegion(region.id) { $0.state = .failed }
             }
         }
 
@@ -332,13 +379,10 @@ final class OfflineManager: OfflineManaging {
             do {
                 try trailRepository.saveTrails(trails, for: region.id)
                 // Update only the hasTrailData flag, preserving current state
-                if let index = regions.firstIndex(where: { $0.id == region.id }) {
-                    regions[index].hasTrailData = true
-                    saveRegionsToStorage()
-                    AppLogger.offline.info(
-                        "📦 Saved \(trails.count) trails for region \(self.regions[index].name)"
-                    )
-                }
+                mutateRegion(region.id) { $0.hasTrailData = true }
+                AppLogger.offline.info(
+                    "📦 Saved \(trails.count) trails for region \(region.name)"
+                )
             } catch {
                 AppLogger.offline.error("Failed to save trails: \(error.localizedDescription)")
             }
@@ -388,10 +432,7 @@ final class OfflineManager: OfflineManaging {
     func pauseDownload(_ region: OfflineRegion) {
         activePacks[region.id]?.suspend()
         unregisterActiveDownload(regionID: region.id)
-        var mutableRegion = region
-        mutableRegion.state = .pending
-        updateRegion(mutableRegion)
-        saveRegionsToStorage()
+        mutateRegion(region.id) { $0.state = .pending }
     }
 
     /// Resumes a paused download. Does nothing if download mode is not enabled.
@@ -402,10 +443,7 @@ final class OfflineManager: OfflineManaging {
         if let pack = activePacks[region.id] {
             pack.resume()
             registerActiveDownload(for: region)
-            var mutableRegion = region
-            mutableRegion.state = .downloading
-            updateRegion(mutableRegion)
-            saveRegionsToStorage()
+            mutateRegion(region.id) { $0.state = .downloading }
         }
     }
 
@@ -446,10 +484,7 @@ final class OfflineManager: OfflineManaging {
         if let trails = await fetchTrailsGracefully(bounds: region.bounds) {
             do {
                 try trailRepository.saveTrails(trails, for: region.id)
-                var mutableRegion = region
-                mutableRegion.hasTrailData = true
-                updateRegion(mutableRegion)
-                saveRegionsToStorage()
+                mutateRegion(region.id) { $0.hasTrailData = true }
                 AppLogger.offline.info("✅ Trail retry successful: \(trails.count) trails saved for \(region.name)")
                 return true
             } catch {

@@ -17,14 +17,20 @@ final class DebugFileLogger: Sendable {
     /// The file URL where logs are written.
     let fileURL: URL
 
+    /// Maximum log file size in bytes before rotation (5 MB).
+    let maxLogFileSize: UInt64
+
     /// Serial queue for thread-safe file writes.
     private let queue = DispatchQueue(label: "com.mapoutclone.debuglogger")
 
     /// Creates a logger that writes to the specified file.
     ///
-    /// - Parameter fileURL: The file URL to write logs to.
-    init(fileURL: URL) {
+    /// - Parameters:
+    ///   - fileURL: The file URL to write logs to.
+    ///   - maxLogFileSize: Maximum file size in bytes before rotation (default 5 MB).
+    init(fileURL: URL, maxLogFileSize: UInt64 = 5_000_000) {
         self.fileURL = fileURL
+        self.maxLogFileSize = maxLogFileSize
     }
 
     /// Logs a timestamped message to the file.
@@ -34,8 +40,8 @@ final class DebugFileLogger: Sendable {
     ///
     /// - Parameter message: The message to log.
     func log(_ message: String) {
-        queue.async { [fileURL] in
-            Self.writeLogLine(message, to: fileURL)
+        queue.async { [fileURL, maxLogFileSize] in
+            Self.writeLogLine(message, to: fileURL, maxSize: maxLogFileSize)
         }
     }
 
@@ -48,7 +54,9 @@ final class DebugFileLogger: Sendable {
     }
 
     /// Writes a timestamped log line to the specified file URL.
-    private static func writeLogLine(_ message: String, to fileURL: URL) {
+    private static func writeLogLine(_ message: String, to fileURL: URL, maxSize: UInt64) {
+        rotateIfNeeded(fileURL: fileURL, maxSize: maxSize)
+
         let timestamp = ISO8601DateFormatter().string(from: Date())
         let line = "[\(timestamp)] \(message)\n"
         guard let data = line.data(using: .utf8) else { return }
@@ -62,5 +70,23 @@ final class DebugFileLogger: Sendable {
         } else {
             try? data.write(to: fileURL)
         }
+    }
+
+    /// Rotates the log file if it exceeds the maximum size.
+    ///
+    /// Deletes the existing file and starts fresh when the file
+    /// grows beyond the configured maximum size.
+    ///
+    /// - Parameters:
+    ///   - fileURL: The log file URL to check.
+    ///   - maxSize: Maximum allowed file size in bytes.
+    private static func rotateIfNeeded(fileURL: URL, maxSize: UInt64) {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: fileURL.path),
+              let size = attrs[.size] as? UInt64,
+              size > maxSize
+        else {
+            return
+        }
+        try? FileManager.default.removeItem(at: fileURL)
     }
 }

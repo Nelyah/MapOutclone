@@ -1,4 +1,5 @@
 import CoreLocation
+import os
 import SwiftUI
 
 /// Full-screen view for grid-based map region selection and downloading.
@@ -22,10 +23,14 @@ struct GridDownloadView: View {
     // MARK: - State
 
     @State private var selectionManager: GridSelectionManager
-    @State private var isDownloading = false
     @State private var downloadError: String?
     @State private var currentZoom: Double = 10
     @State private var hasAppliedPreSelection = false
+
+    /// Whether any downloads are currently active, derived from offlineManager state.
+    private var isDownloading: Bool {
+        offlineManager.activeDownloadCount > 0
+    }
 
     /// Maximum number of concurrent region downloads.
     private let maxConcurrentDownloads = 5
@@ -179,41 +184,63 @@ struct GridDownloadView: View {
 
     // MARK: - Download Action
 
+    /// Downloads all selected regions in parallel with a concurrency limit.
+    /// Individual failures are logged but do not cancel remaining downloads.
     private func downloadSelectedRegions() async {
         let regions = selectionManager.regionsToDownload(style: styleManager.currentStyle)
         guard !regions.isEmpty else { return }
 
-        isDownloading = true
         downloadError = nil
         offlineManager.isDownloadModeEnabled = true
 
-        do {
-            // Download regions in parallel with concurrency limit
-            try await withThrowingTaskGroup(of: Void.self) { group in
-                var iterator = regions.makeIterator()
-                var activeCount = 0
+        // Download regions in parallel with concurrency limit.
+        // Uses non-throwing task group since errors are caught per-task
+        // to prevent one failure from cancelling all remaining downloads.
+        await withTaskGroup(of: String?.self) { group in
+            var iterator = regions.makeIterator()
+            var activeCount = 0
 
-                // Start initial batch up to limit
-                while activeCount < maxConcurrentDownloads, let region = iterator.next() {
-                    group.addTask {
+            // Start initial batch up to limit
+            while activeCount < maxConcurrentDownloads, let region = iterator.next() {
+                group.addTask {
+                    do {
                         try await self.offlineManager.downloadRegion(region)
+                        return nil
+                    } catch {
+                        AppLogger.offline.error("Download failed for \(region.name): \(error.localizedDescription)")
+                        return "Failed to download \(region.name): \(error.localizedDescription)"
                     }
-                    activeCount += 1
                 }
+                activeCount += 1
+            }
 
-                // As tasks complete, start new ones
-                while try await group.next() != nil {
-                    if let region = iterator.next() {
-                        group.addTask {
+            // As tasks complete, start new ones and collect errors
+            var errors: [String] = []
+            for await errorMessage in group {
+                if let errorMessage {
+                    errors.append(errorMessage)
+                }
+                if let region = iterator.next() {
+                    group.addTask {
+                        do {
                             try await self.offlineManager.downloadRegion(region)
+                            return nil
+                        } catch {
+                            AppLogger.offline.error("Download failed for \(region.name): \(error.localizedDescription)")
+                            return "Failed to download \(region.name): \(error.localizedDescription)"
                         }
                     }
                 }
             }
+
+            if !errors.isEmpty {
+                downloadError = errors.joined(separator: "\n")
+            }
+        }
+
+        // Dismiss if no errors occurred
+        if downloadError == nil {
             dismiss()
-        } catch {
-            downloadError = error.localizedDescription
-            isDownloading = false
         }
     }
 }

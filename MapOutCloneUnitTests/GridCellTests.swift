@@ -232,6 +232,64 @@ struct GridCellTests {
         #expect(cell.bounds.contains(coordinate), "Original coordinate should be inside cell bounds")
     }
 
+    // MARK: - Display Name
+
+    @Test("displayName shows S for southern hemisphere latitude")
+    func displayNameSouthernHemisphere() {
+        // Buenos Aires is roughly at -34.6S, -58.4W
+        let coordinate = CLLocationCoordinate2D(latitude: -34.6, longitude: -58.4)
+        let cell = GridCell.from(coordinate: coordinate, zoom: 8)
+
+        let name = cell.displayName
+        #expect(name.contains("S"), "Southern hemisphere should show 'S', got: \(name)")
+        #expect(name.contains("W"), "Western hemisphere should show 'W', got: \(name)")
+        #expect(!name.contains("N"), "Southern hemisphere should not show 'N', got: \(name)")
+        #expect(!name.contains("E"), "Western hemisphere should not show 'E', got: \(name)")
+    }
+
+    @Test("displayName shows N and E for northern-eastern hemisphere")
+    func displayNameNorthernEasternHemisphere() {
+        // Zurich is roughly at 47.4N, 8.5E
+        let coordinate = CLLocationCoordinate2D(latitude: 47.4, longitude: 8.5)
+        let cell = GridCell.from(coordinate: coordinate, zoom: 8)
+
+        let name = cell.displayName
+        #expect(name.contains("N"), "Northern hemisphere should show 'N', got: \(name)")
+        #expect(name.contains("E"), "Eastern hemisphere should show 'E', got: \(name)")
+    }
+
+    @Test("displayName uses absolute values for coordinates")
+    func displayNameUsesAbsoluteValues() {
+        // Southern/Western coordinates should display positive numbers with S/W suffix
+        let coordinate = CLLocationCoordinate2D(latitude: -34.6, longitude: -58.4)
+        let cell = GridCell.from(coordinate: coordinate, zoom: 8)
+
+        let name = cell.displayName
+        // Should not contain a minus sign since we use abs() + direction suffix
+        #expect(!name.contains("-"), "Display name should not contain negative sign, got: \(name)")
+    }
+
+    // MARK: - Pole Clamping
+
+    @Test("from(coordinate:zoom:) handles north pole without crashing")
+    func fromCoordinateHandlesNorthPole() {
+        let coordinate = CLLocationCoordinate2D(latitude: 90.0, longitude: 0.0)
+        let cell = GridCell.from(coordinate: coordinate, zoom: 8)
+
+        // Should not crash, should return a valid cell
+        #expect(cell.zoom == 8)
+        #expect(cell.tileY >= 0)
+    }
+
+    @Test("from(coordinate:zoom:) handles south pole without crashing")
+    func fromCoordinateHandlesSouthPole() {
+        let coordinate = CLLocationCoordinate2D(latitude: -90.0, longitude: 0.0)
+        let cell = GridCell.from(coordinate: coordinate, zoom: 8)
+
+        // Should not crash, should return a valid cell
+        #expect(cell.zoom == 8)
+    }
+
     // MARK: - Hashable and Equatable
 
     @Test("Identical cells are equal")

@@ -5,6 +5,7 @@ import Testing
 /// Tests for hierarchical selection behavior across zoom levels.
 /// Verifies that selecting a parent cell makes descendants appear selected.
 @Suite("Grid Selection Hierarchy Tests")
+@MainActor
 struct GridSelectionHierarchyTests {
     // MARK: - Test Setup
 

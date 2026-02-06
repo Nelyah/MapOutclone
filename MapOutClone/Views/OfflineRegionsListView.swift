@@ -9,7 +9,7 @@ struct OfflineRegionsListView: View {
     let offlineManager: OfflineManager
     let onRegionSelected: ((OfflineRegion) -> Void)?
 
-    @State private var regionToDelete: OfflineRegion?
+    @State private var regionsToDelete: [OfflineRegion] = []
     @State private var showDeleteConfirmation = false
     @State private var showDeleteAllConfirmation = false
     @State private var isDeletingAll = false
@@ -57,17 +57,27 @@ struct OfflineRegionsListView: View {
             }
             .confirmationDialog(
                 "Delete Region",
-                isPresented: $showDeleteConfirmation,
-                presenting: regionToDelete
-            ) { region in
-                Button("Delete \"\(region.name)\"", role: .destructive) {
-                    Task { await deleteRegion(region) }
+                isPresented: $showDeleteConfirmation
+            ) {
+                if regionsToDelete.count == 1, let region = regionsToDelete.first {
+                    Button("Delete \"\(region.name)\"", role: .destructive) {
+                        Task { await deleteRegions(regionsToDelete) }
+                    }
+                } else {
+                    Button("Delete \(regionsToDelete.count) regions", role: .destructive) {
+                        Task { await deleteRegions(regionsToDelete) }
+                    }
                 }
                 Button("Cancel", role: .cancel) {
-                    regionToDelete = nil
+                    regionsToDelete = []
                 }
-            } message: { region in
-                Text("This will remove \(region.formattedSize) of downloaded map data.")
+            } message: {
+                if regionsToDelete.count == 1, let region = regionsToDelete.first {
+                    Text("This will remove \(region.formattedSize) of downloaded map data.")
+                } else {
+                    let names = regionsToDelete.map(\.name).joined(separator: ", ")
+                    Text("This will remove \(regionsToDelete.count) regions: \(names).")
+                }
             }
             .confirmationDialog(
                 "Delete All Downloads",
@@ -140,7 +150,7 @@ struct OfflineRegionsListView: View {
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
-                regionToDelete = region
+                regionsToDelete = [region]
                 showDeleteConfirmation = true
             } label: {
                 Label("Delete", systemImage: "trash")
@@ -167,22 +177,28 @@ struct OfflineRegionsListView: View {
         }
     }
 
+    /// Handles deletion of selected regions from a sectioned list.
+    /// Collects all regions at the given indices and presents a batch confirmation.
     private func handleDelete(at indexSet: IndexSet, for style: MapStyle) {
         guard let regions = groupedRegions[style] else { return }
-        for index in indexSet {
-            let region = regions[index]
-            regionToDelete = region
-            showDeleteConfirmation = true
+        regionsToDelete = indexSet.compactMap { index in
+            index < regions.count ? regions[index] : nil
         }
+        guard !regionsToDelete.isEmpty else { return }
+        showDeleteConfirmation = true
     }
 
-    private func deleteRegion(_ region: OfflineRegion) async {
-        do {
-            try await offlineManager.deleteRegion(region)
-        } catch {
-            AppLogger.offline.error("Failed to delete region: \(error.localizedDescription)")
+    /// Deletes the given regions sequentially.
+    /// - Parameter regions: The regions to delete.
+    private func deleteRegions(_ regions: [OfflineRegion]) async {
+        for region in regions {
+            do {
+                try await offlineManager.deleteRegion(region)
+            } catch {
+                AppLogger.offline.error("Failed to delete region \(region.name): \(error.localizedDescription)")
+            }
         }
-        regionToDelete = nil
+        regionsToDelete = []
     }
 
     /// Deletes all downloaded regions.

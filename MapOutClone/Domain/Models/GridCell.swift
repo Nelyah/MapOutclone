@@ -43,6 +43,11 @@ struct GridCell: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// Creates a grid cell from a geographic coordinate at a specific zoom level.
+    ///
+    /// Clamps latitude to Mercator bounds (approximately +/-85.051129 degrees)
+    /// to avoid division by zero at the poles where the Mercator projection
+    /// is undefined.
+    ///
     /// - Parameters:
     ///   - coordinate: Geographic coordinate (latitude/longitude)
     ///   - zoom: Zoom level for the tile
@@ -50,12 +55,17 @@ struct GridCell: Identifiable, Hashable, Codable, Sendable {
     static func from(coordinate: CLLocationCoordinate2D, zoom: Int) -> GridCell {
         let tileCount = Double(1 << zoom) // 2^zoom
 
+        // Clamp latitude to Mercator bounds to avoid division by zero at poles
+        let clampedLat = min(max(coordinate.latitude, -85.051129), 85.051129)
+
         // Longitude to tile X (simple linear mapping)
         let tileX = Int(floor((coordinate.longitude + 180) / 360 * tileCount))
 
         // Latitude to tile Y (Mercator projection)
-        let latRad = coordinate.latitude * .pi / 180
-        let tileY = Int(floor((1 - log(tan(latRad) + 1 / cos(latRad)) / .pi) / 2 * tileCount))
+        let latRad = clampedLat * .pi / 180
+        let rawTileY = Int(floor((1 - log(tan(latRad) + 1 / cos(latRad)) / .pi) / 2 * tileCount))
+        let maxTile = Int(tileCount) - 1
+        let tileY = min(max(rawTileY, 0), maxTile)
 
         return GridCell(tileX: tileX, tileY: tileY, zoom: zoom)
     }
@@ -150,9 +160,17 @@ struct GridCell: Identifiable, Hashable, Codable, Sendable {
     // MARK: - Display Name
 
     /// Human-readable name for the cell based on its approximate location.
+    ///
+    /// Uses correct hemisphere suffixes: N/S for latitude, E/W for longitude.
     var displayName: String {
         let center = bounds.center
-        return String(format: "%.1f\u{00B0}N, %.1f\u{00B0}E", center.latitude, center.longitude)
+        let latDir = center.latitude >= 0 ? "N" : "S"
+        let lonDir = center.longitude >= 0 ? "E" : "W"
+        return String(
+            format: "%.1f\u{00B0}%@, %.1f\u{00B0}%@",
+            abs(center.latitude), latDir,
+            abs(center.longitude), lonDir
+        )
     }
 }
 

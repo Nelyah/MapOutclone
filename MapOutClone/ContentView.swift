@@ -160,7 +160,11 @@ struct ContentView: View {
         ) {
             Button("Delete All (\(formattedTotalSize))", role: .destructive) {
                 Task {
-                    try? await offlineManager.deleteAllRegions()
+                    do {
+                        try await offlineManager.deleteAllRegions()
+                    } catch {
+                        AppLogger.offline.error("Failed to delete regions: \(error.localizedDescription)")
+                    }
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -283,6 +287,7 @@ struct ContentView: View {
     /// Exports the trail as a GPX file and presents the share sheet.
     ///
     /// Uses the trail ID as filename to avoid filesystem issues with special characters.
+    /// The temporary GPX file is cleaned up after the share sheet dismisses.
     /// Shows an error alert if the export fails.
     ///
     /// - Parameter trail: The trail to export.
@@ -295,6 +300,10 @@ struct ContentView: View {
             try gpxData.write(to: tempURL, options: .atomic)
 
             let activityVC = UIActivityViewController(activityItems: [tempURL], applicationActivities: nil)
+            activityVC.completionWithItemsHandler = { _, _, _, _ in
+                // Clean up the temporary GPX file after the share sheet dismisses
+                try? FileManager.default.removeItem(at: tempURL)
+            }
             if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
                let rootVC = windowScene.windows.first?.rootViewController
             {

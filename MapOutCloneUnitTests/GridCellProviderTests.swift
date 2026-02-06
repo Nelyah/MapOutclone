@@ -152,6 +152,35 @@ struct GridCellProviderTests {
         }
     }
 
+    @Suite("cellsInBounds edge cases")
+    struct CellsInBoundsEdgeCaseTests {
+        let provider = GridCellProvider()
+
+        @Test("Handles bounds near poles without crashing")
+        func boundsNearPoles() {
+            // Bounds extending to extreme latitudes should be clamped, not crash
+            let bounds = CoordinateBounds(
+                southwest: CLLocationCoordinate2D(latitude: -89.0, longitude: -180.0),
+                northeast: CLLocationCoordinate2D(latitude: 89.0, longitude: 180.0)
+            )
+
+            let cells = provider.cellsInBounds(bounds, zoom: 8)
+            #expect(!cells.isEmpty)
+        }
+
+        @Test("Handles bounds at exact Mercator limits")
+        func boundsAtMercatorLimits() {
+            // Latitude at exactly +-85.051129 (Mercator limit)
+            let bounds = CoordinateBounds(
+                southwest: CLLocationCoordinate2D(latitude: -85.051129, longitude: -180.0),
+                northeast: CLLocationCoordinate2D(latitude: 85.051129, longitude: 180.0)
+            )
+
+            let cells = provider.cellsInBounds(bounds, zoom: 8)
+            #expect(!cells.isEmpty)
+        }
+    }
+
     // MARK: - boundsFor Tests
 
     @Suite("boundsFor")

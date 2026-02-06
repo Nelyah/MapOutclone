@@ -5,6 +5,7 @@ import Observation
 /// Manages grid cell selection state for the download selection UI.
 /// Implements hierarchical selection where selecting a parent cell automatically
 /// selects all descendant cells.
+@MainActor
 @Observable
 final class GridSelectionManager: GridSelecting {
     // MARK: - Properties

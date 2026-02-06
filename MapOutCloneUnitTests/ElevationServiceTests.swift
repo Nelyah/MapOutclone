@@ -79,6 +79,30 @@ struct ElevationServiceTests {
         }
     }
 
+    @Test("Sample points handles duplicate consecutive geometry points")
+    func duplicateConsecutivePoints() {
+        // Consecutive identical points should not cause division by zero
+        let geometry = [
+            Coordinate(lat: 47.0, lon: 8.0),
+            Coordinate(lat: 47.0, lon: 8.0), // exact duplicate
+            Coordinate(lat: 47.0, lon: 8.0), // another duplicate
+            Coordinate(lat: 47.1, lon: 8.1),
+        ]
+
+        let samples = ElevationService.samplePoints(geometry, interval: 1000)
+
+        // Should not crash and should produce valid samples
+        #expect(!samples.isEmpty)
+        #expect(samples.first?.distance == 0)
+
+        // All distances should be finite (no inf/nan from division by zero)
+        for sample in samples {
+            #expect(sample.distance.isFinite, "Distance should be finite, got \(sample.distance)")
+            #expect(sample.coordinate.latitude.isFinite, "Latitude should be finite")
+            #expect(sample.coordinate.longitude.isFinite, "Longitude should be finite")
+        }
+    }
+
     @Test("Tile coordinate calculation matches expected values")
     func tileCoordinates() {
         // Test known coordinates at zoom 14

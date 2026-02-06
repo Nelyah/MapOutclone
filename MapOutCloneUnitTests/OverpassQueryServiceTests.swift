@@ -176,6 +176,42 @@ struct OverpassQueryServiceTests {
         #expect(trails[0].supportsCycling == false)
     }
 
+    @Test("Parse response throws on invalid JSON")
+    func parseResponseThrowsOnInvalidJSON() {
+        let invalidJSON = Data("not valid json".utf8)
+
+        #expect(throws: OverpassError.self) {
+            try OverpassQueryService.parseResponse(invalidJSON)
+        }
+    }
+
+    @Test("Parse response handles empty elements array")
+    func parseResponseHandlesEmptyElements() throws {
+        let json = Data("""
+        {
+          "elements": []
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+        #expect(trails.isEmpty)
+    }
+
+    @Test("OverpassError descriptions are non-empty")
+    func errorDescriptionsNonEmpty() {
+        let errors: [OverpassError] = [
+            .invalidResponse,
+            .rateLimited,
+            .httpError(503),
+            .parseError("test"),
+        ]
+
+        for error in errors {
+            #expect(error.errorDescription != nil)
+            #expect(!error.errorDescription!.isEmpty)
+        }
+    }
+
     @Test("Activity types parsed correctly for bicycle=yes")
     func bicycleYesIsCycling() throws {
         let json = Data("""

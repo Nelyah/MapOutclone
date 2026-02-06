@@ -242,6 +242,8 @@ struct MapView: UIViewRepresentable {
         }
 
         /// Finds the first completed region with trail data containing the coordinate.
+        /// Must be called on MainActor since offlineManager is @MainActor-isolated.
+        @MainActor
         private func findRegionWithTrails(at coordinate: CLLocationCoordinate2D) -> UUID? {
             guard let regions = offlineManager?.regions else { return nil }
 
@@ -264,7 +266,7 @@ struct MapView: UIViewRepresentable {
             _ coordinate: CLLocationCoordinate2D,
             configuration: MapLayerConfiguration
         ) async -> CachedTrail? {
-            guard let regionId = findRegionWithTrails(at: coordinate) else { return nil }
+            guard let regionId = await findRegionWithTrails(at: coordinate) else { return nil }
 
             // Load trails off main thread
             let trails: [CachedTrail]? = await Task.detached { [trailRepository] in
@@ -295,14 +297,16 @@ struct MapView: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             let currentZoom = mapView.zoomLevel
             AppLogger.map.notice("🗺️ STYLE LOADED: zoom=\(currentZoom), styleName=\(style.name ?? "unnamed")")
-            let hasActiveDownloads = (offlineManager?.activeDownloadCount ?? 0) > 0
-            AppLogger.map.notice("🗺️ Active download state: \(hasActiveDownloads ? "ACTIVE" : "IDLE")")
 
-            // Add bundled MBTiles source and layers for zoom 0-6
-            // (not included in style JSON to avoid mbtiles:// URL issues during downloads)
-            MapLayerConfigurator.addBundledMBTilesLayers(to: style)
+            // Log active download state on MainActor since offlineManager is @MainActor-isolated
+            Task { @MainActor in
+                let hasActiveDownloads = (offlineManager?.activeDownloadCount ?? 0) > 0
+                AppLogger.map.notice("🗺️ Active download state: \(hasActiveDownloads ? "ACTIVE" : "IDLE")")
+            }
 
             // Apply programmatic overlays (hillshade requires MLNRasterDEMSource)
+            // Note: applyPostLoadModifications already applies MBTiles source internally,
+            // so we do NOT call addBundledMBTilesLayers separately to avoid duplicate application.
             let configuration = postLoadLayerConfiguration()
             MapLayerConfigurator.applyPostLoadModifications(
                 to: style,
@@ -342,9 +346,14 @@ struct MapView: UIViewRepresentable {
         // MARK: - Grid Overlay
 
         /// Updates the grid overlay based on current zoom level and download mode.
+        ///
+        /// Accesses offlineManager.regions via MainActor.assumeIsolated since
+        /// MapLibre delegate callbacks always execute on the main thread.
         func updateGrayscaleOverlay(for mapView: MLNMapView) {
             let currentZoom = mapView.zoomLevel
-            let regions = offlineManager?.regions ?? []
+            let regions: [OfflineRegion] = MainActor.assumeIsolated {
+                offlineManager?.regions ?? []
+            }
 
             // Determine if grayscale should be shown
             let shouldShowGrayscale = GrayscaleOverlayService.shouldShowGrayscale(

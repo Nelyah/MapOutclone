@@ -51,14 +51,13 @@ struct ContourOverlay: StyleOverlay {
             "source-layer": provider.sourceLayerIdentifier,
             "minzoom": MapConfig.contourLineDisplayMinZoom,
             "filter": [
-                "all",
-                [">", provider.elevationProperty, 0],
-                ["!in", "nth_line", 10, 5],
+                "!",
+                ["in", ["%", ["get", provider.elevationProperty], 100], 0, 50],
             ],
             "paint": [
                 "line-color": "hsl(28, 30%, 65%)",
                 "line-opacity": 0.6,
-                "line-width": 0.5,
+                "line-width": 0.6,
             ],
         ]
     }
@@ -72,14 +71,14 @@ struct ContourOverlay: StyleOverlay {
             "source-layer": provider.sourceLayerIdentifier,
             "minzoom": MapConfig.contourLineDisplayMinZoom,
             "filter": [
-                "all",
-                [">", provider.elevationProperty, 0],
-                ["in", "nth_line", 10, 5],
+                "any",
+                // Check for values ending in 00 or 50: 850, 900, 950, 1000, 1050, etc.
+                ["in", ["%", ["get", provider.elevationProperty], 100], 0, 50],
             ],
             "paint": [
-                "line-color": "hsl(28, 30%, 50%)",
-                "line-opacity": 0.8,
-                "line-width": 1.0,
+                "line-color": "hsl(28, 30%, 45%)",
+                "line-opacity": 0.9,
+                "line-width": 1.5,
             ],
         ]
     }
@@ -96,21 +95,20 @@ struct ContourOverlay: StyleOverlay {
             "source-layer": provider.sourceLayerIdentifier,
             "minzoom": MapConfig.contourLabelDisplayMinZoom,
             "filter": [
-                "all",
-                [">", provider.elevationProperty, 0],
-                ["in", "nth_line", 10, 5],
+                "in", ["%", ["get", provider.elevationProperty], 100], 0, 50,
             ],
             "layout": [
                 "symbol-placement": "line",
                 "text-field": ["concat", ["to-string", ["get", provider.elevationProperty]], "m"],
-                "text-size": 10,
+                "text-size": 11,
                 "text-max-angle": 25,
-                "text-font": ["Noto Sans Regular"], // Must match style's glyph resources
+                "text-font": ["Noto Sans Regular"],
+                "symbol-spacing": 350,
             ],
             "paint": [
-                "text-color": "hsl(28, 30%, 40%)",
-                "text-halo-color": "rgba(255, 255, 255, 0.8)",
-                "text-halo-width": 1.5,
+                "text-color": "hsl(28, 30%, 35%)",
+                "text-halo-color": "rgba(255, 255, 255, 0.9)",
+                "text-halo-width": 2,
             ],
         ]
     }

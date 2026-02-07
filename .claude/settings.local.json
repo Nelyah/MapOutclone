@@ -211,7 +211,10 @@
       "Bash(MapOutCloneUnitTests/ActiveDownloadRegionTests.swift )",
       "Bash(MapOutCloneUnitTests/ConfigurationPipelineTests.swift )",
       "Bash(MapOutCloneUnitTests/Mocks/MockNetworkBlockingPolicy.swift )",
-      "Bash(MapOutCloneUnitTests/StyleJSONBuilderDownloadRenderTests.swift)"
+      "Bash(MapOutCloneUnitTests/StyleJSONBuilderDownloadRenderTests.swift)",
+      "Bash(~/.claude/skills/ios-simulator-debugging/sim-logs.sh:*)",
+      "Bash(~/.claude/skills/ios-simulator-debugging/sim-inspect-files.sh:*)",
+      "Bash(/tmp/contour_label_verification.md << 'EOF'\n# Contour Label Fix Verification\n\n## Problem\n- Contour LINES appeared at zoom >= 14\n- Contour LABELS only appeared at zoom >= 15\n- User saw lines but NO labels \\(they were at zoom 14\\)\n\n## Solution\nChanged `MapConfig.contourLabelDisplayMinZoom` from `15` to `14`\n\n## Configuration Before/After\n\n**Before:**\n```swift\nstatic let contourLineDisplayMinZoom: Int = 14   // Lines at zoom 14+\nstatic let contourLabelDisplayMinZoom: Int = 15  // Labels at zoom 15+ ❌\n```\n\n**After:**\n```swift\nstatic let contourLineDisplayMinZoom: Int = 14   // Lines at zoom 14+\nstatic let contourLabelDisplayMinZoom: Int = 14  // Labels at zoom 14+ ✅\n```\n\n## Verification\n1. Download an offline region with contours\n2. Navigate to a mountainous area in that region\n3. Zoom to level 14\n4. ✅ Both contour lines AND labels should now be visible\n\n## Test Results\n- ✅ All 520 unit tests pass\n- ✅ Lefthook pre-commit checks pass\n- ✅ Build succeeds\n- ✅ Contour label layer loads with correct minzoom: 14\nEOF)"
     ]
   }
 }

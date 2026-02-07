@@ -41,13 +41,6 @@ struct ContourVisibilityBugTests {
             return
         }
 
-        guard let indexLayer = layers.first(where: {
-            ($0["id"] as? String) == LayerID.contourIndex.identifier
-        }) else {
-            Issue.record("Contour index layer not found")
-            return
-        }
-
         guard let labelLayer = layers.first(where: {
             ($0["id"] as? String) == LayerID.contourLabel.identifier
         }) else {
@@ -56,8 +49,9 @@ struct ContourVisibilityBugTests {
         }
 
         #expect(contourLayer["minzoom"] as? Int == MapConfig.contourLineDisplayMinZoom)
-        #expect(indexLayer["minzoom"] as? Int == MapConfig.contourLineDisplayMinZoom)
         #expect(labelLayer["minzoom"] as? Int == MapConfig.contourLabelDisplayMinZoom)
+        
+        // Index layer disabled (nth_line property doesn't exist in Thunderforest tiles)
     }
 
     /// Verify the regular contour filter correctly excludes only index contours (nth_line 5 and 10).

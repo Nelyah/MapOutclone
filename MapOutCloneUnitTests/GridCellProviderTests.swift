@@ -179,6 +179,33 @@ struct GridCellProviderTests {
             let cells = provider.cellsInBounds(bounds, zoom: 8)
             #expect(!cells.isEmpty)
         }
+
+        @Test("Does not emit out-of-range tileX at longitude 180")
+        func noOutOfRangeTileXAtLongitude180() {
+            let bounds = CoordinateBounds(
+                southwest: CLLocationCoordinate2D(latitude: -10.0, longitude: -180.0),
+                northeast: CLLocationCoordinate2D(latitude: 10.0, longitude: 180.0)
+            )
+
+            let cells = provider.cellsInBounds(bounds, zoom: 8)
+            let maxTile = (1 << 8) - 1
+
+            #expect(cells.allSatisfy { $0.tileX >= 0 && $0.tileX <= maxTile })
+        }
+
+        @Test("Handles bounds crossing antimeridian")
+        func boundsCrossingAntimeridian() {
+            let bounds = CoordinateBounds(
+                southwest: CLLocationCoordinate2D(latitude: -5.0, longitude: 170.0),
+                northeast: CLLocationCoordinate2D(latitude: 5.0, longitude: -170.0)
+            )
+
+            let cells = provider.cellsInBounds(bounds, zoom: 5)
+
+            #expect(!cells.isEmpty)
+            #expect(cells.contains { $0.bounds.contains(CLLocationCoordinate2D(latitude: 0.0, longitude: 175.0)) })
+            #expect(cells.contains { $0.bounds.contains(CLLocationCoordinate2D(latitude: 0.0, longitude: -175.0)) })
+        }
     }
 
     // MARK: - boundsFor Tests

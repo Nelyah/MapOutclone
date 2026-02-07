@@ -21,6 +21,12 @@ final class MapStyleManager: MapStyleProviding {
     /// Views should observe this to show loading state until ready.
     private(set) var isReady = false
 
+    /// Last preparation error message, if initial style setup failed.
+    ///
+    /// This enables UI/diagnostics to distinguish "ready but degraded"
+    /// from fully successful startup.
+    private(set) var stylePreparationError: String?
+
     // MARK: - Style Selection
 
     private(set) var currentStyle: MapStyle = .standard
@@ -131,6 +137,8 @@ final class MapStyleManager: MapStyleProviding {
     ///
     /// Call this in a `.task` modifier before showing the map.
     func prepareInitialStyle() async {
+        stylePreparationError = nil
+
         if !currentStyle.usesRasterTiles {
             // Vector style: need to fetch base style
             do {
@@ -138,6 +146,7 @@ final class MapStyleManager: MapStyleProviding {
             } catch {
                 // Log error but still mark as ready (style won't render properly)
                 AppLogger.style.error("Failed to fetch vector style: \(error.localizedDescription)")
+                stylePreparationError = error.localizedDescription
             }
         }
         isReady = true

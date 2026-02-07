@@ -19,6 +19,20 @@ struct OverpassQueryServiceTests {
         #expect(query.contains("route"))
     }
 
+    @Test("Query splits antimeridian-crossing bounds into two bboxes")
+    func queryFormatAntimeridian() {
+        let bounds = CoordinateBounds(
+            southwest: CLLocationCoordinate2D(latitude: 10.0, longitude: 170.0),
+            northeast: CLLocationCoordinate2D(latitude: 11.0, longitude: -170.0)
+        )
+
+        let query = OverpassQueryService.buildQuery(bounds: bounds)
+
+        #expect(query.contains("10.0,170.0,11.0,180.0"))
+        #expect(query.contains("10.0,-180.0,11.0,-170.0"))
+        #expect(!query.contains("10.0,170.0,11.0,-170.0"))
+    }
+
     @Test("Parse response extracts trails correctly")
     func parseResponse() throws {
         let json = Data("""
@@ -129,6 +143,36 @@ struct OverpassQueryServiceTests {
         #expect(trails.count == 1)
         #expect(trails[0].supportsCycling == true)
         #expect(trails[0].supportsHiking == false)
+    }
+
+    @Test("Parse response computes wrapped bounds for dateline crossing geometry")
+    func parseResponseUsesWrappedBoundsForDatelineGeometry() throws {
+        let json = Data("""
+        {
+          "elements": [
+            {
+              "type": "way",
+              "id": 444,
+              "tags": {
+                "highway": "path"
+              },
+              "geometry": [
+                {"lat": 10.0, "lon": 179.5},
+                {"lat": 10.1, "lon": -179.5}
+              ]
+            }
+          ]
+        }
+        """.utf8)
+
+        let trails = try OverpassQueryService.parseResponse(json)
+        #expect(trails.count == 1)
+
+        let center = trails[0].bounds.center
+        #expect(abs(abs(center.longitude) - 180.0) < 1.0)
+        #expect(trails[0].bounds.contains(CLLocationCoordinate2D(latitude: 10.05, longitude: 179.75)))
+        #expect(trails[0].bounds.contains(CLLocationCoordinate2D(latitude: 10.05, longitude: -179.75)))
+        #expect(!trails[0].bounds.contains(CLLocationCoordinate2D(latitude: 10.05, longitude: 0.0)))
     }
 
     @Test("Activity types parsed correctly for bridleway")

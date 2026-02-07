@@ -153,5 +153,36 @@ struct MapStyleManagerPrepareTests {
         // isReady should still be true (we tried to prepare)
         // The style just won't render properly
         #expect(manager.isReady == true)
+        #expect(manager.stylePreparationError != nil)
+    }
+
+    @Test("prepareInitialStyle clears previous stylePreparationError after success")
+    func prepareInitialStyleClearsPreviousErrorAfterSuccess() async throws {
+        let mockFetcher = MockStyleDataFetcher()
+        mockFetcher.errorToThrow = StyleResolutionError.styleGenerationFailed(reason: "Network error")
+
+        let manager = MapStyleManager(
+            styleFileManager: DefaultStyleFileManager(),
+            contourProvider: makeTestContourProvider(),
+            styleDataFetcher: mockFetcher
+        )
+        manager.setStyle(.standard)
+
+        await manager.prepareInitialStyle()
+        #expect(manager.stylePreparationError != nil)
+
+        mockFetcher.errorToThrow = nil
+        let styleURL = MapStyle.standard.styleURL!
+        let minimalStyleJSON: [String: Any] = [
+            "version": 8,
+            "name": "Recovery Style",
+            "sources": [:],
+            "layers": [],
+        ]
+        try mockFetcher.addMockStyleJSON(minimalStyleJSON, for: styleURL)
+
+        await manager.prepareInitialStyle()
+
+        #expect(manager.stylePreparationError == nil)
     }
 }

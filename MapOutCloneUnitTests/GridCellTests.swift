@@ -290,6 +290,26 @@ struct GridCellTests {
         #expect(cell.zoom == 8)
     }
 
+    @Test("from(coordinate:zoom:) clamps tileX at the eastern world boundary")
+    func fromCoordinateClampsTileXAtEasternBoundary() {
+        let coordinate = CLLocationCoordinate2D(latitude: 0.0, longitude: 180.0)
+        let cell = GridCell.from(coordinate: coordinate, zoom: 8)
+
+        #expect(cell.tileX == 255, "Tile X must stay in valid range 0...255 at zoom 8")
+    }
+
+    @Test("from(coordinate:zoom:) keeps tileX in range at longitude 180 for multiple zoom levels")
+    func fromCoordinateKeepsTileXInRangeAtLongitude180() {
+        for zoom in [0, 1, 8, 13] {
+            let cell = GridCell.from(
+                coordinate: CLLocationCoordinate2D(latitude: 0.0, longitude: 180.0),
+                zoom: zoom
+            )
+            let maxTile = (1 << zoom) - 1
+            #expect(cell.tileX >= 0 && cell.tileX <= maxTile, "tileX out of range at zoom \(zoom)")
+        }
+    }
+
     // MARK: - Hashable and Equatable
 
     @Test("Identical cells are equal")

@@ -49,13 +49,19 @@ enum OverpassQueryService {
     /// - Parameter bounds: The geographic bounds for the query.
     /// - Returns: Overpass QL query string.
     static func buildQuery(bounds: CoordinateBounds) -> String {
-        let bbox = "\(bounds.southwest.latitude),\(bounds.southwest.longitude)," +
-            "\(bounds.northeast.latitude),\(bounds.northeast.longitude)"
+        let bboxes = queryBBoxes(for: bounds)
+        let wayClauses = bboxes.map { bbox in
+            "  way[\"highway\"~\"path|footway|cycleway|bridleway|track\"](\(bbox));"
+        }.joined(separator: "\n")
+        let relationClauses = bboxes.map { bbox in
+            "  relation[\"route\"~\"hiking|foot|bicycle|mtb|horse\"](\(bbox));"
+        }.joined(separator: "\n")
+
         return """
         [out:json][timeout:60];
         (
-          way["highway"~"path|footway|cycleway|bridleway|track"](\(bbox));
-          relation["route"~"hiking|foot|bicycle|mtb|horse"](\(bbox));
+        \(wayClauses)
+        \(relationClauses)
         );
         out body geom;
         """
@@ -80,6 +86,9 @@ enum OverpassQueryService {
 
     // MARK: - Private Helpers
 
+    /// Parses a single Overpass element into a cached trail when geometry is available.
+    /// - Parameter element: Overpass element from decoded response.
+    /// - Returns: Parsed `CachedTrail`, or `nil` when geometry is unavailable.
     private static func parseElement(_ element: OverpassElement) -> CachedTrail? {
         let geometry: [Coordinate]
 
@@ -113,19 +122,118 @@ enum OverpassQueryService {
         )
     }
 
+    /// Computes a minimal bounding box for geometry points.
+    ///
+    /// Longitude span is computed with antimeridian awareness so dateline-crossing
+    /// trails keep a narrow wrapped span instead of expanding nearly worldwide.
+    ///
+    /// - Parameter geometry: Ordered trail coordinates.
+    /// - Returns: Geographic bounds enclosing all geometry points.
     private static func computeBounds(_ geometry: [Coordinate]) -> CoordinateBounds {
         let lats = geometry.map(\.lat)
-        let lons = geometry.map(\.lon)
+        let longitudes = geometry.map(\.lon)
+        let longitudeRange = minimalLongitudeRange(for: longitudes)
         return CoordinateBounds(
             southwest: CLLocationCoordinate2D(
                 latitude: lats.min() ?? 0,
-                longitude: lons.min() ?? 0
+                longitude: longitudeRange.west
             ),
             northeast: CLLocationCoordinate2D(
                 latitude: lats.max() ?? 0,
-                longitude: lons.max() ?? 0
+                longitude: longitudeRange.east
             )
         )
+    }
+
+    /// Builds one or two Overpass bbox strings for query generation.
+    ///
+    /// Overpass bboxes require west <= east. Antimeridian-crossing input bounds are
+    /// split into two non-wrapping bboxes to preserve full coverage.
+    ///
+    /// - Parameter bounds: Requested geographic bounds.
+    /// - Returns: One bbox string for normal bounds, two for wrapped bounds.
+    private static func queryBBoxes(for bounds: CoordinateBounds) -> [String] {
+        let south = bounds.southwest.latitude
+        let north = bounds.northeast.latitude
+        let west = bounds.southwest.longitude
+        let east = bounds.northeast.longitude
+
+        if west <= east {
+            return ["\(south),\(west),\(north),\(east)"]
+        }
+
+        return [
+            "\(south),\(west),\(north),180.0",
+            "\(south),-180.0,\(north),\(east)",
+        ]
+    }
+
+    /// Finds the shortest longitude interval containing all provided longitudes.
+    ///
+    /// The interval may wrap across the antimeridian (west > east) when that yields
+    /// a smaller span.
+    ///
+    /// - Parameter longitudes: Longitude values in degrees.
+    /// - Returns: Tuple containing west and east bounds in [-180, 180].
+    private static func minimalLongitudeRange(for longitudes: [Double]) -> (west: Double, east: Double) {
+        guard !longitudes.isEmpty else {
+            return (0.0, 0.0)
+        }
+
+        let normalized = longitudes.map { longitude in
+            normalizeLongitudeTo360(longitude)
+        }.sorted()
+        if normalized.count == 1 {
+            let value = normalizeLongitudeTo180(normalized[0])
+            return (value, value)
+        }
+
+        var largestGap = -1.0
+        var gapStartIndex = 0
+
+        for index in 0 ..< (normalized.count - 1) {
+            let gap = normalized[index + 1] - normalized[index]
+            if gap > largestGap {
+                largestGap = gap
+                gapStartIndex = index
+            }
+        }
+
+        let wrapGap = normalized[0] + 360.0 - normalized[normalized.count - 1]
+        if wrapGap > largestGap {
+            gapStartIndex = normalized.count - 1
+        }
+
+        let startIndex = (gapStartIndex + 1) % normalized.count
+        let endIndex = gapStartIndex
+        return (
+            west: normalizeLongitudeTo180(normalized[startIndex]),
+            east: normalizeLongitudeTo180(normalized[endIndex])
+        )
+    }
+
+    /// Normalizes longitude into [0, 360).
+    /// - Parameter longitude: Longitude value in degrees.
+    /// - Returns: Normalized longitude in [0, 360).
+    private static func normalizeLongitudeTo360(_ longitude: Double) -> Double {
+        var normalized = longitude.truncatingRemainder(dividingBy: 360.0)
+        if normalized < 0 {
+            normalized += 360.0
+        }
+        return normalized
+    }
+
+    /// Normalizes longitude into [-180, 180].
+    /// - Parameter longitude: Longitude value in degrees.
+    /// - Returns: Normalized longitude in [-180, 180].
+    private static func normalizeLongitudeTo180(_ longitude: Double) -> Double {
+        var normalized = longitude.truncatingRemainder(dividingBy: 360.0)
+        if normalized > 180.0 {
+            normalized -= 360.0
+        } else if normalized < -180.0 {
+            normalized += 360.0
+        }
+        return normalized
     }
 
     /// Determines activity type support from OSM tags.

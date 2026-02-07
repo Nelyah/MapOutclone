@@ -54,17 +54,19 @@ struct GridCell: Identifiable, Hashable, Codable, Sendable {
     /// - Returns: The grid cell containing the coordinate
     static func from(coordinate: CLLocationCoordinate2D, zoom: Int) -> GridCell {
         let tileCount = Double(1 << zoom) // 2^zoom
+        let maxTile = Int(tileCount) - 1
 
         // Clamp latitude to Mercator bounds to avoid division by zero at poles
         let clampedLat = min(max(coordinate.latitude, -85.051129), 85.051129)
+        let clampedLon = min(max(coordinate.longitude, -180.0), 180.0)
 
         // Longitude to tile X (simple linear mapping)
-        let tileX = Int(floor((coordinate.longitude + 180) / 360 * tileCount))
+        let rawTileX = Int(floor((clampedLon + 180) / 360 * tileCount))
+        let tileX = min(max(rawTileX, 0), maxTile)
 
         // Latitude to tile Y (Mercator projection)
         let latRad = clampedLat * .pi / 180
         let rawTileY = Int(floor((1 - log(tan(latRad) + 1 / cos(latRad)) / .pi) / 2 * tileCount))
-        let maxTile = Int(tileCount) - 1
         let tileY = min(max(rawTileY, 0), maxTile)
 
         return GridCell(tileX: tileX, tileY: tileY, zoom: zoom)

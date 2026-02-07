@@ -1,5 +1,29 @@
+import Foundation
+
+/// Decision produced when evaluating whether an offline pack can be resumed.
+enum OfflinePackResumeDecision: Equatable {
+    /// Context decoded successfully; resume using this region metadata.
+    case resume(OfflineRegion)
+
+    /// Context could not be decoded; skip to avoid untracked network behavior.
+    case skipUndecodableContext
+}
+
+/// Decides whether a persisted offline-pack context can be safely resumed.
+enum OfflinePackContextResumeDecider {
+    /// Produces a resume decision from the raw pack context payload.
+    ///
+    /// - Parameter context: Raw context bytes stored with an offline pack.
+    /// - Returns: `.resume(region)` when decode succeeds, otherwise `.skipUndecodableContext`.
+    static func resumeDecision(for context: Data) -> OfflinePackResumeDecision {
+        guard let region = try? JSONDecoder().decode(OfflineRegion.self, from: context) else {
+            return .skipUndecodableContext
+        }
+        return .resume(region)
+    }
+}
+
 #if !UNIT_TESTS
-    import Foundation
     import MapLibre
     import os
 
@@ -47,7 +71,8 @@
                 // Only resume inactive packs (not active or complete)
                 guard pack.state == .inactive else { continue }
 
-                if var storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: pack.context) {
+                switch OfflinePackContextResumeDecider.resumeDecision(for: pack.context) {
+                case var .resume(storedRegion):
                     // Register with network blocker so tile requests are allowed
                     registerActiveDownload(for: storedRegion)
 
@@ -67,10 +92,12 @@
 
                     pack.resume()
                     AppLogger.offline.notice("🔄 Resumed: \(storedRegion.name)")
-                } else {
-                    pack.resume()
+                    resumedCount += 1
+                case .skipUndecodableContext:
+                    // Fail-closed: without decodable region metadata we cannot safely
+                    // register allowlist bounds or track progress updates.
+                    AppLogger.offline.error("⚠️ Skipping resume for pack with undecodable context")
                 }
-                resumedCount += 1
             }
 
             if resumedCount > 0 {
@@ -116,7 +143,7 @@
         /// Syncs a single pack into the manager's tracking state.
         private func syncPack(_ pack: MLNOfflinePack) {
             let context = pack.context
-            guard let storedRegion = try? JSONDecoder().decode(OfflineRegion.self, from: context) else {
+            guard case let .resume(storedRegion) = OfflinePackContextResumeDecider.resumeDecision(for: context) else {
                 return
             }
 

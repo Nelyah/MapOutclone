@@ -40,6 +40,18 @@ struct CoordinateBoundsTests {
         #expect(bounds.center.longitude == 8.0)
     }
 
+    @Test("Center for antimeridian-crossing bounds is near dateline")
+    func centerForAntimeridianCrossingBoundsIsNearDateline() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: -5.0, longitude: 170.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 5.0, longitude: -170.0)
+        )
+
+        let center = bounds.center
+        #expect(center.latitude == 0.0)
+        #expect(abs(abs(center.longitude) - 180.0) < 0.0001)
+    }
+
     // MARK: - Contains Tests
 
     @Test("Contains returns true for coordinate inside bounds")
@@ -73,6 +85,18 @@ struct CoordinateBoundsTests {
 
         let onBoundary = CLLocationCoordinate2D(latitude: 46.0, longitude: 8.0)
         #expect(bounds.contains(onBoundary))
+    }
+
+    @Test("Contains handles antimeridian crossing bounds")
+    func containsHandlesAntimeridianCrossingBounds() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: -10.0, longitude: 170.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 10.0, longitude: -170.0)
+        )
+
+        #expect(bounds.contains(CLLocationCoordinate2D(latitude: 0.0, longitude: 175.0)))
+        #expect(bounds.contains(CLLocationCoordinate2D(latitude: 0.0, longitude: -175.0)))
+        #expect(!bounds.contains(CLLocationCoordinate2D(latitude: 0.0, longitude: 0.0)))
     }
 
     // MARK: - Intersection Tests
@@ -189,6 +213,25 @@ struct CoordinateBoundsTests {
         #expect(bounds1.intersects(bounds2))
     }
 
+    @Test("Intersects handles antimeridian crossing bounds")
+    func intersectsHandlesAntimeridianCrossingBounds() {
+        let wrapping = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: -10.0, longitude: 170.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 10.0, longitude: -170.0)
+        )
+        let nearDateline = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: -5.0, longitude: 175.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 5.0, longitude: 179.0)
+        )
+        let farAway = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: -5.0, longitude: 0.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 5.0, longitude: 5.0)
+        )
+
+        #expect(wrapping.intersects(nearDateline))
+        #expect(!wrapping.intersects(farAway))
+    }
+
     // MARK: - Inset Tests
 
     @Test("Inset shrinks bounds symmetrically")
@@ -252,6 +295,21 @@ struct CoordinateBoundsTests {
         )
 
         #expect(largeBounds.approximateAreaKm2 > smallBounds.approximateAreaKm2)
+    }
+
+    @Test("Antimeridian crossing area uses shortest longitudinal span")
+    func antimeridianCrossingAreaUsesShortestLongitudinalSpan() {
+        let wrapping = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: -1.0, longitude: 170.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 1.0, longitude: -170.0)
+        )
+        let nonWrapping = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: -1.0, longitude: -10.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 1.0, longitude: 10.0)
+        )
+
+        #expect(wrapping.approximateAreaKm2 > 0)
+        #expect(abs(wrapping.approximateAreaKm2 - nonWrapping.approximateAreaKm2) < 0.001)
     }
 
     // MARK: - Codable Tests

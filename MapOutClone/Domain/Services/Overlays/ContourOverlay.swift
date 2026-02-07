@@ -43,6 +43,7 @@ struct ContourOverlay: StyleOverlay {
     // MARK: - Private Layer Builders
 
     /// Layer for regular contour lines (non-index contours, showing 10m intervals).
+    /// Uses data-driven styling to make 50m interval lines bold (1.5px vs 0.8px).
     private func contourLineLayer() -> [String: Any] {
         [
             "id": LayerID.contour.identifier,
@@ -53,7 +54,12 @@ struct ContourOverlay: StyleOverlay {
             "paint": [
                 "line-color": "hsl(28, 30%, 60%)",
                 "line-opacity": 0.7,
-                "line-width": 0.8,
+                "line-width": [
+                    "case",
+                    ["==", ["%", ["get", provider.elevationProperty], 50], 0],
+                    1.5, // Bold for 50m intervals
+                    0.8, // Thin for 10m intervals
+                ],
             ],
         ]
     }
@@ -72,6 +78,7 @@ struct ContourOverlay: StyleOverlay {
     }
 
     /// Layer for contour elevation labels.
+    /// Uses data-driven styling to show labels ONLY on 50m interval lines.
     ///
     /// Note: No minzoom/maxzoom set on layer. The source controls data availability,
     /// and MapLibre will overzoom tiles automatically when viewing past max zoom.
@@ -88,12 +95,18 @@ struct ContourOverlay: StyleOverlay {
                 "text-size": 10,
                 "text-max-angle": 25,
                 "text-font": ["Noto Sans Regular"],
-                "symbol-spacing": 400,  // Control density via spacing
+                "symbol-spacing": 400, // Control density via spacing
             ],
             "paint": [
                 "text-color": "hsl(28, 30%, 40%)",
                 "text-halo-color": "rgba(255, 255, 255, 0.9)",
                 "text-halo-width": 2,
+                "text-opacity": [
+                    "case",
+                    ["==", ["%", ["get", provider.elevationProperty], 50], 0],
+                    1.0, // Visible for 50m intervals
+                    0.0, // Hidden for 10m intervals
+                ],
             ],
         ]
     }

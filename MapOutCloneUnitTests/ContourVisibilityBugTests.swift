@@ -1,4 +1,5 @@
 // MapOutCloneUnitTests/ContourVisibilityBugTests.swift
+import Foundation
 import Testing
 
 @Suite("Contour Visibility Bug Tests")
@@ -54,12 +55,12 @@ struct ContourVisibilityBugTests {
         // Index layer disabled (nth_line property doesn't exist in Thunderforest tiles)
     }
 
-    /// Verify the regular contour filter correctly excludes only index contours (nth_line 5 and 10).
-    /// This ensures 10m contours (nth_line 0, 1, 2) are included.
+    /// Verify the contour layer uses data-driven styling instead of filters.
+    /// This approach shows all contour lines with different styles for 50m intervals.
     ///
-    /// Uses legacy filter syntax: ["!in", "nth_line", 10, 5]
-    @Test("Regular contour filter excludes only index contour nth_line values")
-    func regularContourFilterExcludesOnlyIndexValues() {
+    /// Note: Thunderforest tiles don't have nth_line property, so we use modulo on height.
+    @Test("Regular contour layer uses data-driven styling without filters")
+    func regularContourUsesDataDrivenStyling() {
         let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
@@ -71,30 +72,29 @@ struct ContourVisibilityBugTests {
             return
         }
 
-        guard let filter = contourLayer["filter"] as? [Any],
-              filter.count == 3
+        // Should NOT have a filter (we want all contours to render)
+        let hasFilter = contourLayer["filter"] != nil
+        #expect(
+            !hasFilter,
+            """
+            Contour layer should not use filters. All contours should render with
+            data-driven styling controlling line width and label visibility.
+            """
+        )
+
+        // Should have data-driven line-width in paint
+        guard let paint = contourLayer["paint"] as? [String: Any],
+              let lineWidth = paint["line-width"]
         else {
-            Issue.record("Filter should have 3 elements: [all, elevation_filter, nth_line_filter]")
+            Issue.record("line-width not found in paint properties")
             return
         }
 
-        // Verify it's an "all" compound filter
-        #expect(filter[0] as? String == "all", "Filter should use 'all' operator")
+        // Verify line-width uses modulo expression
+        let paintJSON = try? JSONSerialization.data(withJSONObject: lineWidth)
+        let paintString = paintJSON.flatMap { String(data: $0, encoding: .utf8) } ?? ""
 
-        // Verify the nth_line filter uses legacy syntax: ["!in", "nth_line", 10, 5]
-        guard let nthLineFilter = filter[2] as? [Any],
-              nthLineFilter.count == 4,
-              nthLineFilter[0] as? String == "!in",
-              nthLineFilter[1] as? String == "nth_line"
-        else {
-            Issue.record("nth_line filter should be ['!in', 'nth_line', 10, 5] (legacy syntax)")
-            return
-        }
-
-        // Extract the excluded values (elements 2 and 3)
-        let excludedValues = [nthLineFilter[2], nthLineFilter[3]].compactMap { $0 as? Int }
-
-        let message = "Filter should exclude nth_line 5 and 10 (index contours), allowing 0, 1, 2 (10m contours)"
-        #expect(Set(excludedValues) == Set([10, 5]), Comment(rawValue: message))
+        let hasModulo = paintString.contains("\"%\"")
+        #expect(hasModulo, "line-width should use modulo expression for 50m intervals")
     }
 }

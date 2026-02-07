@@ -2,23 +2,23 @@
 import Foundation
 import Testing
 
-/// Tests to verify contour filter syntax matches MapTiler's official terrain style.
+/// Tests for contour styling approach using data-driven paint properties.
 ///
-/// CONTEXT: MapTiler's official terrain style uses legacy filter syntax like:
-///   ["!in", "nth_line", 10, 5]
+/// CONTEXT: MapLibre Native iOS filters do NOT support the `%` modulo operator.
+/// We use data-driven styling with expressions in paint properties instead.
 ///
-/// MapLibre GL Native may have compatibility issues with expression-based filters.
-/// These tests ensure we use the legacy syntax that is proven to work.
+/// This approach:
+/// - Shows all contour features (no filter blocking)
+/// - Uses expressions in paint context (where modulo IS supported)
+/// - Makes 50m lines bold via line-width expression
+/// - Shows labels only on 50m lines via text-opacity expression
 ///
-/// Reference: https://github.com/openmaptiles/maptiler-terrain-gl-style/blob/master/style.json
+/// Reference: MapLibre Style Spec v8 expression support
 @Suite("Contour Filter Syntax Tests")
 struct ContourFilterSyntaxTests {
-    /// Regular contour filter should use legacy syntax matching MapTiler.
-    ///
-    /// MapTiler uses: ["!in", "nth_line", 10, 5]
-    /// This is more compatible with MapLibre GL Native than expression syntax.
-    @Test("Regular contour filter uses legacy syntax")
-    func regularContourFilterUsesLegacySyntax() {
+    /// Regular contour layer should use data-driven line-width for 50m bold lines.
+    @Test("Regular contour layer uses data-driven line-width")
+    func regularContourUsesDataDrivenLineWidth() {
         let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
@@ -30,49 +30,43 @@ struct ContourFilterSyntaxTests {
             return
         }
 
-        guard let filter = contourLayer["filter"] as? [Any] else {
-            Issue.record("Filter not found")
+        // Should NOT have a filter (we want all contours to show)
+        let hasFilter = contourLayer["filter"] != nil
+        #expect(
+            !hasFilter,
+            "Contour layer should not use filters (all contours should render)"
+        )
+
+        // Should have data-driven line-width in paint
+        guard let paint = contourLayer["paint"] as? [String: Any] else {
+            Issue.record("Paint properties not found")
             return
         }
 
-        // The filter should contain ["!in", "nth_line", 10, 5] somewhere
-        // This is the legacy syntax that MapTiler uses
-        let filterJSON = try? JSONSerialization.data(withJSONObject: filter)
-        let filterString = filterJSON.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        guard let lineWidth = paint["line-width"] else {
+            Issue.record("line-width not found in paint properties")
+            return
+        }
 
-        // Check for legacy syntax indicators
-        let hasLegacyNotIn = filterString.contains("\"!in\"")
+        let paintJSON = try? JSONSerialization.data(withJSONObject: lineWidth)
+        let paintString = paintJSON.flatMap { String(data: $0, encoding: .utf8) } ?? ""
 
-        // Check for expression syntax indicators (should NOT have these)
-        let hasExpressionNot = filterString.contains("[\"!\",")
-        let hasExpressionIn = filterString.contains("[\"in\",")
-        let hasExpressionGet = filterString.contains("[\"get\"")
-        let hasExpressionLiteral = filterString.contains("[\"literal\"")
+        // Check for modulo expression in line-width
+        let hasModulo = paintString.contains("\"%\"")
+        let hasCase = paintString.contains("\"case\"")
 
         #expect(
-            hasLegacyNotIn,
+            hasModulo && hasCase,
             """
-            Regular contour filter should use legacy syntax ["!in", "nth_line", 10, 5]
-            to match MapTiler's official terrain style.
-            Current filter: \(filterString)
-            """
-        )
-
-        #expect(
-            !hasExpressionNot && !hasExpressionIn && !hasExpressionGet && !hasExpressionLiteral,
-            """
-            Filter should NOT use expression syntax (["!", ["in", ["get"...]])
-            as this may not work correctly in MapLibre GL Native.
-            Current filter: \(filterString)
+            line-width should use modulo expression for 50m intervals.
+            Current line-width: \(paintString)
             """
         )
     }
 
-    /// Index contour filter should use legacy syntax matching MapTiler.
-    ///
-    /// MapTiler uses: ["in", "nth_line", 10, 5]
-    @Test("Index contour filter uses legacy syntax")
-    func indexContourFilterUsesLegacySyntax() {
+    /// Index contour layer should be disabled (minzoom: 99).
+    @Test("Index contour layer is disabled")
+    func indexContourLayerIsDisabled() {
         let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
@@ -84,64 +78,57 @@ struct ContourFilterSyntaxTests {
             return
         }
 
-        guard let filter = indexLayer["filter"] as? [Any] else {
-            Issue.record("Filter not found")
+        guard let minzoom = indexLayer["minzoom"] as? Int else {
+            Issue.record("minzoom not found")
             return
         }
 
-        let filterJSON = try? JSONSerialization.data(withJSONObject: filter)
-        let filterString = filterJSON.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-
-        // Check for legacy syntax - ["in", "nth_line", 10, 5] without the "!"
-        // and NOT expression syntax
-        let hasExpressionGet = filterString.contains("[\"get\"")
-        let hasExpressionLiteral = filterString.contains("[\"literal\"")
-
         #expect(
-            !hasExpressionGet && !hasExpressionLiteral,
+            minzoom >= 99,
             """
-            Filter should NOT use expression syntax (["in", ["get"...]])
-            as this may not work correctly in MapLibre GL Native.
-            Current filter: \(filterString)
+            Index layer should be disabled (minzoom >= 99).
+            Current minzoom: \(minzoom)
             """
         )
     }
 
-    /// Elevation filter should use legacy comparison syntax.
-    ///
-    /// MapTiler style uses: [">", "height", 0]
-    /// Not: [">", ["get", "height"], 0]
-    @Test("Elevation filter uses legacy comparison syntax")
-    func elevationFilterUsesLegacySyntax() {
+    /// Label layer should use data-driven text-opacity for 50m intervals only.
+    @Test("Label layer uses data-driven text-opacity")
+    func labelLayerUsesDataDrivenTextOpacity() {
         let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
 
-        guard let contourLayer = layers.first(where: {
-            ($0["id"] as? String) == LayerID.contour.identifier
+        guard let labelLayer = layers.first(where: {
+            ($0["id"] as? String) == LayerID.contourLabel.identifier
         }) else {
-            Issue.record("Regular contour layer not found")
+            Issue.record("Label layer not found")
             return
         }
 
-        guard let filter = contourLayer["filter"] as? [Any] else {
-            Issue.record("Filter not found")
+        // Should have data-driven text-opacity in paint
+        guard let paint = labelLayer["paint"] as? [String: Any] else {
+            Issue.record("Paint properties not found")
             return
         }
 
-        let filterJSON = try? JSONSerialization.data(withJSONObject: filter)
-        let filterString = filterJSON.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        guard let textOpacity = paint["text-opacity"] else {
+            Issue.record("text-opacity not found in paint properties")
+            return
+        }
 
-        // The elevation filter should be [">", "height", 0], not [">", ["get", "height"], 0]
-        let hasLegacyComparison = filterString.contains("\">\",\"height\"")
-        let hasExpressionGet = filterString.contains("[\"get\",\"height\"]")
+        let paintJSON = try? JSONSerialization.data(withJSONObject: textOpacity)
+        let paintString = paintJSON.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+
+        // Check for modulo expression in text-opacity
+        let hasModulo = paintString.contains("\"%\"")
+        let hasCase = paintString.contains("\"case\"")
 
         #expect(
-            hasLegacyComparison || !hasExpressionGet,
+            hasModulo && hasCase,
             """
-            Elevation filter should use legacy syntax [">", "height", 0]
-            not expression syntax [">", ["get", "height"], 0]
-            Current filter: \(filterString)
+            text-opacity should use modulo expression for 50m intervals.
+            Current text-opacity: \(paintString)
             """
         )
     }

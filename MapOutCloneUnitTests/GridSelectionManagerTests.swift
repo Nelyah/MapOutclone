@@ -346,6 +346,30 @@ struct GridSelectionManagerTests {
         #expect(manager.selectedCellCount == 1)
     }
 
+    @Test("toggleDownloadCell selects canonical zoom-10 cell")
+    func toggleDownloadCellSelectsCanonicalZoomTenCell() {
+        let manager = createManager()
+        let fineCell = GridCell(tileX: 1064, tileY: 720, zoom: 13)
+        let canonicalCell = GridCell(tileX: 133, tileY: 90, zoom: 10)
+
+        manager.toggleDownloadCell(fineCell)
+
+        #expect(manager.selectedCells.contains(canonicalCell))
+        #expect(!manager.selectedCells.contains(fineCell))
+    }
+
+    @Test("selectDownloadCell stores canonical zoom-10 selection")
+    func selectDownloadCellStoresCanonicalZoomTenSelection() {
+        let manager = createManager()
+        let fineCell = GridCell(tileX: 1065, tileY: 720, zoom: 13)
+        let canonicalCell = GridCell(tileX: 133, tileY: 90, zoom: 10)
+
+        manager.selectDownloadCell(fineCell)
+
+        #expect(manager.selectedCells.contains(canonicalCell))
+        #expect(!manager.selectedCells.contains(fineCell))
+    }
+
     @Test("Created regions have parentCellID set")
     func createdRegionsHaveParentCellID() {
         let manager = createManager()

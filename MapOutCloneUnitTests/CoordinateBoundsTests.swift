@@ -189,6 +189,44 @@ struct CoordinateBoundsTests {
         #expect(bounds1.intersects(bounds2))
     }
 
+    // MARK: - Inset Tests
+
+    @Test("Inset shrinks bounds symmetrically")
+    func insetShrinksBoundsSymmetrically() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        let insetBounds = bounds.inset(by: 0.01)
+
+        #expect(insetBounds.southwest.latitude == 46.01)
+        #expect(insetBounds.southwest.longitude == 7.01)
+        #expect(insetBounds.northeast.latitude == 46.99)
+        #expect(insetBounds.northeast.longitude == 7.99)
+    }
+
+    @Test("Inset with non-positive epsilon returns original bounds")
+    func insetWithNonPositiveEpsilonReturnsOriginalBounds() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 47.0, longitude: 8.0)
+        )
+
+        #expect(bounds.inset(by: 0) == bounds)
+        #expect(bounds.inset(by: -0.01) == bounds)
+    }
+
+    @Test("Inset that would invert bounds returns original bounds")
+    func insetThatWouldInvertBoundsReturnsOriginalBounds() {
+        let bounds = CoordinateBounds(
+            southwest: CoordinateBounds.Coordinate(latitude: 46.0, longitude: 7.0),
+            northeast: CoordinateBounds.Coordinate(latitude: 46.01, longitude: 7.01)
+        )
+
+        #expect(bounds.inset(by: 0.01) == bounds)
+    }
+
     // MARK: - Area Calculation Tests
 
     @Test("Approximate area is positive")

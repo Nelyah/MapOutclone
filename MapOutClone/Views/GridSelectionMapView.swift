@@ -107,6 +107,7 @@ struct GridSelectionMapView: UIViewRepresentable {
         let offlineManager: OfflineManager
         let cellProvider: GridCellProvider
         let onZoomChanged: ((Double) -> Void)?
+        let downloadSelectionZoom: Int
 
         var currentStyle: MapStyle
         private var gridOverlay: GridOverlayRenderer?
@@ -123,6 +124,7 @@ struct GridSelectionMapView: UIViewRepresentable {
             cellProvider = GridCellProvider()
             currentStyle = style
             self.onZoomChanged = onZoomChanged
+            downloadSelectionZoom = Int(MapConfig.grayscaleThreshold)
             super.init()
         }
 
@@ -154,7 +156,9 @@ struct GridSelectionMapView: UIViewRepresentable {
                 selectionManager: selectionManager,
                 cellProvider: cellProvider,
                 style: currentStyle,
-                offlineManager: offlineManager
+                offlineManager: offlineManager,
+                fixedGridZoom: downloadSelectionZoom,
+                showPreviewLevels: false
             )
 
             overlay.cellsToRender = renderData
@@ -168,14 +172,11 @@ struct GridSelectionMapView: UIViewRepresentable {
             let point = gesture.location(in: mapView)
             let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
 
-            // Determine grid zoom level
-            let gridZoom = cellProvider.displayGridZoom(forMapZoom: mapView.zoomLevel)
-
             // Get the cell at this coordinate
-            let cell = cellProvider.cellAt(coordinate: coordinate, zoom: gridZoom)
+            let cell = cellProvider.cellAt(coordinate: coordinate, zoom: downloadSelectionZoom)
 
-            // Toggle selection
-            selectionManager.toggleCell(cell)
+            // Toggle selection at canonical download granularity
+            selectionManager.toggleDownloadCell(cell)
 
             // Update the overlay
             updateGridOverlay(on: mapView)

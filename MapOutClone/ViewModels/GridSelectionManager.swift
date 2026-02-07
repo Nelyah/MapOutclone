@@ -87,6 +87,25 @@ final class GridSelectionManager: GridSelecting {
         selectedCells.insert(cell)
     }
 
+    /// Toggles selection using canonical download granularity.
+    ///
+    /// Download mode selection is fixed to the canonical offline unit
+    /// (`MapConfig.grayscaleThreshold`, zoom 10), even if the user taps
+    /// finer display cells.
+    /// - Parameter cell: The tapped cell at any display zoom.
+    func toggleDownloadCell(_ cell: GridCell) {
+        toggleCell(canonicalDownloadCell(for: cell))
+    }
+
+    /// Selects a cell using canonical download granularity.
+    ///
+    /// Used for pre-selection from the main map so selection state matches
+    /// the actual downloadable unit.
+    /// - Parameter cell: The pre-selected cell at any display zoom.
+    func selectDownloadCell(_ cell: GridCell) {
+        selectCell(canonicalDownloadCell(for: cell))
+    }
+
     // MARK: - Effective Selection
 
     /// Returns the zoom 13 cells that should be downloaded.

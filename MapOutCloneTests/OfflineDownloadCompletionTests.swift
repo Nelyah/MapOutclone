@@ -9,6 +9,56 @@ import Testing
 /// This reproduces the bug where downloads get stuck in "downloading" state.
 @Suite("Offline Download Completion Tests")
 struct OfflineDownloadCompletionTests {
+    /// Downloads one canonical zoom-10 terrain cell and verifies completion.
+    ///
+    /// This reproduces the production flow where selection is normalized to z10.
+    @Test("Canonical z10 terrain download completes")
+    func canonicalZoomTenTerrainDownloadCompletes() async throws {
+        let manager = makeIsolatedOfflineManager()
+        manager.isDownloadModeEnabled = true
+
+        let canonicalCell = GridCell(tileX: 133, tileY: 90, zoom: 10)
+        let region = OfflineRegion(
+            name: "Canonical z10 Terrain",
+            style: .terrain,
+            bounds: canonicalCell.bounds,
+            minZoom: 10,
+            maxZoom: 17,
+            state: .pending
+        )
+
+        try await manager.downloadRegion(region)
+
+        let timeout: TimeInterval = 180
+        let startTime = Date()
+
+        while Date().timeIntervalSince(startTime) < timeout {
+            if let current = manager.regions.first(where: { $0.id == region.id }) {
+                if current.state == .complete {
+                    #expect(current.downloadProgress == 1.0)
+                    try? await manager.deleteRegion(current)
+                    return
+                }
+            }
+
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+
+        let finalRegion = manager.regions.first(where: { $0.id == region.id })
+        #expect(
+            finalRegion?.state == .complete,
+            """
+            Canonical z10 terrain region did not complete in \(timeout)s.
+            Final state: \(String(describing: finalRegion?.state))
+            Final progress: \(String(describing: finalRegion?.downloadProgress))
+            """
+        )
+
+        if let finalRegion {
+            try? await manager.deleteRegion(finalRegion)
+        }
+    }
+
     /// Downloads a region with multiple tiles and verifies it transitions to complete.
     @Test("Download completes and region state updates to complete")
     func downloadCompletesSuccessfully() async throws {

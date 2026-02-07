@@ -227,16 +227,20 @@ extension GridOverlayRenderer {
     ///   - cellProvider: Provider for cell calculations
     ///   - style: Map style for size estimation
     ///   - offlineManager: For size estimation
+    ///   - fixedGridZoom: Optional fixed grid zoom override.
+    ///   - showPreviewLevels: Whether to render preview cells at the next zoom level.
     /// - Returns: Array of cell render data
     static func calculateRenderData(
         for mapView: MLNMapView,
         selectionManager: GridSelectionManager,
         cellProvider: GridCellProviding,
         style: MapStyle,
-        offlineManager: OfflineManager
+        offlineManager: OfflineManager,
+        fixedGridZoom: Int? = nil,
+        showPreviewLevels: Bool = true
     ) -> [CellRenderData] {
         // Determine grid zoom level based on map zoom
-        let gridZoom = cellProvider.displayGridZoom(forMapZoom: mapView.zoomLevel)
+        let gridZoom = fixedGridZoom ?? cellProvider.displayGridZoom(forMapZoom: mapView.zoomLevel)
 
         // Get visible bounds
         let visibleBounds = mapView.visibleCoordinateBounds
@@ -264,7 +268,7 @@ extension GridOverlayRenderer {
         ))
 
         // Add preview cells at next zoom level (if not at max zoom)
-        if gridZoom < GridCell.maximumDisplayZoom {
+        if showPreviewLevels, gridZoom < GridCell.maximumDisplayZoom {
             let previewZoom = gridZoom + 1
             let previewCells = cellProvider.cellsInBounds(coordinateBounds, zoom: previewZoom)
             renderData.append(contentsOf: convertCellsToRenderData(

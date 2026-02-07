@@ -28,4 +28,11 @@ enum MapConfig {
     /// Zoom level threshold at which the grayscale overlay activates.
     /// When zoom exceeds this level without offline data, non-downloaded areas appear desaturated.
     static let grayscaleThreshold: Double = 10
+
+    /// Tiny inward inset used for offline pack/download bounds.
+    ///
+    /// MapLibre's offline region intersection is inclusive on boundaries. Insetting
+    /// avoids accidentally including edge-touching neighbor tiles while preserving
+    /// effective coverage of the selected tile pyramid.
+    static let offlineBoundsInsetEpsilon: Double = 1e-9
 }

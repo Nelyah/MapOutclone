@@ -159,10 +159,21 @@ final class OfflineManager: OfflineManaging {
     func registerActiveDownload(for region: OfflineRegion) {
         networkPolicy.addActiveDownload(
             regionID: region.id,
-            bounds: region.bounds,
+            bounds: normalizedDownloadBounds(for: region),
             minZoom: region.minZoom,
             maxZoom: region.maxZoom
         )
+    }
+
+    /// Returns normalized bounds used for both pack creation and network filtering.
+    ///
+    /// Using the same inset bounds for both systems keeps completion semantics
+    /// consistent while preventing edge-touching neighbor tiles from being included.
+    ///
+    /// - Parameter region: Region whose bounds should be normalized.
+    /// - Returns: Bounds inset by `MapConfig.offlineBoundsInsetEpsilon`.
+    private func normalizedDownloadBounds(for region: OfflineRegion) -> CoordinateBounds {
+        region.bounds.inset(by: MapConfig.offlineBoundsInsetEpsilon)
     }
 
     /// Unregisters a region from active download tracking.
@@ -340,7 +351,7 @@ final class OfflineManager: OfflineManaging {
 
         let mlnRegion = MLNTilePyramidOfflineRegion(
             styleURL: styleURL,
-            bounds: region.bounds.mlnCoordinateBounds,
+            bounds: normalizedDownloadBounds(for: region).mlnCoordinateBounds,
             fromZoomLevel: Double(region.minZoom),
             toZoomLevel: Double(region.maxZoom)
         )

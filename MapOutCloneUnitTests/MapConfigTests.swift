@@ -73,6 +73,12 @@ struct MapConfigTests {
         #expect(MapConfig.grayscaleThreshold > MapConfig.initialZoom)
     }
 
+    @Test("Offline bounds inset epsilon is tiny and positive")
+    func offlineBoundsInsetEpsilonIsTinyAndPositive() {
+        #expect(MapConfig.offlineBoundsInsetEpsilon > 0)
+        #expect(MapConfig.offlineBoundsInsetEpsilon < 1e-6)
+    }
+
     // MARK: - Consistency Tests
 
     @Test("All zoom values are positive")

@@ -6,6 +6,10 @@
     extension OfflineManager {
         /// Starts observing progress updates for a primary pack.
         func observePackProgress(_ pack: MLNOfflinePack, for regionID: UUID) {
+            if let existingObserver = removePackObserver(for: regionID) {
+                NotificationCenter.default.removeObserver(existingObserver)
+            }
+
             let observer = NotificationCenter.default.addObserver(
                 forName: NSNotification.Name.MLNOfflinePackProgressChanged,
                 object: pack,

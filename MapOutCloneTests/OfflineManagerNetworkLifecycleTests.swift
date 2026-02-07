@@ -83,6 +83,32 @@ struct OfflineManagerNetworkLifecycleTests {
         }
     }
 
+    @Test("downloadRegion registers inset bounds with active download policy")
+    func downloadRegionRegistersInsetBounds() async {
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let policy = TrackingNetworkPolicy()
+        let manager = makeManager(
+            networkPolicy: policy,
+            styleDataFetcher: FailingStyleDataFetcher(),
+            tempDirectory: tempDir
+        )
+        manager.isDownloadModeEnabled = true
+        let region = makeRegion()
+        let expectedBounds = region.bounds.inset(by: MapConfig.offlineBoundsInsetEpsilon)
+
+        defer {
+            try? FileManager.default.removeItem(at: tempDir)
+        }
+
+        do {
+            try await manager.downloadRegion(region)
+            Issue.record("Expected style URL resolution to fail")
+        } catch {
+            let capturedBounds = policy.boundsByRegionID[region.id]
+            #expect(capturedBounds == expectedBounds)
+        }
+    }
+
     @Test("pauseDownload unregisters active download")
     func pauseDownloadUnregistersActiveDownload() {
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -171,6 +197,9 @@ private final class TrackingNetworkPolicy: NetworkBlockingPolicy {
     /// Active download IDs registered by OfflineManager.
     private(set) var activeDownloads: Set<UUID> = []
 
+    /// Captured bounds for each region ID.
+    private(set) var boundsByRegionID: [UUID: CoordinateBounds] = [:]
+
     /// Number of times active downloads were registered.
     private(set) var addActiveDownloadCallCount = 0
 
@@ -178,8 +207,9 @@ private final class TrackingNetworkPolicy: NetworkBlockingPolicy {
     private(set) var removeActiveDownloadCallCount = 0
 
     /// Registers a region as actively downloading.
-    func addActiveDownload(regionID: UUID, bounds _: CoordinateBounds, minZoom _: Int, maxZoom _: Int) {
+    func addActiveDownload(regionID: UUID, bounds: CoordinateBounds, minZoom _: Int, maxZoom _: Int) {
         activeDownloads.insert(regionID)
+        boundsByRegionID[regionID] = bounds
         addActiveDownloadCallCount += 1
     }
 

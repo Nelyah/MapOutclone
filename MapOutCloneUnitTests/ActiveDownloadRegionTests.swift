@@ -72,8 +72,8 @@ struct ActiveDownloadRegionTests {
         #expect(region.allowsTile(tileX: 34000, tileY: 23000, zoom: 16) == false)
     }
 
-    @Test("allowsTile returns false for edge-touching neighbor tile")
-    func allowsTileRejectsEdgeTouchingNeighbor() {
+    @Test("allowsTile returns true for edge-touching neighbor tile when bounds are exact")
+    func allowsTileAcceptsEdgeTouchingNeighborForExactBounds() {
         let selectedTile = GridCell(tileX: 133, tileY: 90, zoom: 8)
         let region = ActiveDownloadRegion(
             regionID: UUID(),
@@ -82,21 +82,35 @@ struct ActiveDownloadRegionTests {
             maxZoom: 14
         )
 
-        // East neighbor touches only at the vertical edge.
+        // MapLibre intersection semantics are inclusive on boundaries.
+        #expect(region.allowsTile(tileX: 134, tileY: 90, zoom: 8) == true)
+    }
+
+    @Test("allowsTile returns false for edge-touching neighbor tile when bounds are inset")
+    func allowsTileRejectsEdgeTouchingNeighborForInsetBounds() {
+        let selectedTile = GridCell(tileX: 133, tileY: 90, zoom: 8)
+        let region = ActiveDownloadRegion(
+            regionID: UUID(),
+            bounds: selectedTile.bounds.inset(by: MapConfig.offlineBoundsInsetEpsilon),
+            minZoom: 8,
+            maxZoom: 14
+        )
+
+        // East neighbor no longer intersects after tiny inward inset.
         #expect(region.allowsTile(tileX: 134, tileY: 90, zoom: 8) == false)
     }
 
-    @Test("allowsTile returns false for corner-touching neighbor tile")
-    func allowsTileRejectsCornerTouchingNeighbor() {
+    @Test("allowsTile returns false for corner-touching neighbor tile when bounds are inset")
+    func allowsTileRejectsCornerTouchingNeighborForInsetBounds() {
         let selectedTile = GridCell(tileX: 133, tileY: 90, zoom: 8)
         let region = ActiveDownloadRegion(
             regionID: UUID(),
-            bounds: selectedTile.bounds,
+            bounds: selectedTile.bounds.inset(by: MapConfig.offlineBoundsInsetEpsilon),
             minZoom: 8,
             maxZoom: 14
         )
 
-        // Southeast neighbor touches only at one corner.
+        // Southeast neighbor no longer intersects after tiny inward inset.
         #expect(region.allowsTile(tileX: 134, tileY: 91, zoom: 8) == false)
     }
 }

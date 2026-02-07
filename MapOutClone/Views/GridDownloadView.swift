@@ -105,7 +105,7 @@ struct GridDownloadView: View {
                 // Apply pre-selection if provided (only once)
                 if let cell = preSelectedCell, !hasAppliedPreSelection {
                     hasAppliedPreSelection = true
-                    selectionManager.selectCell(cell)
+                    selectionManager.selectDownloadCell(cell)
                 }
             }
             .onDisappear {
@@ -156,7 +156,7 @@ struct GridDownloadView: View {
     }
 
     private var gridLevelDescription: String {
-        let gridZoom = GridCell.displayGridZoom(forMapZoom: currentZoom)
+        let gridZoom = Int(MapConfig.grayscaleThreshold)
         switch gridZoom {
         case 8: return "XL (~150km)"
         case 9: return "L (~75km)"

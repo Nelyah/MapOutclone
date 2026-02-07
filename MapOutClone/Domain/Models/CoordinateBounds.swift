@@ -61,6 +61,33 @@ struct CoordinateBounds: Codable, Equatable, Hashable {
         return latOverlap && lonOverlap
     }
 
+    /// Returns bounds inset inward by the same epsilon on all sides.
+    ///
+    /// This is used to avoid boundary-inclusive intersection semantics from
+    /// accidentally including adjacent tiles that only touch along an edge or
+    /// corner. When the inset would invert bounds, the original bounds are
+    /// returned unchanged.
+    ///
+    /// - Parameter epsilon: Amount in degrees to inset each edge inward.
+    /// - Returns: Inset bounds, or original bounds if inset is non-positive or invalid.
+    func inset(by epsilon: Double) -> CoordinateBounds {
+        guard epsilon > 0 else { return self }
+
+        let insetSouth = southwest.latitude + epsilon
+        let insetNorth = northeast.latitude - epsilon
+        let insetWest = southwest.longitude + epsilon
+        let insetEast = northeast.longitude - epsilon
+
+        guard insetSouth < insetNorth, insetWest < insetEast else {
+            return self
+        }
+
+        return CoordinateBounds(
+            southwest: Coordinate(latitude: insetSouth, longitude: insetWest),
+            northeast: Coordinate(latitude: insetNorth, longitude: insetEast)
+        )
+    }
+
     /// Approximate area in square kilometers.
     var approximateAreaKm2: Double {
         let latDiff = northeast.latitude - southwest.latitude

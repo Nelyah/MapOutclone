@@ -50,7 +50,7 @@ struct ContourVisibilityBugTests {
 
         #expect(contourLayer["minzoom"] as? Int == MapConfig.contourLineDisplayMinZoom)
         #expect(labelLayer["minzoom"] as? Int == MapConfig.contourLabelDisplayMinZoom)
-        
+
         // Index layer disabled (nth_line property doesn't exist in Thunderforest tiles)
     }
 

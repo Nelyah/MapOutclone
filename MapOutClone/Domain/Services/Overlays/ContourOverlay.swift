@@ -50,36 +50,24 @@ struct ContourOverlay: StyleOverlay {
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
             "minzoom": MapConfig.contourLineDisplayMinZoom,
-            "filter": [
-                "!",
-                ["in", ["%", ["get", provider.elevationProperty], 100], 0, 50],
-            ],
             "paint": [
-                "line-color": "hsl(28, 30%, 65%)",
-                "line-opacity": 0.6,
-                "line-width": 0.6,
+                "line-color": "hsl(28, 30%, 60%)",
+                "line-opacity": 0.7,
+                "line-width": 0.8,
             ],
         ]
     }
 
     /// Layer for index contour lines (every 50m/100m depending on zoom).
     private func contourIndexLayer() -> [String: Any] {
+        // Disabled - modulo filter not working, all contours shown via contourLineLayer
         [
             "id": LayerID.contourIndex.identifier,
             "type": "line",
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
-            "minzoom": MapConfig.contourLineDisplayMinZoom,
-            "filter": [
-                "any",
-                // Check for values ending in 00 or 50: 850, 900, 950, 1000, 1050, etc.
-                ["in", ["%", ["get", provider.elevationProperty], 100], 0, 50],
-            ],
-            "paint": [
-                "line-color": "hsl(28, 30%, 45%)",
-                "line-opacity": 0.9,
-                "line-width": 1.5,
-            ],
+            "minzoom": 99,
+            "paint": [:],
         ]
     }
 
@@ -94,19 +82,16 @@ struct ContourOverlay: StyleOverlay {
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
             "minzoom": MapConfig.contourLabelDisplayMinZoom,
-            "filter": [
-                "in", ["%", ["get", provider.elevationProperty], 100], 0, 50,
-            ],
             "layout": [
                 "symbol-placement": "line",
                 "text-field": ["concat", ["to-string", ["get", provider.elevationProperty]], "m"],
-                "text-size": 11,
+                "text-size": 10,
                 "text-max-angle": 25,
                 "text-font": ["Noto Sans Regular"],
-                "symbol-spacing": 350,
+                "symbol-spacing": 400,  // Control density via spacing
             ],
             "paint": [
-                "text-color": "hsl(28, 30%, 35%)",
+                "text-color": "hsl(28, 30%, 40%)",
                 "text-halo-color": "rgba(255, 255, 255, 0.9)",
                 "text-halo-width": 2,
             ],

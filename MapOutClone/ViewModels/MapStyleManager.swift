@@ -269,12 +269,11 @@ final class MapStyleManager: MapStyleProviding {
             throw StyleResolutionError.missingStyleURL(style: style)
         }
         guard let baseStyleData = vectorStyleCache[styleURL] else {
-            let modeDescription: String
-            switch mode {
+            let modeDescription = switch mode {
             case .download:
-                modeDescription = "downloadStyleURLAsync"
+                "downloadStyleURLAsync"
             case .render:
-                modeDescription = "renderStyleURLAsync"
+                "renderStyleURLAsync"
             }
             throw StyleResolutionError.styleGenerationFailed(
                 reason: "Vector style not cached. Call \(modeDescription) first."

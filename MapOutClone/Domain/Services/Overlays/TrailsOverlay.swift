@@ -73,7 +73,7 @@ struct TrailsOverlay: StyleOverlay {
             "source": SourceID.trails.identifier,
             "source-layer": provider.sourceLayer,
             "filter": combinedFilter(),
-            "minzoom": 12,
+            "minzoom": MapConfig.trailDisplayMinZoom,
             "paint": [
                 "line-color": "#E65100", // Orange for all trails
                 "line-width": 2,

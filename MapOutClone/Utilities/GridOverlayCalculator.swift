@@ -10,6 +10,15 @@ import MapLibre
 ///
 /// - Note: For pure logic without MapLibre dependencies, see `GrayscaleOverlayService`.
 enum GridOverlayCalculator {
+    /// Returns the grid zoom used for grayscale overlay cells.
+    ///
+    /// The grayscale overlay should align with the canonical offline download unit,
+    /// so it is fixed to `MapConfig.grayscaleThreshold` (zoom 10).
+    /// - Returns: Overlay grid zoom level.
+    static func overlayGridZoomLevel() -> Int {
+        Int(MapConfig.grayscaleThreshold)
+    }
+
     // MARK: - Grid Cell Calculation
 
     /// Calculates render data for visible grid cells based on current map state.
@@ -26,8 +35,8 @@ enum GridOverlayCalculator {
         downloadedRegions: [OfflineRegion],
         style: MapStyle? = nil
     ) -> [InteractiveGridOverlayView.GridCellRenderData] {
-        // Determine grid zoom level based on map zoom
-        let gridZoom = GridCell.displayGridZoom(forMapZoom: currentZoom)
+        // Keep grayscale cells aligned with canonical download granularity.
+        let gridZoom = overlayGridZoomLevel()
 
         // Get visible bounds
         let visibleBounds = CoordinateBounds(mapView.visibleCoordinateBounds)

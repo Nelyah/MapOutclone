@@ -29,6 +29,24 @@ struct OpenFreeMapTrailProvider: TrailTileProviding {
     var tileSourceURL: String { "https://tiles.openfreemap.org/planet" }
     var sourceLayer: String { "transportation" }
 
+    /// Identity extraction strategies for rendered OpenMapTiles features.
+    ///
+    /// OpenMapTiles commonly exposes the OSM id as `osm_id` and the type as
+    /// `osm_type`.
+    ///
+    /// We intentionally do not fall back to generic `id`/`type` keys because
+    /// those keys are not guaranteed to represent stable OSM identity across
+    /// styles/encoders. Failing closed avoids false trail matches.
+    var featureIdentityStrategies: [TrailFeatureIdentityExtractionStrategy] {
+        [
+            TrailFeatureIdentityExtractionStrategy(
+                idKeys: ["osm_id"],
+                typeKeys: ["osm_type"],
+                defaultType: .way
+            ),
+        ]
+    }
+
     /// Filter for hiking trails: paths where foot access is allowed.
     ///
     /// Includes: path, footway, bridleway, steps, pedestrian subclasses

@@ -25,4 +25,34 @@ protocol NetworkBlockingPolicy {
 
     /// Whether any downloads are currently active.
     var hasActiveDownloads: Bool { get }
+
+    /// Legacy hook for completion bookkeeping.
+    ///
+    /// Root policy is fail-closed: completed downloads do not bypass network
+    /// blocking. Implementations may keep this as a no-op.
+    ///
+    /// - Parameters:
+    ///   - regionID: Unique identifier for the region.
+    ///   - bounds: Geographic bounds of the region.
+    ///   - minZoom: Minimum zoom level included in the download.
+    ///   - maxZoom: Maximum zoom level included in the download.
+    func addCompletedDownload(regionID: UUID, bounds: CoordinateBounds, minZoom: Int, maxZoom: Int)
+
+    /// Removes completion bookkeeping for a region.
+    ///
+    /// - Parameter regionID: Unique identifier for the region.
+    func removeCompletedDownload(regionID: UUID)
+}
+
+extension NetworkBlockingPolicy {
+    /// Default no-op implementation for policies that only track active downloads.
+    func addCompletedDownload(
+        regionID _: UUID,
+        bounds _: CoordinateBounds,
+        minZoom _: Int,
+        maxZoom _: Int
+    ) {}
+
+    /// Default no-op implementation for policies that only track active downloads.
+    func removeCompletedDownload(regionID _: UUID) {}
 }

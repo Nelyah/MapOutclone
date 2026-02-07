@@ -10,9 +10,17 @@ struct MockTrailProvider: TrailTileProviding {
     var cyclingFilterValue: [Any] = ["==", "bicycle", "yes"]
     var horseFilterValue: [Any] = ["==", "horse", "yes"]
     var skiFilterValue: [Any]?
+    var featureIdentityStrategiesValue: [TrailFeatureIdentityExtractionStrategy] = [
+        TrailFeatureIdentityExtractionStrategy(
+            idKeys: ["osm_id"],
+            typeKeys: ["osm_type"],
+            defaultType: .way
+        ),
+    ]
 
     func hikingFilter() -> [Any] { hikingFilterValue }
     func cyclingFilter() -> [Any] { cyclingFilterValue }
     func horseFilter() -> [Any] { horseFilterValue }
     func skiFilter() -> [Any]? { skiFilterValue }
+    var featureIdentityStrategies: [TrailFeatureIdentityExtractionStrategy] { featureIdentityStrategiesValue }
 }

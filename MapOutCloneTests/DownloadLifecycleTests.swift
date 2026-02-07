@@ -121,6 +121,21 @@ struct DownloadLifecycleTests {
         #expect(!policy.activeDownloads.contains(region.id))
     }
 
+    @Test("registerCompletedRegion does not enable network access after active tracking is removed")
+    @MainActor
+    func registerCompletedRegionDoesNotEnableNetworkAccessAfterActiveTrackingIsRemoved() {
+        var region = makeRegion(state: .downloading)
+        let (manager, policy) = makeManager(regions: [region])
+
+        manager.registerActiveDownload(for: region)
+        manager.unregisterActiveDownload(regionID: region.id)
+        manager.registerCompletedRegion(for: region)
+
+        region.state = .complete
+        #expect(!policy.activeDownloads.contains(region.id))
+        #expect(!policy.completedDownloads.contains(region.id))
+    }
+
     // MARK: - Mixed Region States
 
     @Test("activeDownloadCount only counts downloading regions")
@@ -221,5 +236,25 @@ private final class LifecycleTrackingPolicy: NetworkBlockingPolicy {
         activeDownloads.remove(regionID)
         removeActiveDownloadCallCount += 1
         lastRemovedRegionID = regionID
+    }
+
+    private(set) var completedDownloads: Set<UUID> = []
+
+    /// Tracks completion allowlisting for a region.
+    ///
+    /// - Parameters:
+    ///   - regionID: Region identifier.
+    ///   - bounds: Unused bounds.
+    ///   - minZoom: Unused minimum zoom.
+    ///   - maxZoom: Unused maximum zoom.
+    func addCompletedDownload(regionID: UUID, bounds _: CoordinateBounds, minZoom _: Int, maxZoom _: Int) {
+        completedDownloads.insert(regionID)
+    }
+
+    /// Removes completion allowlisting for a region.
+    ///
+    /// - Parameter regionID: Region identifier.
+    func removeCompletedDownload(regionID: UUID) {
+        completedDownloads.remove(regionID)
     }
 }

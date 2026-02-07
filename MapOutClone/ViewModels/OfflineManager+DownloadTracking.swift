@@ -61,7 +61,8 @@
                     NotificationCenter.default.removeObserver(observer)
                 }
 
-                // Remove from active downloads - tiles will now be blocked
+                // Completed downloads are no longer allowlisted; only active
+                // downloads are permitted through the network blocker.
                 unregisterActiveDownload(regionID: regionID)
 
                 region.state = .complete
@@ -78,7 +79,6 @@
 
                 // Remove from active downloads on failure
                 unregisterActiveDownload(regionID: regionID)
-
                 region.state = .failed
             }
 

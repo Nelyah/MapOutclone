@@ -105,6 +105,19 @@ import os
             Self.logger.notice("📤 Removed active download: \(regionID), remaining: \(count)")
         }
 
+        /// Registers a completed region.
+        ///
+        /// Fail-closed policy: completed regions do not bypass network blocking.
+        /// This hook is retained for compatibility with injected policies.
+        func addCompletedDownload(regionID _: UUID, bounds _: CoordinateBounds, minZoom _: Int, maxZoom _: Int) {
+            Self.logger.notice("ℹ️ Ignoring completed download registration (fail-closed policy)")
+        }
+
+        /// Removes completed-region bookkeeping.
+        ///
+        /// No-op under fail-closed policy.
+        func removeCompletedDownload(regionID _: UUID) {}
+
         /// Whether any downloads are currently active.
         var hasActiveDownloads: Bool {
             blockingLock.lock()
@@ -274,6 +287,16 @@ import os
             _activeDownloads = _activeDownloads.filter { $0.regionID != regionID }
             blockingLock.unlock()
         }
+
+        /// Registers a completed region.
+        ///
+        /// No-op under fail-closed policy.
+        func addCompletedDownload(regionID _: UUID, bounds _: CoordinateBounds, minZoom _: Int, maxZoom _: Int) {}
+
+        /// Removes completed-region bookkeeping.
+        ///
+        /// No-op under fail-closed policy.
+        func removeCompletedDownload(regionID _: UUID) {}
 
         /// Whether any downloads are currently active.
         var hasActiveDownloads: Bool {

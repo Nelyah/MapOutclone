@@ -121,4 +121,29 @@ struct OfflineNetworkBlockerTests {
             url.contains("/{z}/{x}/{y}")
         #expect(!wouldBlock, "Elevation tiles should not be blocked")
     }
+
+    /// Verifies requests are blocked after active download removal, even if completion is signaled.
+    ///
+    /// Offline mode must fail closed: no network tile access outside active downloads.
+    @Test("Tile request is blocked after active removal even when completion is signaled")
+    func tileRequestBlockedAfterActiveRemovalEvenWhenCompletionSignaled() {
+        let blocker = OfflineNetworkBlocker.shared
+        let previousState = blocker.isBlockingEnabled
+        blocker.isBlockingEnabled = true
+        defer { blocker.isBlockingEnabled = previousState }
+
+        let regionID = UUID()
+        let cell = GridCell(tileX: 1, tileY: 1, zoom: 10)
+        let requestURL = URL(string: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/10/1/1.png")!
+        let request = NSMutableURLRequest(url: requestURL)
+
+        blocker.addActiveDownload(regionID: regionID, bounds: cell.bounds, minZoom: 10, maxZoom: 14)
+        blocker.addCompletedDownload(regionID: regionID, bounds: cell.bounds, minZoom: 10, maxZoom: 14)
+        blocker.removeActiveDownload(regionID: regionID)
+
+        let result = blocker.willSend(request)
+        #expect(result.url?.absoluteString == "about:blank")
+
+        blocker.removeCompletedDownload(regionID: regionID)
+    }
 }

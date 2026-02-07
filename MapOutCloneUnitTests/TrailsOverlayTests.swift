@@ -90,7 +90,7 @@ struct TrailsOverlayTests {
         #expect(trailLayer["type"] as? String == "line")
         #expect(trailLayer["source"] as? String == SourceID.trails.identifier)
         #expect(trailLayer["source-layer"] as? String == provider.sourceLayer)
-        #expect(trailLayer["minzoom"] as? Int == 12)
+        #expect(trailLayer["minzoom"] as? Double == MapConfig.trailDisplayMinZoom)
     }
 
     @Test("No trails enabled produces no-match filter")

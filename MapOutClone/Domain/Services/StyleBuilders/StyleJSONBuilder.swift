@@ -127,10 +127,15 @@ enum StyleJSONBuilder {
         configuration: MapLayerConfiguration,
         includeAllForDownload: Bool = false
     ) throws -> Data {
-        let overlays = OverlayRegistry.jsonOverlays(
+        var overlays = OverlayRegistry.jsonOverlays(
             contourProvider: contourProvider,
             configuration: configuration
         )
+        if includeAllForDownload {
+            // Download styles must include DEM source/layer so hillshade tiles are
+            // fetched into offline storage for later runtime rendering.
+            overlays.append(HillshadeDownloadOverlay())
+        }
 
         return try buildStyle(
             base: .vector(baseStyleData: baseStyleData),

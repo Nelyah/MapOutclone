@@ -11,6 +11,24 @@
 		16455B8DC41A0F50054092D6 /* TileURLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED8B0B84690A0BCD485DED7 /* TileURLParser.swift */; };
 		354A9D20ABD341608434AD3D /* ActiveDownloadRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA588EF1F39348A9B69B2A5E /* ActiveDownloadRegion.swift */; };
 		58887FAA95334D708E71176B /* (null) in Sources */ = {isa = PBXBuildFile; };
+		A1B200000000000000000001 /* InteractionTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000001 /* InteractionTarget.swift */; };
+		A1B200000000000000000002 /* InteractivityState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000002 /* InteractivityState.swift */; };
+		A1B200000000000000000003 /* InteractivityDecision.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000003 /* InteractivityDecision.swift */; };
+		A1B200000000000000000004 /* TrailFeatureIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000004 /* TrailFeatureIdentity.swift */; };
+		A1B200000000000000000005 /* RenderedFeatureAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000005 /* RenderedFeatureAttributes.swift */; };
+		A1B200000000000000000006 /* InteractivityPolicyProviding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000006 /* InteractivityPolicyProviding.swift */; };
+		A1B200000000000000000007 /* InteractivityPolicyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000007 /* InteractivityPolicyEngine.swift */; };
+		A1B200000000000000000008 /* TrailFeatureIdentityMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000008 /* TrailFeatureIdentityMatcher.swift */; };
+		A1B200000000000000000009 /* RenderedFeatureAttributesAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000009 /* RenderedFeatureAttributesAdapter.swift */; };
+		A1B300000000000000000001 /* InteractionTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000001 /* InteractionTarget.swift */; };
+		A1B300000000000000000002 /* InteractivityState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000002 /* InteractivityState.swift */; };
+		A1B300000000000000000003 /* InteractivityDecision.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000003 /* InteractivityDecision.swift */; };
+		A1B300000000000000000004 /* TrailFeatureIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000004 /* TrailFeatureIdentity.swift */; };
+		A1B300000000000000000005 /* RenderedFeatureAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000005 /* RenderedFeatureAttributes.swift */; };
+		A1B300000000000000000006 /* InteractivityPolicyProviding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000006 /* InteractivityPolicyProviding.swift */; };
+		A1B300000000000000000007 /* InteractivityPolicyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000007 /* InteractivityPolicyEngine.swift */; };
+		A1B300000000000000000008 /* TrailFeatureIdentityMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000008 /* TrailFeatureIdentityMatcher.swift */; };
+		A1B300000000000000000009 /* RenderedFeatureAttributesAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B100000000000000000009 /* RenderedFeatureAttributesAdapter.swift */; };
 		81A1364F40BD4006AC8D63FD /* ThunderforestContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */; };
 		81A1364F40BD4006AC8D63FF /* ThunderforestContourProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */; };
 		83898B4D58540586279D6DA3 /* TileURLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED8B0B84690A0BCD485DED7 /* TileURLParser.swift */; };
@@ -179,6 +197,15 @@
 		891987BB2F1436B700DF8FCA /* MapOutClone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapOutClone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		891987E32F14390000DF8FCA /* MapOutCloneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MapOutCloneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		891987F12F14390000DF8FCA /* MapOutCloneUnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MapOutCloneUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B100000000000000000001 /* InteractionTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionTarget.swift; sourceTree = "<group>"; };
+		A1B100000000000000000002 /* InteractivityState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractivityState.swift; sourceTree = "<group>"; };
+		A1B100000000000000000003 /* InteractivityDecision.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractivityDecision.swift; sourceTree = "<group>"; };
+		A1B100000000000000000004 /* TrailFeatureIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailFeatureIdentity.swift; sourceTree = "<group>"; };
+		A1B100000000000000000005 /* RenderedFeatureAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderedFeatureAttributes.swift; sourceTree = "<group>"; };
+		A1B100000000000000000006 /* InteractivityPolicyProviding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractivityPolicyProviding.swift; sourceTree = "<group>"; };
+		A1B100000000000000000007 /* InteractivityPolicyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractivityPolicyEngine.swift; sourceTree = "<group>"; };
+		A1B100000000000000000008 /* TrailFeatureIdentityMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailFeatureIdentityMatcher.swift; sourceTree = "<group>"; };
+		A1B100000000000000000009 /* RenderedFeatureAttributesAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderedFeatureAttributesAdapter.swift; sourceTree = "<group>"; };
 		8933A0792F24F0C200CD61EC /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
 		8933A07A2F24F0C200CD61EC /* Secrets.swift.template */ = {isa = PBXFileReference; lastKnownFileType = text; path = Secrets.swift.template; sourceTree = "<group>"; };
 		8933A07C2F24F0C200CD61EC /* FileOfflineRegionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileOfflineRegionRepository.swift; sourceTree = "<group>"; };
@@ -385,12 +412,17 @@
 				8933A0892F24F0C200CD61EC /* CachedTrail.swift */,
 				8933A08A2F24F0C200CD61EC /* CoordinateBounds.swift */,
 				8933A08B2F24F0C200CD61EC /* GridCell.swift */,
+				A1B100000000000000000003 /* InteractivityDecision.swift */,
+				A1B100000000000000000001 /* InteractionTarget.swift */,
+				A1B100000000000000000002 /* InteractivityState.swift */,
 				8933A08C2F24F0C200CD61EC /* LayerID.swift */,
 				8933A08D2F24F0C200CD61EC /* MapLayerConfiguration.swift */,
 				8933A08E2F24F0C200CD61EC /* MapStyle.swift */,
 				8933A08F2F24F0C200CD61EC /* OfflineError.swift */,
 				8933A0902F24F0C200CD61EC /* OfflineRegion.swift */,
+				A1B100000000000000000005 /* RenderedFeatureAttributes.swift */,
 				8933A0912F24F0C200CD61EC /* StyleBase.swift */,
+				A1B100000000000000000004 /* TrailFeatureIdentity.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -403,6 +435,7 @@
 				8933A0952F24F0C200CD61EC /* FileManaging.swift */,
 				8933A0962F24F0C200CD61EC /* GridCellProviding.swift */,
 				8933A0972F24F0C200CD61EC /* GridSelecting.swift */,
+				A1B100000000000000000006 /* InteractivityPolicyProviding.swift */,
 				8933A0982F24F0C200CD61EC /* MapStyleProviding.swift */,
 				8933A0992F24F0C200CD61EC /* NetworkBlockingPolicy.swift */,
 				8933A09A2F24F0C200CD61EC /* OfflineManaging.swift */,
@@ -457,9 +490,11 @@
 				8933A0B02F24F0C200CD61EC /* GPXGenerator.swift */,
 				8933A0B12F24F0C200CD61EC /* GrayscaleOverlayService.swift */,
 				8933A0B22F24F0C200CD61EC /* GridCellProvider.swift */,
+				A1B100000000000000000007 /* InteractivityPolicyEngine.swift */,
 				81A1364F40BD4006AC8D63FE /* ThunderforestContourProvider.swift */,
 				8933A0B42F24F0C200CD61EC /* OverlayRegistry.swift */,
 				8933A0B52F24F0C200CD61EC /* OverpassQueryService.swift */,
+				A1B100000000000000000008 /* TrailFeatureIdentityMatcher.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -522,6 +557,7 @@
 				8933A0D62F24F0C200CD61EC /* LayerRegistry.swift */,
 				8933A0D72F24F0C200CD61EC /* MapLayerConfigurator.swift */,
 				8933A0D82F24F0C200CD61EC /* OfflineNetworkBlocker.swift */,
+				A1B100000000000000000009 /* RenderedFeatureAttributesAdapter.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -768,17 +804,23 @@
 				8933A15B2F24F0C200CD61EC /* CachedTrail.swift in Sources */,
 				8933A15C2F24F0C200CD61EC /* CoordinateBounds.swift in Sources */,
 				8933A15D2F24F0C200CD61EC /* GridCell.swift in Sources */,
+				A1B300000000000000000003 /* InteractivityDecision.swift in Sources */,
+				A1B300000000000000000001 /* InteractionTarget.swift in Sources */,
+				A1B300000000000000000002 /* InteractivityState.swift in Sources */,
 				8933A15E2F24F0C200CD61EC /* LayerID.swift in Sources */,
 				8933A15F2F24F0C200CD61EC /* MapLayerConfiguration.swift in Sources */,
 				8933A1602F24F0C200CD61EC /* MapStyle.swift in Sources */,
 				8933A1612F24F0C200CD61EC /* OfflineError.swift in Sources */,
 				8933A1622F24F0C200CD61EC /* OfflineRegion.swift in Sources */,
+				A1B300000000000000000005 /* RenderedFeatureAttributes.swift in Sources */,
 				8933A1632F24F0C200CD61EC /* StyleBase.swift in Sources */,
+				A1B300000000000000000004 /* TrailFeatureIdentity.swift in Sources */,
 				8933A1642F24F0C200CD61EC /* BundleProviding.swift in Sources */,
 				8933A1652F24F0C200CD61EC /* ContourTileProviding.swift in Sources */,
 				8933A1662F24F0C200CD61EC /* FileManaging.swift in Sources */,
 				8933A1672F24F0C200CD61EC /* GridCellProviding.swift in Sources */,
 				8933A1682F24F0C200CD61EC /* GridSelecting.swift in Sources */,
+				A1B300000000000000000006 /* InteractivityPolicyProviding.swift in Sources */,
 				8933A1692F24F0C200CD61EC /* MapStyleProviding.swift in Sources */,
 				8933A16A2F24F0C200CD61EC /* NetworkBlockingPolicy.swift in Sources */,
 				8933A16B2F24F0C200CD61EC /* OfflineManaging.swift in Sources */,
@@ -802,9 +844,11 @@
 				8933A17D2F24F0C200CD61EC /* GPXGenerator.swift in Sources */,
 				8933A17E2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */,
 				8933A17F2F24F0C200CD61EC /* GridCellProvider.swift in Sources */,
+				A1B300000000000000000007 /* InteractivityPolicyEngine.swift in Sources */,
 				81A1364F40BD4006AC8D63FF /* ThunderforestContourProvider.swift in Sources */,
 				8933A1812F24F0C200CD61EC /* OverlayRegistry.swift in Sources */,
 				8933A1822F24F0C200CD61EC /* OverpassQueryService.swift in Sources */,
+				A1B300000000000000000008 /* TrailFeatureIdentityMatcher.swift in Sources */,
 				8933A1842F24F0C200CD61EC /* CoordinateBounds+MapLibre.swift in Sources */,
 				8933A1852F24F0C200CD61EC /* Int64+FormattedFileSize.swift in Sources */,
 				8933A1862F24F0C200CD61EC /* DebugFileLogger.swift in Sources */,
@@ -816,6 +860,7 @@
 				8933A18B2F24F0C200CD61EC /* LayerRegistry.swift in Sources */,
 				8933A18C2F24F0C200CD61EC /* MapLayerConfigurator.swift in Sources */,
 				8933A18D2F24F0C200CD61EC /* OfflineNetworkBlocker.swift in Sources */,
+				A1B300000000000000000009 /* RenderedFeatureAttributesAdapter.swift in Sources */,
 				8933A18E2F24F0C200CD61EC /* GridSelectionManager.swift in Sources */,
 				8933A18F2F24F0C200CD61EC /* MapStyleManager.swift in Sources */,
 				8933A1902F24F0C200CD61EC /* OfflineManager.swift in Sources */,
@@ -860,17 +905,23 @@
 				8933A0FC2F24F0C200CD61EC /* CachedTrail.swift in Sources */,
 				8933A0FD2F24F0C200CD61EC /* CoordinateBounds.swift in Sources */,
 				8933A0FE2F24F0C200CD61EC /* GridCell.swift in Sources */,
+				A1B200000000000000000003 /* InteractivityDecision.swift in Sources */,
+				A1B200000000000000000001 /* InteractionTarget.swift in Sources */,
+				A1B200000000000000000002 /* InteractivityState.swift in Sources */,
 				8933A0FF2F24F0C200CD61EC /* LayerID.swift in Sources */,
 				8933A1002F24F0C200CD61EC /* MapLayerConfiguration.swift in Sources */,
 				8933A1012F24F0C200CD61EC /* MapStyle.swift in Sources */,
 				8933A1022F24F0C200CD61EC /* OfflineError.swift in Sources */,
 				8933A1032F24F0C200CD61EC /* OfflineRegion.swift in Sources */,
+				A1B200000000000000000005 /* RenderedFeatureAttributes.swift in Sources */,
 				8933A1042F24F0C200CD61EC /* StyleBase.swift in Sources */,
+				A1B200000000000000000004 /* TrailFeatureIdentity.swift in Sources */,
 				8933A1052F24F0C200CD61EC /* BundleProviding.swift in Sources */,
 				8933A1062F24F0C200CD61EC /* ContourTileProviding.swift in Sources */,
 				8933A1072F24F0C200CD61EC /* FileManaging.swift in Sources */,
 				8933A1082F24F0C200CD61EC /* GridCellProviding.swift in Sources */,
 				8933A1092F24F0C200CD61EC /* GridSelecting.swift in Sources */,
+				A1B200000000000000000006 /* InteractivityPolicyProviding.swift in Sources */,
 				8933A10A2F24F0C200CD61EC /* MapStyleProviding.swift in Sources */,
 				8933A10B2F24F0C200CD61EC /* NetworkBlockingPolicy.swift in Sources */,
 				8933A10C2F24F0C200CD61EC /* OfflineManaging.swift in Sources */,
@@ -894,9 +945,11 @@
 				8933A11E2F24F0C200CD61EC /* GPXGenerator.swift in Sources */,
 				8933A11F2F24F0C200CD61EC /* GrayscaleOverlayService.swift in Sources */,
 				8933A1202F24F0C200CD61EC /* GridCellProvider.swift in Sources */,
+				A1B200000000000000000007 /* InteractivityPolicyEngine.swift in Sources */,
 				81A1364F40BD4006AC8D63FD /* ThunderforestContourProvider.swift in Sources */,
 				8933A1222F24F0C200CD61EC /* OverlayRegistry.swift in Sources */,
 				8933A1232F24F0C200CD61EC /* OverpassQueryService.swift in Sources */,
+				A1B200000000000000000008 /* TrailFeatureIdentityMatcher.swift in Sources */,
 				8933A1262F24F0C200CD61EC /* Int64+FormattedFileSize.swift in Sources */,
 				8933A1272F24F0C200CD61EC /* DebugFileLogger.swift in Sources */,
 				8933A1282F24F0C200CD61EC /* MBTilesSourceModifier.swift in Sources */,
@@ -904,6 +957,7 @@
 				8933A12A2F24F0C200CD61EC /* ContourURLClassifier.swift in Sources */,
 				16455B8DC41A0F50054092D6 /* TileURLParser.swift in Sources */,
 				8933A12C2F24F0C200CD61EC /* LayerRegistry.swift in Sources */,
+				A1B200000000000000000009 /* RenderedFeatureAttributesAdapter.swift in Sources */,
 				8933A12F2F24F0C200CD61EC /* GridSelectionManager.swift in Sources */,
 				8933A1302F24F0C200CD61EC /* MapStyleManager.swift in Sources */,
 				8933A1322F24F0C200CD61EC /* OfflineManager+DownloadTracking.swift in Sources */,

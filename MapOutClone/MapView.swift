@@ -11,6 +11,12 @@ struct MapView: UIViewRepresentable {
     /// Trail repository for loading cached trail data.
     var trailRepository: TrailRepository = FileTrailRepository()
 
+    /// Provider for trail layer filters and rendered identity extraction.
+    var trailTileProvider: TrailTileProviding = OpenFreeMapTrailProvider()
+
+    /// Shared policy engine for target interactivity rules.
+    var interactivityPolicy: any InteractivityPolicyProviding = InteractivityPolicyEngine()
+
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
 
@@ -32,6 +38,8 @@ struct MapView: UIViewRepresentable {
             styleManager: styleManager,
             offlineManager: offlineManager,
             trailRepository: trailRepository,
+            trailTileProvider: trailTileProvider,
+            interactivityPolicy: interactivityPolicy,
             isInDownloadMode: isInDownloadMode,
             onCameraChanged: onCameraChanged,
             onGrayscaleModeChanged: onGrayscaleModeChanged,
@@ -114,7 +122,10 @@ struct MapView: UIViewRepresentable {
         // This ensures updateUIView is called when regions change (e.g., download completes)
         let regionsSnapshot = offlineManager?.regions ?? []
         let completedRegionsCount = regionsSnapshot.filter { $0.state == .complete }.count
-        context.coordinator.completedRegionsCount = completedRegionsCount
+        context.coordinator.refreshMapIfCompletedRegionsIncreased(
+            on: mapView,
+            newCompletedRegionsCount: completedRegionsCount
+        )
 
         // DEBUG: Log region states on each update
         let regionStates = regionsSnapshot.map { "\($0.id.uuidString.prefix(8)):\($0.state)" }
@@ -160,7 +171,7 @@ struct MapView: UIViewRepresentable {
         var onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?
         var onGridCellTapped: ((GridCell) -> Void)?
         var onTrailTapped: ((CachedTrail) -> Void)?
-        var completedRegionsCount: Int = 0
+        private var completedRegionRefreshTracker = CompletedRegionRefreshTracker()
 
         /// The interactive grid overlay view for showing non-downloaded areas.
         weak var gridOverlay: InteractiveGridOverlayView?
@@ -168,15 +179,33 @@ struct MapView: UIViewRepresentable {
         /// Reference to the map view for coordinate conversion.
         weak var mapView: MLNMapView?
 
+        /// Exposes tracker state for compatibility with existing coordinator tests.
+        var completedRegionsCount: Int {
+            get { completedRegionRefreshTracker.completedRegionsCount }
+            set { completedRegionRefreshTracker.completedRegionsCount = newValue }
+        }
+
         private let styleManager: MapStyleManager
         private let trailRepository: TrailRepository
+        private let trailTileProvider: TrailTileProviding
+        private let interactivityPolicy: any InteractivityPolicyProviding
+        private let trailIdentityMatcher = TrailFeatureIdentityMatcher()
+        private let trailTapHitAreaHalfSize: CGFloat = 20
         private var lastGrayscaleState = false
         private var lastReportedCutoutBounds: [CoordinateBounds] = []
+
+        /// Optional test hook for deterministic rendered-feature DTO injection.
+        var renderedFeatureAttributesProvider: ((MLNMapView, CGPoint, [LayerID]) -> [RenderedFeatureAttributes])?
+
+        /// Optional test hook for deterministic visible-grid candidate injection.
+        var visibleGridCellsProvider: ((MLNMapView, Double, [OfflineRegion], MapStyle) -> [InteractiveGridOverlayView.GridCellRenderData])?
 
         init(
             styleManager: MapStyleManager,
             offlineManager: OfflineManager?,
             trailRepository: TrailRepository,
+            trailTileProvider: TrailTileProviding,
+            interactivityPolicy: any InteractivityPolicyProviding,
             isInDownloadMode: Bool,
             onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?,
             onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?,
@@ -186,6 +215,8 @@ struct MapView: UIViewRepresentable {
             self.styleManager = styleManager
             self.offlineManager = offlineManager
             self.trailRepository = trailRepository
+            self.trailTileProvider = trailTileProvider
+            self.interactivityPolicy = interactivityPolicy
             self.isInDownloadMode = isInDownloadMode
             self.onCameraChanged = onCameraChanged
             self.onGrayscaleModeChanged = onGrayscaleModeChanged
@@ -202,6 +233,32 @@ struct MapView: UIViewRepresentable {
                 currentLayerConfiguration != styleManager.layerConfiguration
         }
 
+        /// Reloads map style when newly completed downloads become available.
+        ///
+        /// Offline packs update cache contents, but visible tiles are not always
+        /// re-requested immediately at a static camera. Reloading style when the
+        /// number of complete regions increases forces visible tile refresh.
+        ///
+        /// - Parameters:
+        ///   - mapView: Map view to refresh.
+        ///   - newCompletedRegionsCount: Newly observed count of completed regions.
+        func refreshMapIfCompletedRegionsIncreased(
+            on mapView: MLNMapView,
+            newCompletedRegionsCount: Int
+        ) {
+            let previousCompletedRegionsCount = completedRegionRefreshTracker.completedRegionsCount
+            guard completedRegionRefreshTracker.shouldReloadStyle(
+                for: newCompletedRegionsCount
+            ) else {
+                return
+            }
+
+            AppLogger.offline.notice(
+                "🔄 Completed regions increased (\(previousCompletedRegionsCount) -> \(newCompletedRegionsCount)); reloading map style"
+            )
+            mapView.reloadStyle(nil)
+        }
+
         /// Returns the layer configuration to apply after a style finishes loading.
         ///
         /// Uses coordinator state so post-load overlays follow the user's active
@@ -212,17 +269,75 @@ struct MapView: UIViewRepresentable {
 
         /// Handles a tap on a non-downloaded grid cell.
         func handleGridCellTapped(_ cell: GridCell) {
+            guard let mapView else { return }
+            guard shouldHandleMapGridTap(cell, on: mapView) else { return }
+
             DispatchQueue.main.async { [weak self] in
                 self?.onGridCellTapped?(cell)
             }
+        }
+
+        /// Returns whether the tapped map-grid cell is eligible and render-gated.
+        ///
+        /// - Parameters:
+        ///   - cell: Grid cell tapped by the user.
+        ///   - mapView: Map view context at tap-time.
+        /// - Returns: `true` when tap should be forwarded to UI callbacks.
+        func shouldHandleMapGridTap(_ cell: GridCell, on mapView: MLNMapView) -> Bool {
+            let decision = mapGridInteractivityDecision(atZoom: mapView.zoomLevel)
+            guard decision.isInteractable else { return false }
+
+            switch decision.renderGate {
+            case .visibleGridCells:
+                let regions: [OfflineRegion] = MainActor.assumeIsolated { offlineManager?.regions ?? [] }
+                let visibleCells: [InteractiveGridOverlayView.GridCellRenderData] = if let visibleGridCellsProvider {
+                    visibleGridCellsProvider(
+                        mapView,
+                        mapView.zoomLevel,
+                        regions,
+                        currentStyle
+                    )
+                } else {
+                    GridOverlayCalculator.calculateVisibleGridCells(
+                        mapView: mapView,
+                        currentZoom: mapView.zoomLevel,
+                        downloadedRegions: regions,
+                        style: currentStyle
+                    )
+                }
+                return visibleCells.contains { $0.cell == cell && !$0.isDownloaded }
+            case .none, .visibleFeatures:
+                return true
+            }
+        }
+
+        /// Evaluates map-grid interactivity policy from canonical state.
+        ///
+        /// - Parameter zoom: Current map zoom level.
+        /// - Returns: Interactivity decision for map-grid taps.
+        func mapGridInteractivityDecision(atZoom zoom: Double) -> InteractivityDecision {
+            let state = InteractivityState(
+                zoom: zoom,
+                isInDownloadMode: isInDownloadMode,
+                isInSelectionMode: false,
+                layerConfiguration: currentLayerConfiguration,
+                visibleBounds: nil,
+                downloadedRegions: MainActor.assumeIsolated { offlineManager?.regions ?? [] },
+                currentStyle: currentStyle
+            )
+
+            return interactivityPolicy.decision(for: .mapGrid, state: state)
         }
 
         // MARK: - Trail Tap Detection
 
         /// Handles tap gesture to detect trail selection.
         ///
-        /// Converts the tap point to a map coordinate and searches for nearby trails
-        /// in the region containing that coordinate.
+        /// Interaction flow:
+        /// 1. Evaluate domain policy.
+        /// 2. Query rendered features in a tight tap rect.
+        /// 3. Extract provider-defined OSM identities.
+        /// 4. Resolve nearest matching cached trail constrained by rendered identities.
         ///
         /// - Parameter gesture: The tap gesture recognizer.
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
@@ -232,9 +347,24 @@ struct MapView: UIViewRepresentable {
             let point = gesture.location(in: mapView)
             let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
             let config = currentLayerConfiguration
+            let currentZoom = mapView.zoomLevel
+
+            let renderedIdentities = renderedTrailIdentities(
+                at: point,
+                on: mapView,
+                zoom: currentZoom,
+                configuration: config
+            )
+            guard !renderedIdentities.isEmpty else {
+                return
+            }
 
             Task {
-                if let trail = await findTrailAtCoordinateAsync(coordinate, configuration: config) {
+                if let trail = await findTrailAtCoordinateAsync(
+                    coordinate,
+                    configuration: config,
+                    renderedIdentities: renderedIdentities
+                ) {
                     await MainActor.run {
                         onTrailTapped?(trail)
                     }
@@ -242,45 +372,109 @@ struct MapView: UIViewRepresentable {
             }
         }
 
-        /// Finds the first completed region with trail data containing the coordinate.
-        /// Must be called on MainActor since offlineManager is @MainActor-isolated.
-        @MainActor
-        private func findRegionWithTrails(at coordinate: CLLocationCoordinate2D) -> UUID? {
-            guard let regions = offlineManager?.regions else { return nil }
-
-            return regions
-                .filter { $0.state == .complete && $0.hasTrailData }
-                .filter { $0.bounds.contains(coordinate) }
-                .first?.id
-        }
-
-        /// Finds the closest trail to the tapped coordinate asynchronously.
-        ///
-        /// Loads trails from the region containing the coordinate, filters by
-        /// configuration and proximity, then returns the closest match.
+        /// Returns whether trail tap detection should run for the given zoom/configuration.
         ///
         /// - Parameters:
-        ///   - coordinate: The tapped map coordinate.
-        ///   - configuration: The current map layer configuration for filtering.
-        /// - Returns: The closest matching trail within tap threshold, or nil if none found.
-        private func findTrailAtCoordinateAsync(
-            _ coordinate: CLLocationCoordinate2D,
-            configuration: MapLayerConfiguration
-        ) async -> CachedTrail? {
-            guard let regionId = await findRegionWithTrails(at: coordinate) else { return nil }
-
-            // Load trails off main thread
-            let trails: [CachedTrail]? = await Task.detached { [trailRepository] in
-                try? trailRepository.loadTrails(for: regionId)
-            }.value
-
-            guard let trails else { return nil }
-
-            return trails
-                .filter { $0.matches(configuration) }
-                .filter { $0.isNear(coordinate) }
-                .min { $0.distanceFromPoint(coordinate) < $1.distanceFromPoint(coordinate) }
+        ///   - zoom: Current map zoom level.
+        ///   - configuration: Active layer visibility configuration.
+        /// - Returns: `true` when domain policy allows trail interaction.
+        func shouldDetectTrailTap(atZoom zoom: Double, configuration: MapLayerConfiguration) -> Bool {
+            trailInteractivityDecision(
+                atZoom: zoom,
+                configuration: configuration
+            ).isInteractable
         }
+
+        /// Evaluates trail interactivity policy from canonical state.
+        ///
+        /// - Parameters:
+        ///   - zoom: Current map zoom level.
+        ///   - configuration: Active layer visibility configuration.
+        /// - Returns: Interactivity decision containing eligibility and render gate.
+        func trailInteractivityDecision(
+            atZoom zoom: Double,
+            configuration: MapLayerConfiguration
+        ) -> InteractivityDecision {
+            let state = InteractivityState(
+                zoom: zoom,
+                isInDownloadMode: isInDownloadMode,
+                isInSelectionMode: false,
+                layerConfiguration: configuration,
+                visibleBounds: nil,
+                downloadedRegions: MainActor.assumeIsolated { offlineManager?.regions ?? [] },
+                currentStyle: currentStyle
+            )
+
+            return interactivityPolicy.decision(for: .trails, state: state)
+        }
+
+        /// Returns rendered trail identities at the tap location.
+        ///
+        /// - Parameters:
+        ///   - point: Tap point in map view coordinates.
+        ///   - mapView: Map view used for rendered-feature queries.
+        ///   - zoom: Current map zoom level.
+        ///   - configuration: Current layer toggle configuration.
+        /// - Returns: Set of rendered trail identities extracted via provider contract.
+        func renderedTrailIdentities(
+            at point: CGPoint,
+            on mapView: MLNMapView,
+            zoom: Double,
+            configuration: MapLayerConfiguration
+        ) -> Set<TrailFeatureIdentity> {
+            let decision = trailInteractivityDecision(atZoom: zoom, configuration: configuration)
+            guard decision.isInteractable else { return [] }
+
+            let layerIDs = renderGateLayerIDs(from: decision.renderGate)
+            guard !layerIDs.isEmpty else { return [] }
+
+            let attributes = renderedFeatureAttributes(at: point, on: mapView, layerIDs: layerIDs)
+            guard !attributes.isEmpty else { return [] }
+
+            let identities = attributes.flatMap { trailTileProvider.extractTrailIdentities(from: $0) }
+            return Set(identities)
+        }
+
+        /// Resolves style layer identifiers from a render-gate declaration.
+        ///
+        /// - Parameter renderGate: Render-gate metadata from policy engine.
+        /// - Returns: Layer IDs to query for rendered trail features.
+        func renderGateLayerIDs(from renderGate: RenderGate) -> [LayerID] {
+            switch renderGate {
+            case let .visibleFeatures(layerIDs):
+                layerIDs
+            case .none, .visibleGridCells:
+                []
+            }
+        }
+
+        /// Retrieves rendered-feature attributes for a tap-constrained query region.
+        ///
+        /// - Parameters:
+        ///   - point: Tap point in map coordinates.
+        ///   - mapView: Map view to query.
+        ///   - layerIDs: Layer IDs to include in query.
+        /// - Returns: Rendered-feature DTOs for matching features.
+        func renderedFeatureAttributes(
+            at point: CGPoint,
+            on mapView: MLNMapView,
+            layerIDs: [LayerID]
+        ) -> [RenderedFeatureAttributes] {
+            if let renderedFeatureAttributesProvider {
+                return renderedFeatureAttributesProvider(mapView, point, layerIDs)
+            }
+
+            let hitRect = trailTapQueryRect(around: point)
+            let layerIdentifiers = Set(layerIDs.map(\.identifier))
+            let features = mapView.visibleFeatures(
+                in: hitRect,
+                styleLayerIdentifiers: layerIdentifiers
+            )
+
+            return features.map(RenderedFeatureAttributesAdapter.adapt(feature:))
+        }
+
+        // Trail lookup helpers live in a dedicated extension below.
 
         // MARK: - UIGestureRecognizerDelegate
 
@@ -403,6 +597,104 @@ struct MapView: UIViewRepresentable {
                 }
             }
         }
+    }
+}
+
+extension MapView.Coordinator {
+    /// Builds a tight rendered-feature query rectangle around a tap point.
+    ///
+    /// - Parameter point: Tap point in map coordinates.
+    /// - Returns: Query rectangle centered on tap point.
+    func trailTapQueryRect(around point: CGPoint) -> CGRect {
+        CGRect(
+            x: point.x - trailTapHitAreaHalfSize,
+            y: point.y - trailTapHitAreaHalfSize,
+            width: trailTapHitAreaHalfSize * 2,
+            height: trailTapHitAreaHalfSize * 2
+        )
+    }
+
+    /// Resolves the closest trail constrained by rendered identity candidates.
+    ///
+    /// - Parameters:
+    ///   - trails: Candidate trails loaded from cache.
+    ///   - coordinate: Tap coordinate.
+    ///   - configuration: Current layer toggle configuration.
+    ///   - renderedIdentities: Identities extracted from rendered features.
+    /// - Returns: Closest matching trail or `nil` when no identity-constrained match exists.
+    func resolveTrail(
+        from trails: [CachedTrail],
+        at coordinate: CLLocationCoordinate2D,
+        configuration: MapLayerConfiguration,
+        renderedIdentities: Set<TrailFeatureIdentity>
+    ) -> CachedTrail? {
+        trailIdentityMatcher
+            .matchingTrails(from: trails, identities: renderedIdentities)
+            .filter { $0.matches(configuration) }
+            .filter { $0.isNear(coordinate) }
+            .min { $0.distanceFromPoint(coordinate) < $1.distanceFromPoint(coordinate) }
+    }
+
+    /// Finds the first completed region with trail data containing the coordinate.
+    /// Must be called on MainActor since offlineManager is @MainActor-isolated.
+    @MainActor
+    private func findRegionWithTrails(at coordinate: CLLocationCoordinate2D) -> UUID? {
+        guard let regions = offlineManager?.regions else { return nil }
+
+        return regions
+            .filter { $0.state == .complete && $0.hasTrailData }
+            .filter { $0.bounds.contains(coordinate) }
+            .first?.id
+    }
+
+    /// Finds the closest trail to the tapped coordinate asynchronously.
+    ///
+    /// Loads trails from the region containing the coordinate, filters by
+    /// configuration and proximity, then returns the closest match.
+    ///
+    /// - Parameters:
+    ///   - coordinate: The tapped map coordinate.
+    ///   - configuration: The current map layer configuration for filtering.
+    ///   - renderedIdentities: Rendered identity candidates at tap location.
+    /// - Returns: The closest matching trail within tap threshold, or nil if none found.
+    private func findTrailAtCoordinateAsync(
+        _ coordinate: CLLocationCoordinate2D,
+        configuration: MapLayerConfiguration,
+        renderedIdentities: Set<TrailFeatureIdentity>
+    ) async -> CachedTrail? {
+        guard let regionId = await findRegionWithTrails(at: coordinate) else { return nil }
+
+        // Load trails off main thread
+        let trails: [CachedTrail]? = await Task.detached { [trailRepository] in
+            try? trailRepository.loadTrails(for: regionId)
+        }.value
+
+        guard let trails else { return nil }
+
+        return resolveTrail(
+            from: trails,
+            at: coordinate,
+            configuration: configuration,
+            renderedIdentities: renderedIdentities
+        )
+    }
+}
+
+/// Tracks completed-region counts and determines whether style refresh is needed.
+///
+/// Shared between map coordinators so style-reload policy remains consistent.
+struct CompletedRegionRefreshTracker {
+    /// Last observed number of completed regions.
+    var completedRegionsCount: Int = 0
+
+    /// Updates internal count and reports whether style should be reloaded.
+    ///
+    /// - Parameter newCompletedRegionsCount: Newly observed completed region count.
+    /// - Returns: `true` when count increased and style should reload.
+    mutating func shouldReloadStyle(for newCompletedRegionsCount: Int) -> Bool {
+        let previousCount = completedRegionsCount
+        completedRegionsCount = newCompletedRegionsCount
+        return newCompletedRegionsCount > previousCount
     }
 }
 

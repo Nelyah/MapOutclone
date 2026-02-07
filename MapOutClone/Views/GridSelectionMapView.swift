@@ -12,6 +12,8 @@ struct GridSelectionMapView: UIViewRepresentable {
     let selectionManager: GridSelectionManager
     /// Offline manager - uses concrete type to preserve @Observable tracking.
     let offlineManager: OfflineManager
+    let interactivityPolicy: any InteractivityPolicyProviding
+    let isInSelectionMode: Bool
     let initialCenter: CLLocationCoordinate2D?
     let initialZoom: Double?
     let onZoomChanged: ((Double) -> Void)?
@@ -23,6 +25,8 @@ struct GridSelectionMapView: UIViewRepresentable {
         styleManager: MapStyleManager,
         selectionManager: GridSelectionManager,
         offlineManager: OfflineManager,
+        interactivityPolicy: any InteractivityPolicyProviding = InteractivityPolicyEngine(),
+        isInSelectionMode: Bool = true,
         initialCenter: CLLocationCoordinate2D? = nil,
         initialZoom: Double? = nil,
         onZoomChanged: ((Double) -> Void)? = nil
@@ -30,6 +34,8 @@ struct GridSelectionMapView: UIViewRepresentable {
         self.styleManager = styleManager
         self.selectionManager = selectionManager
         self.offlineManager = offlineManager
+        self.interactivityPolicy = interactivityPolicy
+        self.isInSelectionMode = isInSelectionMode
         self.initialCenter = initialCenter
         self.initialZoom = initialZoom
         self.onZoomChanged = onZoomChanged
@@ -41,7 +47,10 @@ struct GridSelectionMapView: UIViewRepresentable {
         Coordinator(
             selectionManager: selectionManager,
             offlineManager: offlineManager,
+            interactivityPolicy: interactivityPolicy,
+            isInSelectionMode: isInSelectionMode,
             style: styleManager.currentStyle,
+            layerConfiguration: styleManager.layerConfiguration,
             onZoomChanged: onZoomChanged
         )
     }
@@ -81,9 +90,19 @@ struct GridSelectionMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ mapView: MLNMapView, context: Context) {
+        // IMPORTANT: Read regions to establish SwiftUI dependency.
+        // This ensures updateUIView is called when region completion state changes.
+        let regionsSnapshot = offlineManager.regions
+        let completedRegionsCount = regionsSnapshot.filter { $0.state == .complete }.count
+        context.coordinator.refreshMapIfCompletedRegionsIncreased(
+            on: mapView,
+            newCompletedRegionsCount: completedRegionsCount
+        )
+
         // Update style if changed
-        if context.coordinator.currentStyle != styleManager.currentStyle {
+        if context.coordinator.shouldReloadStyle(for: styleManager) {
             context.coordinator.currentStyle = styleManager.currentStyle
+            context.coordinator.currentLayerConfiguration = styleManager.layerConfiguration
             configureStyle(mapView)
         }
 
@@ -105,27 +124,70 @@ struct GridSelectionMapView: UIViewRepresentable {
     class Coordinator: NSObject, MLNMapViewDelegate {
         let selectionManager: GridSelectionManager
         let offlineManager: OfflineManager
+        let interactivityPolicy: any InteractivityPolicyProviding
+        let isInSelectionMode: Bool
         let cellProvider: GridCellProvider
         let onZoomChanged: ((Double) -> Void)?
         let downloadSelectionZoom: Int
 
         var currentStyle: MapStyle
+        var currentLayerConfiguration: MapLayerConfiguration
+        private var completedRegionRefreshTracker = CompletedRegionRefreshTracker()
         private var gridOverlay: GridOverlayRenderer?
         private weak var mapView: MLNMapView?
+
+        /// Exposes tracker state for compatibility with existing coordinator tests.
+        var completedRegionsCount: Int {
+            get { completedRegionRefreshTracker.completedRegionsCount }
+            set { completedRegionRefreshTracker.completedRegionsCount = newValue }
+        }
 
         init(
             selectionManager: GridSelectionManager,
             offlineManager: OfflineManager,
+            interactivityPolicy: any InteractivityPolicyProviding,
+            isInSelectionMode: Bool,
             style: MapStyle,
+            layerConfiguration: MapLayerConfiguration,
             onZoomChanged: ((Double) -> Void)?
         ) {
             self.selectionManager = selectionManager
             self.offlineManager = offlineManager
+            self.interactivityPolicy = interactivityPolicy
+            self.isInSelectionMode = isInSelectionMode
             cellProvider = GridCellProvider()
             currentStyle = style
+            currentLayerConfiguration = layerConfiguration
             self.onZoomChanged = onZoomChanged
             downloadSelectionZoom = Int(MapConfig.grayscaleThreshold)
             super.init()
+        }
+
+        /// Determines whether style should be reloaded.
+        ///
+        /// - Parameter styleManager: Active style manager.
+        /// - Returns: `true` when style or layer configuration changed.
+        func shouldReloadStyle(for styleManager: MapStyleManager) -> Bool {
+            currentStyle != styleManager.currentStyle ||
+                currentLayerConfiguration != styleManager.layerConfiguration
+        }
+
+        /// Reloads style when newly completed regions become available.
+        ///
+        /// - Parameters:
+        ///   - mapView: Map view to refresh.
+        ///   - newCompletedRegionsCount: New completed region count snapshot.
+        func refreshMapIfCompletedRegionsIncreased(
+            on mapView: MLNMapView,
+            newCompletedRegionsCount: Int
+        ) {
+            guard completedRegionRefreshTracker.shouldReloadStyle(
+                for: newCompletedRegionsCount
+            ) else {
+                return
+            }
+
+            mapView.reloadStyle(nil)
         }
 
         // MARK: - Grid Overlay Setup
@@ -175,11 +237,63 @@ struct GridSelectionMapView: UIViewRepresentable {
             // Get the cell at this coordinate
             let cell = cellProvider.cellAt(coordinate: coordinate, zoom: downloadSelectionZoom)
 
+            guard shouldHandleSelectionGridTap(cell, mapZoom: mapView.zoomLevel) else {
+                return
+            }
+
             // Toggle selection at canonical download granularity
             selectionManager.toggleDownloadCell(cell)
 
             // Update the overlay
             updateGridOverlay(on: mapView)
+        }
+
+        /// Returns whether a selection-grid tap should be processed.
+        ///
+        /// - Parameters:
+        ///   - cell: Tapped selection cell.
+        ///   - mapZoom: Current map zoom.
+        /// - Returns: `true` when domain and render-gate checks pass.
+        func shouldHandleSelectionGridTap(_ cell: GridCell, mapZoom: Double) -> Bool {
+            let state = InteractivityState(
+                zoom: mapZoom,
+                isInDownloadMode: true,
+                isInSelectionMode: isInSelectionMode,
+                layerConfiguration: currentLayerConfiguration,
+                visibleBounds: mapView.map { CoordinateBounds($0.visibleCoordinateBounds) },
+                downloadedRegions: offlineManager.regions,
+                currentStyle: currentStyle
+            )
+            let decision = interactivityPolicy.decision(for: .selectionGrid, state: state)
+            guard decision.isInteractable else { return false }
+
+            switch decision.renderGate {
+            case .visibleGridCells:
+                guard let mapView else { return false }
+                return visiblePrimarySelectionCells(on: mapView).contains { $0.cell == cell }
+            case .none, .visibleFeatures:
+                return true
+            }
+        }
+
+        /// Calculates currently visible primary selection cells at tap-time.
+        ///
+        /// Deriving candidates from current map state prevents stale tap-gating
+        /// decisions when the camera moves between overlay updates.
+        ///
+        /// - Parameter mapView: Map view used for coordinate conversion.
+        /// - Returns: Primary (depth 0) cells currently visible and tappable.
+        func visiblePrimarySelectionCells(on mapView: MLNMapView) -> [GridOverlayRenderer.CellRenderData] {
+            GridOverlayRenderer.calculateRenderData(
+                for: mapView,
+                selectionManager: selectionManager,
+                cellProvider: cellProvider,
+                style: currentStyle,
+                offlineManager: offlineManager,
+                fixedGridZoom: downloadSelectionZoom,
+                showPreviewLevels: false
+            )
+            .filter { $0.depth == 0 }
         }
 
         // MARK: - MLNMapViewDelegate
@@ -218,6 +332,19 @@ struct GridSelectionMapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, didFinishLoading _: MLNStyle) {
+            guard let style = mapView.style else {
+                updateGridOverlay(on: mapView)
+                return
+            }
+
+            // Apply post-load runtime overlays (hillshade and mbtiles source).
+            MapLayerConfigurator.applyPostLoadModifications(
+                to: style,
+                configuration: currentLayerConfiguration,
+                contourProvider: ThunderforestContourProvider()
+            )
+            MapLayerConfigurator.verifyContourLayers(in: style)
+
             updateGridOverlay(on: mapView)
         }
     }

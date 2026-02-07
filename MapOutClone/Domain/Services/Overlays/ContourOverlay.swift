@@ -49,6 +49,7 @@ struct ContourOverlay: StyleOverlay {
             "type": "line",
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
+            "minzoom": MapConfig.contourLineDisplayMinZoom,
             "filter": [
                 "all",
                 [">", provider.elevationProperty, 0],
@@ -69,6 +70,7 @@ struct ContourOverlay: StyleOverlay {
             "type": "line",
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
+            "minzoom": MapConfig.contourLineDisplayMinZoom,
             "filter": [
                 "all",
                 [">", provider.elevationProperty, 0],
@@ -92,6 +94,7 @@ struct ContourOverlay: StyleOverlay {
             "type": "symbol",
             "source": SourceID.contours.identifier,
             "source-layer": provider.sourceLayerIdentifier,
+            "minzoom": MapConfig.contourLabelDisplayMinZoom,
             "filter": [
                 "all",
                 [">", provider.elevationProperty, 0],

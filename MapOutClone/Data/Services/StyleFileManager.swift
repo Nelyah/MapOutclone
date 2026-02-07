@@ -13,7 +13,8 @@ final class DefaultStyleFileManager: StyleFileManaging {
     /// v3: Local fonts bundled - forces regeneration of cached styles.
     /// v4: Switched contour provider from MapTiler to Thunderforest.
     /// v5: Expanded bundled fonts from 0-1023 to 0-2047 for better international support.
-    private static let schemaVersion = 5
+    /// v6: Include hillshade DEM source/layer in vector download styles.
+    private static let schemaVersion = 6
 
     /// Creates a style file manager.
     ///

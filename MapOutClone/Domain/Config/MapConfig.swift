@@ -29,6 +29,25 @@ enum MapConfig {
     /// When zoom exceeds this level without offline data, non-downloaded areas appear desaturated.
     static let grayscaleThreshold: Double = 10
 
+    // MARK: - Overlay Visibility
+
+    /// Minimum zoom level where contour line and index layers become visible.
+    ///
+    /// Keeping contours hidden at coarse zooms avoids visual clutter and matches
+    /// the intended "detail appears when zoomed in" behavior.
+    static let contourLineDisplayMinZoom: Int = 14
+
+    /// Minimum zoom level where contour elevation labels become visible.
+    ///
+    /// Labels appear slightly later than lines to preserve readability.
+    static let contourLabelDisplayMinZoom: Int = 15
+
+    /// Minimum zoom level where trail overlays are visible and tappable.
+    ///
+    /// This single source of truth is shared by both style-layer `minzoom` and
+    /// tap hit-testing gates to keep interaction behavior aligned with rendering.
+    static let trailDisplayMinZoom: Double = 12
+
     /// Tiny inward inset used for offline pack/download bounds.
     ///
     /// MapLibre's offline region intersection is inclusive on boundaries. Insetting

@@ -165,6 +165,15 @@ final class OfflineManager: OfflineManaging {
         )
     }
 
+    /// Registers completion bookkeeping for a region.
+    ///
+    /// Fail-closed policy: completion does not grant network allowlisting.
+    ///
+    /// - Parameter region: The completed region to allowlist.
+    func registerCompletedRegion(for _: OfflineRegion) {
+        // No-op by design. Completed downloads must not bypass network blocking.
+    }
+
     /// Returns normalized bounds used for both pack creation and network filtering.
     ///
     /// Using the same inset bounds for both systems keeps completion semantics
@@ -181,6 +190,13 @@ final class OfflineManager: OfflineManaging {
     /// - Parameter regionID: The region identifier to unregister.
     func unregisterActiveDownload(regionID: UUID) {
         networkPolicy.removeActiveDownload(regionID: regionID)
+    }
+
+    /// Removes completion bookkeeping for a region.
+    ///
+    /// - Parameter regionID: The region identifier to unregister.
+    func unregisterCompletedRegion(regionID _: UUID) {
+        // No-op by design. Completion bookkeeping does not affect allowlisting.
     }
 
     /// Disables download mode when all active downloads have completed or failed.

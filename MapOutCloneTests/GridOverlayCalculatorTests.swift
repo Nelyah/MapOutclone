@@ -5,6 +5,11 @@ import Testing
 
 @Suite("GridOverlayCalculator Tests")
 struct GridOverlayCalculatorTests {
+    @Test("Overlay grid zoom matches canonical download zoom")
+    func overlayGridZoomMatchesCanonicalDownloadZoom() {
+        #expect(GridOverlayCalculator.overlayGridZoomLevel() == Int(MapConfig.grayscaleThreshold))
+    }
+
     // MARK: - isCellDownloaded Tests
 
     @Suite("isCellDownloaded Tests")

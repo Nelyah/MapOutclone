@@ -24,23 +24,40 @@ struct ContourVisibilityBugTests {
         }
     }
 
-    /// Contour layers should render from zoom 0 to allow overzooming in both directions.
-    /// The source minzoom (9) controls when tile data is available, not layer visibility.
-    @Test("Contour layers should not have minzoom set (allows underzooming)")
-    func contourLayersShouldNotHaveMinZoom() {
+    /// Contour lines should only appear at high zoom levels to avoid clutter at coarse zooms.
+    ///
+    /// Root cause addressed: without layer-level minzoom, contours are visible at all zooms
+    /// where source data exists, causing unexpected always-on rendering.
+    @Test("Contour layers enforce high-zoom visibility thresholds")
+    func contourLayersUseExpectedMinZoomThresholds() {
         let provider = makeTestContourProvider()
         let overlay = ContourOverlay(provider: provider)
         let layers = overlay.layersJSON()
 
-        for layer in layers {
-            guard let layerId = layer["id"] as? String else { continue }
-
-            // Layers should NOT have minzoom - only the source should have it
-            let hasMinZoom = layer["minzoom"] != nil
-            let message = "Layer '\(layerId)' should NOT have minzoom set. " +
-                "Source minzoom controls data availability."
-            #expect(!hasMinZoom, Comment(rawValue: message))
+        guard let contourLayer = layers.first(where: {
+            ($0["id"] as? String) == LayerID.contour.identifier
+        }) else {
+            Issue.record("Contour layer not found")
+            return
         }
+
+        guard let indexLayer = layers.first(where: {
+            ($0["id"] as? String) == LayerID.contourIndex.identifier
+        }) else {
+            Issue.record("Contour index layer not found")
+            return
+        }
+
+        guard let labelLayer = layers.first(where: {
+            ($0["id"] as? String) == LayerID.contourLabel.identifier
+        }) else {
+            Issue.record("Contour label layer not found")
+            return
+        }
+
+        #expect(contourLayer["minzoom"] as? Int == MapConfig.contourLineDisplayMinZoom)
+        #expect(indexLayer["minzoom"] as? Int == MapConfig.contourLineDisplayMinZoom)
+        #expect(labelLayer["minzoom"] as? Int == MapConfig.contourLabelDisplayMinZoom)
     }
 
     /// Verify the regular contour filter correctly excludes only index contours (nth_line 5 and 10).

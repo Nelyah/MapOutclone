@@ -132,7 +132,7 @@ enum OverpassQueryService {
     private static func computeBounds(_ geometry: [Coordinate]) -> CoordinateBounds {
         let lats = geometry.map(\.lat)
         let longitudes = geometry.map(\.lon)
-        let longitudeRange = minimalLongitudeRange(for: longitudes)
+        let longitudeRange = GeoTileMath.minimalLongitudeRange(for: longitudes)
         return CoordinateBounds(
             southwest: CLLocationCoordinate2D(
                 latitude: lats.min() ?? 0,
@@ -155,85 +155,14 @@ enum OverpassQueryService {
     private static func queryBBoxes(for bounds: CoordinateBounds) -> [String] {
         let south = bounds.southwest.latitude
         let north = bounds.northeast.latitude
-        let west = bounds.southwest.longitude
-        let east = bounds.northeast.longitude
-
-        if west <= east {
-            return ["\(south),\(west),\(north),\(east)"]
-        }
-
-        return [
-            "\(south),\(west),\(north),180.0",
-            "\(south),-180.0,\(north),\(east)",
-        ]
-    }
-
-    /// Finds the shortest longitude interval containing all provided longitudes.
-    ///
-    /// The interval may wrap across the antimeridian (west > east) when that yields
-    /// a smaller span.
-    ///
-    /// - Parameter longitudes: Longitude values in degrees.
-    /// - Returns: Tuple containing west and east bounds in [-180, 180].
-    private static func minimalLongitudeRange(for longitudes: [Double]) -> (west: Double, east: Double) {
-        guard !longitudes.isEmpty else {
-            return (0.0, 0.0)
-        }
-
-        let normalized = longitudes.map { longitude in
-            normalizeLongitudeTo360(longitude)
-        }.sorted()
-        if normalized.count == 1 {
-            let value = normalizeLongitudeTo180(normalized[0])
-            return (value, value)
-        }
-
-        var largestGap = -1.0
-        var gapStartIndex = 0
-
-        for index in 0 ..< (normalized.count - 1) {
-            let gap = normalized[index + 1] - normalized[index]
-            if gap > largestGap {
-                largestGap = gap
-                gapStartIndex = index
-            }
-        }
-
-        let wrapGap = normalized[0] + 360.0 - normalized[normalized.count - 1]
-        if wrapGap > largestGap {
-            gapStartIndex = normalized.count - 1
-        }
-
-        let startIndex = (gapStartIndex + 1) % normalized.count
-        let endIndex = gapStartIndex
-        return (
-            west: normalizeLongitudeTo180(normalized[startIndex]),
-            east: normalizeLongitudeTo180(normalized[endIndex])
+        let intervals = GeoTileMath.longitudeIntervals(
+            west: bounds.southwest.longitude,
+            east: bounds.northeast.longitude
         )
-    }
 
-    /// Normalizes longitude into [0, 360).
-    /// - Parameter longitude: Longitude value in degrees.
-    /// - Returns: Normalized longitude in [0, 360).
-    private static func normalizeLongitudeTo360(_ longitude: Double) -> Double {
-        var normalized = longitude.truncatingRemainder(dividingBy: 360.0)
-        if normalized < 0 {
-            normalized += 360.0
+        return intervals.map { interval in
+            "\(south),\(interval.west),\(north),\(interval.east)"
         }
-        return normalized
-    }
-
-    /// Normalizes longitude into [-180, 180].
-    /// - Parameter longitude: Longitude value in degrees.
-    /// - Returns: Normalized longitude in [-180, 180].
-    private static func normalizeLongitudeTo180(_ longitude: Double) -> Double {
-        var normalized = longitude.truncatingRemainder(dividingBy: 360.0)
-        if normalized > 180.0 {
-            normalized -= 360.0
-        } else if normalized < -180.0 {
-            normalized += 360.0
-        }
-        return normalized
     }
 
     /// Determines activity type support from OSM tags.

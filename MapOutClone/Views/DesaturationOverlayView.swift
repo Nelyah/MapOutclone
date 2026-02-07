@@ -108,31 +108,9 @@ final class DesaturationOverlayView: UIView {
         _ bounds: CoordinateBounds,
         mapView: MLNMapView
     ) -> CutoutRegion? {
-        // Geographic corners: NW, NE, SE, SW
-        let nwCoord = CLLocationCoordinate2D(
-            latitude: bounds.northeast.latitude,
-            longitude: bounds.southwest.longitude
-        )
-        let neCoord = CLLocationCoordinate2D(
-            latitude: bounds.northeast.latitude,
-            longitude: bounds.northeast.longitude
-        )
-        let seCoord = CLLocationCoordinate2D(
-            latitude: bounds.southwest.latitude,
-            longitude: bounds.northeast.longitude
-        )
-        let swCoord = CLLocationCoordinate2D(
-            latitude: bounds.southwest.latitude,
-            longitude: bounds.southwest.longitude
-        )
-
-        // Convert to screen points
-        let nwScreen = mapView.convert(nwCoord, toPointTo: mapView)
-        let neScreen = mapView.convert(neCoord, toPointTo: mapView)
-        let seScreen = mapView.convert(seCoord, toPointTo: mapView)
-        let swScreen = mapView.convert(swCoord, toPointTo: mapView)
-
-        let screenCorners = [nwScreen, neScreen, seScreen, swScreen]
+        let screenCorners = MapScreenGeometry.screenCorners(for: bounds) { coordinate in
+            mapView.convert(coordinate, toPointTo: mapView)
+        }
 
         return CutoutRegion(bounds: bounds, screenCorners: screenCorners)
     }

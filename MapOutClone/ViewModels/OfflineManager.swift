@@ -290,12 +290,13 @@ final class OfflineManager: OfflineManaging {
     ///   - zoom: The zoom level.
     /// - Returns: The number of tiles covering the bounding box at the given zoom level.
     private func mercatorTileCount(south: Double, north: Double, west: Double, east: Double, zoom: Int) -> Int {
-        let tileCount = pow(2.0, Double(zoom))
-        let xMin = Int(floor((west + 180.0) / 360.0 * tileCount))
-        let xMax = Int(floor((east + 180.0) / 360.0 * tileCount))
-        let yMin = Int(floor((1.0 - log(tan(north * .pi / 180.0) + 1.0 / cos(north * .pi / 180.0)) / .pi) / 2.0 * tileCount))
-        let yMax = Int(floor((1.0 - log(tan(south * .pi / 180.0) + 1.0 / cos(south * .pi / 180.0)) / .pi) / 2.0 * tileCount))
-        return max(1, (xMax - xMin + 1) * (yMax - yMin + 1))
+        GeoTileMath.mercatorTileCount(
+            south: south,
+            north: north,
+            west: west,
+            east: east,
+            zoom: zoom
+        )
     }
 
     // MARK: - Download Management

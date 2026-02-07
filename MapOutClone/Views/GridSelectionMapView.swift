@@ -168,8 +168,11 @@ struct GridSelectionMapView: UIViewRepresentable {
         /// - Parameter styleManager: Active style manager.
         /// - Returns: `true` when style or layer configuration changed.
         func shouldReloadStyle(for styleManager: MapStyleManager) -> Bool {
-            currentStyle != styleManager.currentStyle ||
-                currentLayerConfiguration != styleManager.layerConfiguration
+            MapCoordinatorSupport.shouldReloadStyle(
+                currentStyle: currentStyle,
+                currentLayerConfiguration: currentLayerConfiguration,
+                styleManager: styleManager
+            )
         }
 
         /// Reloads style when newly completed regions become available.
@@ -181,13 +184,11 @@ struct GridSelectionMapView: UIViewRepresentable {
             on mapView: MLNMapView,
             newCompletedRegionsCount: Int
         ) {
-            guard completedRegionRefreshTracker.shouldReloadStyle(
-                for: newCompletedRegionsCount
-            ) else {
-                return
-            }
-
-            mapView.reloadStyle(nil)
+            _ = MapCoordinatorSupport.reloadStyleIfCompletedRegionsIncreased(
+                tracker: &completedRegionRefreshTracker,
+                on: mapView,
+                newCompletedRegionsCount: newCompletedRegionsCount
+            )
         }
 
         // MARK: - Grid Overlay Setup
@@ -338,12 +339,10 @@ struct GridSelectionMapView: UIViewRepresentable {
             }
 
             // Apply post-load runtime overlays (hillshade and mbtiles source).
-            MapLayerConfigurator.applyPostLoadModifications(
+            MapCoordinatorSupport.applyPostLoadStyleConfiguration(
                 to: style,
-                configuration: currentLayerConfiguration,
-                contourProvider: ThunderforestContourProvider()
+                configuration: currentLayerConfiguration
             )
-            MapLayerConfigurator.verifyContourLayers(in: style)
 
             updateGridOverlay(on: mapView)
         }

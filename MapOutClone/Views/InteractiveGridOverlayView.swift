@@ -24,22 +24,12 @@ final class InteractiveGridOverlayView: UIView {
 
         /// Bounding box of the quadrilateral for quick culling.
         var boundingBox: CGRect {
-            guard !screenCorners.isEmpty else { return .zero }
-            let xCoords = screenCorners.map(\.x)
-            let yCoords = screenCorners.map(\.y)
-            let minX = xCoords.min() ?? 0
-            let maxX = xCoords.max() ?? 0
-            let minY = yCoords.min() ?? 0
-            let maxY = yCoords.max() ?? 0
-            return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+            MapScreenGeometry.Quadrilateral(corners: screenCorners).boundingBox
         }
 
         /// Center point of the quadrilateral.
         var center: CGPoint {
-            guard !screenCorners.isEmpty else { return .zero }
-            let sumX = screenCorners.reduce(0) { $0 + $1.x }
-            let sumY = screenCorners.reduce(0) { $0 + $1.y }
-            return CGPoint(x: sumX / CGFloat(screenCorners.count), y: sumY / CGFloat(screenCorners.count))
+            MapScreenGeometry.Quadrilateral(corners: screenCorners).center
         }
     }
 
@@ -226,25 +216,11 @@ final class InteractiveGridOverlayView: UIView {
             guard cellData.boundingBox.contains(tapPoint) else { continue }
 
             // More precise check: is the tap inside the quadrilateral?
-            if isPoint(tapPoint, insideQuadrilateral: cellData.screenCorners) {
+            if MapScreenGeometry.Quadrilateral(corners: cellData.screenCorners).contains(tapPoint) {
                 onCellTapped?(cellData.cell)
                 return
             }
         }
-    }
-
-    /// Checks if a point is inside a quadrilateral using ray casting.
-    private func isPoint(_ point: CGPoint, insideQuadrilateral corners: [CGPoint]) -> Bool {
-        guard corners.count == 4 else { return false }
-
-        let path = UIBezierPath()
-        path.move(to: corners[0])
-        path.addLine(to: corners[1])
-        path.addLine(to: corners[2])
-        path.addLine(to: corners[3])
-        path.close()
-
-        return path.contains(point)
     }
 
     // MARK: - Coordinate Conversion
@@ -254,31 +230,9 @@ final class InteractiveGridOverlayView: UIView {
         _ bounds: CoordinateBounds,
         mapView: MLNMapView
     ) -> [CGPoint]? {
-        // Geographic corners: NW, NE, SE, SW
-        let nwCoord = CLLocationCoordinate2D(
-            latitude: bounds.northeast.latitude,
-            longitude: bounds.southwest.longitude
-        )
-        let neCoord = CLLocationCoordinate2D(
-            latitude: bounds.northeast.latitude,
-            longitude: bounds.northeast.longitude
-        )
-        let seCoord = CLLocationCoordinate2D(
-            latitude: bounds.southwest.latitude,
-            longitude: bounds.northeast.longitude
-        )
-        let swCoord = CLLocationCoordinate2D(
-            latitude: bounds.southwest.latitude,
-            longitude: bounds.southwest.longitude
-        )
-
-        // Convert to screen points
-        let nwScreen = mapView.convert(nwCoord, toPointTo: mapView)
-        let neScreen = mapView.convert(neCoord, toPointTo: mapView)
-        let seScreen = mapView.convert(seCoord, toPointTo: mapView)
-        let swScreen = mapView.convert(swCoord, toPointTo: mapView)
-
-        return [nwScreen, neScreen, seScreen, swScreen]
+        MapScreenGeometry.screenCorners(for: bounds) { coordinate in
+            mapView.convert(coordinate, toPointTo: mapView)
+        }
     }
 }
 

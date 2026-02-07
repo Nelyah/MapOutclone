@@ -188,64 +188,116 @@ final class MapStyleManager: MapStyleProviding {
         }
     }
 
-    private func generateDownloadStyleData(for style: MapStyle) throws -> Data {
-        if style.usesRasterTiles {
-            // Raster style: build from scratch
-            guard let tileURL = style.tileURL else {
-                throw StyleResolutionError.missingTileURL(style: style)
+    /// Style generation mode used to resolve render vs download semantics.
+    private enum StyleBuildMode {
+        case download
+        case render(configuration: MapLayerConfiguration)
+
+        /// Whether all layers/sources should be forced on for offline download.
+        var includeAllForDownload: Bool {
+            switch self {
+            case .download:
+                true
+            case .render:
+                false
             }
+        }
+
+        /// Effective configuration for the style generation mode.
+        var configuration: MapLayerConfiguration {
+            switch self {
+            case .download:
+                MapLayerConfiguration()
+            case let .render(configuration):
+                configuration
+            }
+        }
+    }
+
+    /// Generates style JSON data for a style and build mode.
+    ///
+    /// - Parameters:
+    ///   - style: Style being generated.
+    ///   - mode: Download or render generation mode.
+    /// - Returns: Generated style JSON data.
+    /// - Throws: `StyleResolutionError` when required source/style data is missing.
+    private func generateStyleData(for style: MapStyle, mode: StyleBuildMode) throws -> Data {
+        if style.usesRasterTiles {
+            return try generateRasterStyleData(for: style, mode: mode)
+        }
+        return try generateVectorStyleData(for: style, mode: mode)
+    }
+
+    /// Generates style JSON data for raster styles.
+    ///
+    /// - Parameters:
+    ///   - style: Raster style being generated.
+    ///   - mode: Download or render generation mode.
+    /// - Returns: Raster style JSON data.
+    /// - Throws: `StyleResolutionError.missingTileURL` when tile URL is absent.
+    private func generateRasterStyleData(for style: MapStyle, mode: StyleBuildMode) throws -> Data {
+        guard let tileURL = style.tileURL else {
+            throw StyleResolutionError.missingTileURL(style: style)
+        }
+
+        switch mode {
+        case .download:
             return try StyleJSONBuilder.buildDownloadStyle(
                 for: style,
                 tileURL: tileURL,
                 contourProvider: contourProvider
             )
-        } else {
-            // Vector style: merge contours into fetched base style
-            guard let styleURL = style.styleURL else {
-                throw StyleResolutionError.missingStyleURL(style: style)
-            }
-            guard let baseStyleData = vectorStyleCache[styleURL] else {
-                throw StyleResolutionError.styleGenerationFailed(
-                    reason: "Vector style not cached. Call downloadStyleURLAsync first."
-                )
-            }
-            return try StyleJSONBuilder.addContoursToStyle(
-                baseStyleData: baseStyleData,
-                contourProvider: contourProvider,
-                configuration: MapLayerConfiguration(), // Ignored due to includeAllForDownload
-                includeAllForDownload: true
+        case let .render(configuration):
+            return try StyleJSONBuilder.buildRenderStyle(
+                for: style,
+                tileURL: tileURL,
+                configuration: configuration,
+                contourProvider: contourProvider
             )
         }
     }
 
-    private func generateRenderStyleData(for style: MapStyle) throws -> Data {
-        if style.usesRasterTiles {
-            // Raster style: build from scratch
-            guard let tileURL = style.tileURL else {
-                throw StyleResolutionError.missingTileURL(style: style)
+    /// Generates style JSON data for vector styles.
+    ///
+    /// - Parameters:
+    ///   - style: Vector style being generated.
+    ///   - mode: Download or render generation mode.
+    /// - Returns: Vector style JSON data merged with overlays.
+    /// - Throws: `StyleResolutionError` when style URL/cache is unavailable.
+    private func generateVectorStyleData(for style: MapStyle, mode: StyleBuildMode) throws -> Data {
+        guard let styleURL = style.styleURL else {
+            throw StyleResolutionError.missingStyleURL(style: style)
+        }
+        guard let baseStyleData = vectorStyleCache[styleURL] else {
+            let modeDescription: String
+            switch mode {
+            case .download:
+                modeDescription = "downloadStyleURLAsync"
+            case .render:
+                modeDescription = "renderStyleURLAsync"
             }
-            return try StyleJSONBuilder.buildRenderStyle(
-                for: style,
-                tileURL: tileURL,
-                configuration: layerConfiguration,
-                contourProvider: contourProvider
-            )
-        } else {
-            // Vector style: merge contours into fetched base style
-            guard let styleURL = style.styleURL else {
-                throw StyleResolutionError.missingStyleURL(style: style)
-            }
-            guard let baseStyleData = vectorStyleCache[styleURL] else {
-                throw StyleResolutionError.styleGenerationFailed(
-                    reason: "Vector style not cached. Call renderStyleURLAsync first."
-                )
-            }
-            return try StyleJSONBuilder.addContoursToStyle(
-                baseStyleData: baseStyleData,
-                contourProvider: contourProvider,
-                configuration: layerConfiguration
+            throw StyleResolutionError.styleGenerationFailed(
+                reason: "Vector style not cached. Call \(modeDescription) first."
             )
         }
+
+        return try StyleJSONBuilder.addContoursToStyle(
+            baseStyleData: baseStyleData,
+            contourProvider: contourProvider,
+            configuration: mode.configuration,
+            includeAllForDownload: mode.includeAllForDownload
+        )
+    }
+
+    private func generateDownloadStyleData(for style: MapStyle) throws -> Data {
+        try generateStyleData(for: style, mode: .download)
+    }
+
+    private func generateRenderStyleData(for style: MapStyle) throws -> Data {
+        try generateStyleData(
+            for: style,
+            mode: .render(configuration: layerConfiguration)
+        )
     }
 
     // MARK: - Configuration Persistence

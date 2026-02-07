@@ -229,8 +229,11 @@ struct MapView: UIViewRepresentable {
 
         /// Determines if style needs reloading based on style or configuration changes.
         func shouldReloadStyle(for styleManager: MapStyleManager) -> Bool {
-            currentStyle != styleManager.currentStyle ||
-                currentLayerConfiguration != styleManager.layerConfiguration
+            MapCoordinatorSupport.shouldReloadStyle(
+                currentStyle: currentStyle,
+                currentLayerConfiguration: currentLayerConfiguration,
+                styleManager: styleManager
+            )
         }
 
         /// Reloads map style when newly completed downloads become available.
@@ -247,16 +250,18 @@ struct MapView: UIViewRepresentable {
             newCompletedRegionsCount: Int
         ) {
             let previousCompletedRegionsCount = completedRegionRefreshTracker.completedRegionsCount
-            guard completedRegionRefreshTracker.shouldReloadStyle(
-                for: newCompletedRegionsCount
-            ) else {
+            let didReload = MapCoordinatorSupport.reloadStyleIfCompletedRegionsIncreased(
+                tracker: &completedRegionRefreshTracker,
+                on: mapView,
+                newCompletedRegionsCount: newCompletedRegionsCount
+            )
+            guard didReload else {
                 return
             }
 
             AppLogger.offline.notice(
                 "🔄 Completed regions increased (\(previousCompletedRegionsCount) -> \(newCompletedRegionsCount)); reloading map style"
             )
-            mapView.reloadStyle(nil)
         }
 
         /// Returns the layer configuration to apply after a style finishes loading.
@@ -503,13 +508,10 @@ struct MapView: UIViewRepresentable {
             // Note: applyPostLoadModifications already applies MBTiles source internally,
             // so we do NOT call addBundledMBTilesLayers separately to avoid duplicate application.
             let configuration = postLoadLayerConfiguration()
-            MapLayerConfigurator.applyPostLoadModifications(
+            MapCoordinatorSupport.applyPostLoadStyleConfiguration(
                 to: style,
-                configuration: configuration,
-                contourProvider: ThunderforestContourProvider()
+                configuration: configuration
             )
-
-            MapLayerConfigurator.verifyContourLayers(in: style)
 
             // Update grayscale overlay based on downloaded regions
             updateGrayscaleOverlay(for: mapView)
@@ -677,6 +679,64 @@ extension MapView.Coordinator {
             configuration: configuration,
             renderedIdentities: renderedIdentities
         )
+    }
+}
+
+/// Shared helper logic for `MLNMapView` coordinators used by map representables.
+enum MapCoordinatorSupport {
+    /// Returns whether style reload is required based on style/configuration changes.
+    ///
+    /// - Parameters:
+    ///   - currentStyle: Coordinator's currently applied style.
+    ///   - currentLayerConfiguration: Coordinator's currently applied layer configuration.
+    ///   - styleManager: Style manager with latest desired values.
+    /// - Returns: `true` when style or layer configuration changed.
+    static func shouldReloadStyle(
+        currentStyle: MapStyle,
+        currentLayerConfiguration: MapLayerConfiguration,
+        styleManager: MapStyleManager
+    ) -> Bool {
+        currentStyle != styleManager.currentStyle ||
+            currentLayerConfiguration != styleManager.layerConfiguration
+    }
+
+    /// Reloads map style when completed-region count increases.
+    ///
+    /// - Parameters:
+    ///   - tracker: Mutable tracker storing previous completed-region count.
+    ///   - mapView: Map view whose style may be reloaded.
+    ///   - newCompletedRegionsCount: Latest completed-region count.
+    /// - Returns: `true` when reload was triggered.
+    static func reloadStyleIfCompletedRegionsIncreased(
+        tracker: inout CompletedRegionRefreshTracker,
+        on mapView: MLNMapView,
+        newCompletedRegionsCount: Int
+    ) -> Bool {
+        guard tracker.shouldReloadStyle(for: newCompletedRegionsCount) else {
+            return false
+        }
+
+        mapView.reloadStyle(nil)
+        return true
+    }
+
+    /// Applies shared post-load style configuration hooks.
+    ///
+    /// - Parameters:
+    ///   - style: Loaded style instance.
+    ///   - configuration: Current layer configuration.
+    ///   - contourProvider: Contour source provider for runtime overlays.
+    static func applyPostLoadStyleConfiguration(
+        to style: MLNStyle,
+        configuration: MapLayerConfiguration,
+        contourProvider: ContourTileProviding = ThunderforestContourProvider()
+    ) {
+        MapLayerConfigurator.applyPostLoadModifications(
+            to: style,
+            configuration: configuration,
+            contourProvider: contourProvider
+        )
+        MapLayerConfigurator.verifyContourLayers(in: style)
     }
 }
 

@@ -53,30 +53,15 @@ struct GridCell: Identifiable, Hashable, Codable, Sendable {
     ///   - zoom: Zoom level for the tile
     /// - Returns: The grid cell containing the coordinate
     static func from(coordinate: CLLocationCoordinate2D, zoom: Int) -> GridCell {
-        let tileCount = Double(1 << zoom) // 2^zoom
-        let maxTile = Int(tileCount) - 1
-
-        // Clamp latitude to Mercator bounds to avoid division by zero at poles
-        let clampedLat = min(max(coordinate.latitude, -85.051129), 85.051129)
-        let clampedLon = min(max(coordinate.longitude, -180.0), 180.0)
-
-        // Longitude to tile X (simple linear mapping)
-        let rawTileX = Int(floor((clampedLon + 180) / 360 * tileCount))
-        let tileX = min(max(rawTileX, 0), maxTile)
-
-        // Latitude to tile Y (Mercator projection)
-        let latRad = clampedLat * .pi / 180
-        let rawTileY = Int(floor((1 - log(tan(latRad) + 1 / cos(latRad)) / .pi) / 2 * tileCount))
-        let tileY = min(max(rawTileY, 0), maxTile)
-
-        return GridCell(tileX: tileX, tileY: tileY, zoom: zoom)
+        let tileCoordinates = GeoTileMath.tileCoordinates(for: coordinate, zoom: zoom)
+        return GridCell(tileX: tileCoordinates.x, tileY: tileCoordinates.y, zoom: zoom)
     }
 
     // MARK: - Bounds Calculation
 
     /// Geographic bounds of this tile.
     var bounds: CoordinateBounds {
-        let tileCount = Double(1 << zoom) // 2^zoom
+        let tileCount = GeoTileMath.tileCountDouble(for: zoom)
 
         // Tile edges in tile coordinates
         let west = Double(tileX) / tileCount * 360.0 - 180.0
@@ -94,7 +79,7 @@ struct GridCell: Identifiable, Hashable, Codable, Sendable {
 
     /// Converts a tile Y coordinate to latitude using inverse Mercator projection.
     private func tileYToLatitude(tileY: Int, zoom: Int) -> Double {
-        let tileCount = Double(1 << zoom)
+        let tileCount = GeoTileMath.tileCountDouble(for: zoom)
         let yNormalized = 1 - 2 * Double(tileY) / tileCount
         return atan(sinh(.pi * yNormalized)) * 180.0 / .pi
     }

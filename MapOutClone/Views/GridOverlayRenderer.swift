@@ -28,22 +28,12 @@ final class GridOverlayRenderer: UIView {
 
         /// Bounding box of the quadrilateral for quick culling.
         var boundingBox: CGRect {
-            guard !screenCorners.isEmpty else { return .zero }
-            let xCoords = screenCorners.map(\.x)
-            let yCoords = screenCorners.map(\.y)
-            let minX = xCoords.min() ?? 0
-            let maxX = xCoords.max() ?? 0
-            let minY = yCoords.min() ?? 0
-            let maxY = yCoords.max() ?? 0
-            return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+            MapScreenGeometry.Quadrilateral(corners: screenCorners).boundingBox
         }
 
         /// Center point of the quadrilateral.
         var center: CGPoint {
-            guard !screenCorners.isEmpty else { return .zero }
-            let sumX = screenCorners.reduce(0) { $0 + $1.x }
-            let sumY = screenCorners.reduce(0) { $0 + $1.y }
-            return CGPoint(x: sumX / CGFloat(screenCorners.count), y: sumY / CGFloat(screenCorners.count))
+            MapScreenGeometry.Quadrilateral(corners: screenCorners).center
         }
     }
 
@@ -306,42 +296,17 @@ extension GridOverlayRenderer {
         let minSize: CGFloat = depth > 0 ? 20 : 10
 
         return cells.compactMap { cell -> CellRenderData? in
-            // Convert all 4 corners of cell bounds to screen coordinates
             let cellBounds = cell.bounds
+            let screenCorners = MapScreenGeometry.screenCorners(for: cellBounds) { coordinate in
+                context.mapView.convert(coordinate, toPointTo: context.mapView)
+            }
+            let quadrilateral = MapScreenGeometry.Quadrilateral(corners: screenCorners)
 
-            // Geographic corners: NW, NE, SE, SW
-            let nwCoord = CLLocationCoordinate2D(
-                latitude: cellBounds.northeast.latitude,
-                longitude: cellBounds.southwest.longitude
-            )
-            let neCoord = CLLocationCoordinate2D(
-                latitude: cellBounds.northeast.latitude,
-                longitude: cellBounds.northeast.longitude
-            )
-            let seCoord = CLLocationCoordinate2D(
-                latitude: cellBounds.southwest.latitude,
-                longitude: cellBounds.northeast.longitude
-            )
-            let swCoord = CLLocationCoordinate2D(
-                latitude: cellBounds.southwest.latitude,
-                longitude: cellBounds.southwest.longitude
-            )
-
-            // Convert to screen points
-            let nwScreen = context.mapView.convert(nwCoord, toPointTo: context.mapView)
-            let neScreen = context.mapView.convert(neCoord, toPointTo: context.mapView)
-            let seScreen = context.mapView.convert(seCoord, toPointTo: context.mapView)
-            let swScreen = context.mapView.convert(swCoord, toPointTo: context.mapView)
-
-            let screenCorners = [nwScreen, neScreen, seScreen, swScreen]
-
-            // Calculate bounding box to skip very small cells
-            let xCoords = screenCorners.map(\.x)
-            let yCoords = screenCorners.map(\.y)
-            let width = (xCoords.max() ?? 0) - (xCoords.min() ?? 0)
-            let height = (yCoords.max() ?? 0) - (yCoords.min() ?? 0)
-
-            guard width > minSize, height > minSize else { return nil }
+            guard quadrilateral.boundingBox.width > minSize,
+                  quadrilateral.boundingBox.height > minSize
+            else {
+                return nil
+            }
 
             let isSelected = context.selectionManager.isSelected(cell)
 

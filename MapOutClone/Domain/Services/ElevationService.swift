@@ -117,13 +117,7 @@ enum ElevationService {
         for coordinate: CLLocationCoordinate2D,
         zoom: Int
     ) -> (x: Int, y: Int) {
-        let tilesPerAxis = pow(2.0, Double(zoom))
-        let tileX = Int(floor((coordinate.longitude + 180.0) / 360.0 * tilesPerAxis))
-
-        let latRad = coordinate.latitude * .pi / 180.0
-        let tileY = Int(floor((1.0 - log(tan(latRad) + 1.0 / cos(latRad)) / .pi) / 2.0 * tilesPerAxis))
-
-        return (tileX, tileY)
+        GeoTileMath.tileCoordinates(for: coordinate, zoom: zoom)
     }
 
     /// Calculates pixel position within a tile for a geographic coordinate.
@@ -138,16 +132,11 @@ enum ElevationService {
         zoom: Int,
         tileSize: Int = 256
     ) -> (x: Int, y: Int) {
-        let tilesPerAxis = pow(2.0, Double(zoom))
-
-        // Calculate exact tile position (including fractional part)
-        let exactTileX = (coordinate.longitude + 180.0) / 360.0 * tilesPerAxis
-        let latRad = coordinate.latitude * .pi / 180.0
-        let exactTileY = (1.0 - log(tan(latRad) + 1.0 / cos(latRad)) / .pi) / 2.0 * tilesPerAxis
+        let exactTile = GeoTileMath.exactTilePosition(for: coordinate, zoom: zoom)
 
         // Get fractional part and convert to pixel position
-        let fractionX = exactTileX - floor(exactTileX)
-        let fractionY = exactTileY - floor(exactTileY)
+        let fractionX = exactTile.x - floor(exactTile.x)
+        let fractionY = exactTile.y - floor(exactTile.y)
 
         let pixelX = Int(fractionX * Double(tileSize))
         let pixelY = Int(fractionY * Double(tileSize))

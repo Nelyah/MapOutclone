@@ -66,41 +66,13 @@ enum GridOverlayCalculator {
         style: MapStyle?
     ) -> InteractiveGridOverlayView.GridCellRenderData? {
         let cellBounds = cell.bounds
-
-        // Geographic corners: NW, NE, SE, SW
-        let nwCoord = CLLocationCoordinate2D(
-            latitude: cellBounds.northeast.latitude,
-            longitude: cellBounds.southwest.longitude
-        )
-        let neCoord = CLLocationCoordinate2D(
-            latitude: cellBounds.northeast.latitude,
-            longitude: cellBounds.northeast.longitude
-        )
-        let seCoord = CLLocationCoordinate2D(
-            latitude: cellBounds.southwest.latitude,
-            longitude: cellBounds.northeast.longitude
-        )
-        let swCoord = CLLocationCoordinate2D(
-            latitude: cellBounds.southwest.latitude,
-            longitude: cellBounds.southwest.longitude
-        )
-
-        // Convert to screen points
-        let nwScreen = mapView.convert(nwCoord, toPointTo: mapView)
-        let neScreen = mapView.convert(neCoord, toPointTo: mapView)
-        let seScreen = mapView.convert(seCoord, toPointTo: mapView)
-        let swScreen = mapView.convert(swCoord, toPointTo: mapView)
-
-        let screenCorners = [nwScreen, neScreen, seScreen, swScreen]
-
-        // Calculate bounding box to skip very small cells
-        let xCoords = screenCorners.map(\.x)
-        let yCoords = screenCorners.map(\.y)
-        let width = (xCoords.max() ?? 0) - (xCoords.min() ?? 0)
-        let height = (yCoords.max() ?? 0) - (yCoords.min() ?? 0)
+        let screenCorners = MapScreenGeometry.screenCorners(for: cellBounds) { coordinate in
+            mapView.convert(coordinate, toPointTo: mapView)
+        }
+        let quadrilateral = MapScreenGeometry.Quadrilateral(corners: screenCorners)
 
         // Skip cells that are too small to render meaningfully
-        guard width > 10, height > 10 else { return nil }
+        guard quadrilateral.boundingBox.width > 10, quadrilateral.boundingBox.height > 10 else { return nil }
 
         let isDownloaded = isCellDownloaded(
             cell: cell,

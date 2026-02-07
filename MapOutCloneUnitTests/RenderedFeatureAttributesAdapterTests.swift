@@ -7,12 +7,12 @@ struct RenderedFeatureAttributesAdapterTests {
     @Test("Adapter normalizes raw attributes")
     func adapterNormalizesRawAttributes() {
         let attributes = RenderedFeatureAttributesAdapter.adapt(rawAttributes: [
-            "osm_id": NSNumber(value: 12_345),
+            "osm_id": NSNumber(value: 12345),
             "osm_type": "way",
             "is_open": true,
         ])
 
-        #expect(attributes.firstInt64Value(for: ["osm_id"]) == 12_345)
+        #expect(attributes.firstInt64Value(for: ["osm_id"]) == 12345)
         #expect(attributes.firstStringValue(for: ["osm_type"]) == "way")
         #expect(attributes.firstStringValue(for: ["is_open"]) == "true")
     }

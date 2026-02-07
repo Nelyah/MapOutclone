@@ -1,19 +1,19 @@
 import Foundation
 #if canImport(MapLibre)
-import MapLibre
+    import MapLibre
 #endif
 
 /// Converts MapLibre rendered-feature attributes into a domain DTO.
 enum RenderedFeatureAttributesAdapter {
-#if canImport(MapLibre)
-    /// Converts a rendered MapLibre feature into normalized attribute DTO form.
-    ///
-    /// - Parameter feature: MapLibre feature returned by rendered-feature queries.
-    /// - Returns: MapLibre-free attribute DTO for domain services.
-    static func adapt(feature: MLNFeature) -> RenderedFeatureAttributes {
-        adapt(rawAttributes: feature.attributes)
-    }
-#endif
+    #if canImport(MapLibre)
+        /// Converts a rendered MapLibre feature into normalized attribute DTO form.
+        ///
+        /// - Parameter feature: MapLibre feature returned by rendered-feature queries.
+        /// - Returns: MapLibre-free attribute DTO for domain services.
+        static func adapt(feature: MLNFeature) -> RenderedFeatureAttributes {
+            adapt(rawAttributes: feature.attributes)
+        }
+    #endif
 
     /// Converts a raw attributes dictionary into normalized attribute DTO form.
     ///

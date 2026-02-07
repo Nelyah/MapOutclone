@@ -513,6 +513,13 @@ struct MapView: UIViewRepresentable {
                 configuration: configuration
             )
 
+            // Verify contour label layer loaded
+            if let layer = style.layer(withIdentifier: LayerID.contourLabel.identifier) {
+                AppLogger.map.info("✓ Contour label layer loaded: \(layer)")
+            } else {
+                AppLogger.map.warning("✗ Contour label layer MISSING")
+            }
+
             // Update grayscale overlay based on downloaded regions
             updateGrayscaleOverlay(for: mapView)
         }
@@ -529,6 +536,9 @@ struct MapView: UIViewRepresentable {
             // some can fire synchronously during initial map configuration.
             let center = mapView.centerCoordinate
             let zoom = mapView.zoomLevel
+
+            // Log zoom level for contour label debugging
+            AppLogger.map.info("🗺️ Zoom: \(zoom, privacy: .public)")
 
             DispatchQueue.main.async { [weak self] in
                 self?.onCameraChanged?(center, zoom)

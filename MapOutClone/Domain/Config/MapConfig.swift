@@ -40,7 +40,7 @@ enum MapConfig {
     /// Minimum zoom level where contour elevation labels become visible.
     ///
     /// Labels appear slightly later than lines to preserve readability.
-    static let contourLabelDisplayMinZoom: Int = 15
+    static let contourLabelDisplayMinZoom: Int = 14
 
     /// Minimum zoom level where trail overlays are visible and tappable.
     ///

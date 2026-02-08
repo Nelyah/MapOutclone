@@ -354,21 +354,17 @@ struct MapView: UIViewRepresentable {
             let config = currentLayerConfiguration
             let currentZoom = mapView.zoomLevel
 
-            let renderedIdentities = renderedTrailIdentities(
-                at: point,
-                on: mapView,
-                zoom: currentZoom,
-                configuration: config
-            )
-            guard !renderedIdentities.isEmpty else {
+            // Check domain policy (no render gate required - using proximity-only matching)
+            guard shouldDetectTrailTap(atZoom: currentZoom, configuration: config) else {
                 return
             }
 
             Task {
+                // Use proximity-only matching (OpenMapTiles lacks osm_id for identity validation)
                 if let trail = await findTrailAtCoordinateAsync(
                     coordinate,
                     configuration: config,
-                    renderedIdentities: renderedIdentities
+                    renderedIdentities: nil
                 ) {
                     await MainActor.run {
                         onTrailTapped?(trail)
@@ -638,10 +634,20 @@ extension MapView.Coordinator {
         from trails: [CachedTrail],
         at coordinate: CLLocationCoordinate2D,
         configuration: MapLayerConfiguration,
-        renderedIdentities: Set<TrailFeatureIdentity>
+        renderedIdentities: Set<TrailFeatureIdentity>?
     ) -> CachedTrail? {
-        trailIdentityMatcher
-            .matchingTrails(from: trails, identities: renderedIdentities)
+        var candidates = trails
+
+        // Only filter by identity if provided (won't be in production)
+        if let identities = renderedIdentities, !identities.isEmpty {
+            candidates = trailIdentityMatcher.matchingTrails(
+                from: candidates,
+                identities: identities
+            )
+        }
+
+        // Filter by activity configuration and proximity, return closest
+        return candidates
             .filter { $0.matches(configuration) }
             .filter { $0.isNear(coordinate) }
             .min { $0.distanceFromPoint(coordinate) < $1.distanceFromPoint(coordinate) }
@@ -672,7 +678,7 @@ extension MapView.Coordinator {
     private func findTrailAtCoordinateAsync(
         _ coordinate: CLLocationCoordinate2D,
         configuration: MapLayerConfiguration,
-        renderedIdentities: Set<TrailFeatureIdentity>
+        renderedIdentities: Set<TrailFeatureIdentity>?
     ) async -> CachedTrail? {
         guard let regionId = await findRegionWithTrails(at: coordinate) else { return nil }
 

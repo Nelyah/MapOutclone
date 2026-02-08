@@ -17,7 +17,7 @@ struct InteractivityPolicyEngine: InteractivityPolicyProviding {
             InteractivityDecision(
                 isInteractable: state.layerConfiguration.anyTrailsEnabled &&
                     state.zoom >= MapConfig.trailDisplayMinZoom,
-                renderGate: .visibleFeatures(layerIDs: [.trails])
+                renderGate: .none // Use proximity-only matching (OpenMapTiles lacks osm_id)
             )
         case .mapGrid:
             InteractivityDecision(

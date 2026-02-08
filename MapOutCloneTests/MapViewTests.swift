@@ -196,6 +196,9 @@ struct MapViewCoordinatorTests {
     }
 
     /// Verifies no identities are produced when no rendered trail features exist at tap time.
+    ///
+    /// NOTE: Production code now uses proximity-only matching (OpenMapTiles lacks osm_id).
+    /// These identity-based tests validate the extraction logic for future tile providers.
     @Test("Trail tap yields no identities when no rendered features at tap point")
     func trailTapYieldsNoIdentitiesWhenNoRenderedFeaturesAtTapPoint() {
         let styleManager = MapStyleManager()
@@ -217,6 +220,9 @@ struct MapViewCoordinatorTests {
     }
 
     /// Verifies policy blocks trail interactivity even when rendered features exist.
+    ///
+    /// NOTE: Production code now uses proximity-only matching (OpenMapTiles lacks osm_id).
+    /// These identity-based tests validate the extraction logic for future tile providers.
     @Test("Rendered trail features do not pass when trail toggles are disabled")
     func renderedTrailFeaturesDoNotPassWhenTrailTogglesAreDisabled() {
         let styleManager = MapStyleManager()
@@ -243,6 +249,9 @@ struct MapViewCoordinatorTests {
     }
 
     /// Verifies rendered features produce identity candidates when policy allows taps.
+    ///
+    /// NOTE: Production code now uses proximity-only matching (OpenMapTiles lacks osm_id).
+    /// These identity-based tests validate the extraction logic for future tile providers.
     @Test("Rendered trail feature produces identity when policy allows")
     func renderedTrailFeatureProducesIdentityWhenPolicyAllows() {
         let styleManager = MapStyleManager()
@@ -266,6 +275,9 @@ struct MapViewCoordinatorTests {
     }
 
     /// Verifies missing identity attributes fail closed.
+    ///
+    /// NOTE: Production code now uses proximity-only matching (OpenMapTiles lacks osm_id).
+    /// These identity-based tests validate the extraction logic for future tile providers.
     @Test("Rendered feature without identity keys produces no selection candidates")
     func renderedFeatureWithoutIdentityKeysProducesNoSelectionCandidates() {
         let styleManager = MapStyleManager()

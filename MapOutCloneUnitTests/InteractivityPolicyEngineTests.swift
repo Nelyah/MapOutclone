@@ -14,7 +14,8 @@ struct InteractivityPolicyEngineTests {
 
         #expect(!belowThresholdDecision.isInteractable)
         #expect(atThresholdDecision.isInteractable)
-        #expect(atThresholdDecision.renderGate == .visibleFeatures(layerIDs: [.trails]))
+        // Trail tap detection uses proximity-only matching (OpenMapTiles lacks osm_id)
+        #expect(atThresholdDecision.renderGate == .none)
     }
 
     /// Verifies trails are not interactable when all trail toggles are disabled.

@@ -8,3 +8,6 @@ build
 
 # Debug screenshots
 .screenshots/
+
+# Large bundled tile files
+MapOutClone/Resources/*.mbtiles

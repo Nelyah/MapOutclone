@@ -155,6 +155,8 @@
 		8933A19E2F24F0C200CD61EC /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0EF2F24F0C200CD61EC /* ContentView.swift */; };
 		8933A19F2F24F0C200CD61EC /* MapOutCloneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0F02F24F0C200CD61EC /* MapOutCloneApp.swift */; };
 		8933A1A02F24F0C200CD61EC /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8933A0F12F24F0C200CD61EC /* MapView.swift */; };
+		99TRAIL0HIGHLIGHT0000001 /* MapView+TrailHighlighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99TRAIL0HIGHLIGHT0000002 /* MapView+TrailHighlighting.swift */; };
+		99COORD0SUPPORT000000003 /* MapCoordinatorSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99COORD0SUPPORT000000004 /* MapCoordinatorSupport.swift */; };
 		8933A1A12F24F0C200CD61EC /* Secrets.swift.template in Resources */ = {isa = PBXBuildFile; fileRef = 8933A07A2F24F0C200CD61EC /* Secrets.swift.template */; };
 		8933A1AE2F24F0C200CD61EC /* liberty-style.json in Resources */ = {isa = PBXBuildFile; fileRef = 8933A0CC2F24F0C200CD61EC /* liberty-style.json */; };
 		8933A1AF2F24F0C200CD61EC /* world-base.mbtiles in Resources */ = {isa = PBXBuildFile; fileRef = 8933A0CD2F24F0C200CD61EC /* world-base.mbtiles */; };
@@ -277,6 +279,8 @@
 		8933A0EF2F24F0C200CD61EC /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		8933A0F02F24F0C200CD61EC /* MapOutCloneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapOutCloneApp.swift; sourceTree = "<group>"; };
 		8933A0F12F24F0C200CD61EC /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
+		99TRAIL0HIGHLIGHT0000002 /* MapView+TrailHighlighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MapView+TrailHighlighting.swift"; sourceTree = "<group>"; };
+		99COORD0SUPPORT000000004 /* MapCoordinatorSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapCoordinatorSupport.swift; sourceTree = "<group>"; };
 		8933A1CD2F24F16F00CD61EC /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = fonts; sourceTree = "<group>"; };
 		A1B100000000000000000001 /* InteractionTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionTarget.swift; sourceTree = "<group>"; };
 		A1B100000000000000000002 /* InteractivityState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractivityState.swift; sourceTree = "<group>"; };
@@ -624,6 +628,8 @@
 				8933A0EF2F24F0C200CD61EC /* ContentView.swift */,
 				8933A0F02F24F0C200CD61EC /* MapOutCloneApp.swift */,
 				8933A0F12F24F0C200CD61EC /* MapView.swift */,
+				99TRAIL0HIGHLIGHT0000002 /* MapView+TrailHighlighting.swift */,
+				99COORD0SUPPORT000000004 /* MapCoordinatorSupport.swift */,
 			);
 			path = MapOutClone;
 			sourceTree = "<group>";
@@ -880,6 +886,8 @@
 				8933A19E2F24F0C200CD61EC /* ContentView.swift in Sources */,
 				8933A19F2F24F0C200CD61EC /* MapOutCloneApp.swift in Sources */,
 				8933A1A02F24F0C200CD61EC /* MapView.swift in Sources */,
+				99TRAIL0HIGHLIGHT0000001 /* MapView+TrailHighlighting.swift in Sources */,
+				99COORD0SUPPORT000000003 /* MapCoordinatorSupport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

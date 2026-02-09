@@ -44,7 +44,6 @@ struct ContentView: View {
     @State private var currentMapCenter: CLLocationCoordinate2D?
     @State private var currentMapZoom: Double = 8
     @State private var selectedTrail: CachedTrail?
-    @State private var showTrailSheet = false
     @State private var exportError: String?
     @State private var showingExportError = false
 
@@ -86,6 +85,7 @@ struct ContentView: View {
                 styleManager: styleManager,
                 offlineManager: offlineManager,
                 trailRepository: trailRepository,
+                selectedTrail: selectedTrail,
                 onCameraChanged: { center, zoom in
                     currentMapCenter = center
                     currentMapZoom = zoom
@@ -100,7 +100,9 @@ struct ContentView: View {
                 },
                 onTrailTapped: { trail in
                     selectedTrail = trail
-                    showTrailSheet = true
+                },
+                onMapTappedWithoutTrail: {
+                    selectedTrail = nil
                 }
             )
             .edgesIgnoringSafeArea(.all)
@@ -174,12 +176,13 @@ struct ContentView: View {
                     "This action cannot be undone."
             )
         }
-        .sheet(isPresented: $showTrailSheet) {
-            if let trail = selectedTrail {
-                TrailDetailSheet(trail: trail) {
-                    exportGPX(trail)
-                }
+        .sheet(item: $selectedTrail) { trail in
+            TrailDetailSheet(trail: trail) {
+                exportGPX(trail)
             }
+            .presentationDetents([.height(160), .large])
+            .presentationBackgroundInteraction(.enabled(upThrough: .height(160)))
+            .presentationDragIndicator(.visible)
         }
         .alert("Export Failed", isPresented: $showingExportError) {
             Button("OK", role: .cancel) {}

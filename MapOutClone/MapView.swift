@@ -20,6 +20,9 @@ struct MapView: UIViewRepresentable {
     /// Whether the map is currently in download mode (selecting regions to download).
     var isInDownloadMode: Bool = false
 
+    /// The currently selected trail to highlight on the map.
+    var selectedTrail: CachedTrail?
+
     /// Called when the zoom level changes, providing the current center and zoom.
     var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
 
@@ -32,6 +35,9 @@ struct MapView: UIViewRepresentable {
     /// Called when user taps on a trail, providing the trail data for display.
     var onTrailTapped: ((CachedTrail) -> Void)?
 
+    /// Called when user taps on an empty map area (no trail found).
+    var onMapTappedWithoutTrail: (() -> Void)?
+
     /// Creates a coordinator that bridges UIKit delegate callbacks to SwiftUI state.
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -41,10 +47,12 @@ struct MapView: UIViewRepresentable {
             trailTileProvider: trailTileProvider,
             interactivityPolicy: interactivityPolicy,
             isInDownloadMode: isInDownloadMode,
+            selectedTrail: selectedTrail,
             onCameraChanged: onCameraChanged,
             onGrayscaleModeChanged: onGrayscaleModeChanged,
             onGridCellTapped: onGridCellTapped,
-            onTrailTapped: onTrailTapped
+            onTrailTapped: onTrailTapped,
+            onMapTappedWithoutTrail: onMapTappedWithoutTrail
         )
     }
 
@@ -117,6 +125,10 @@ struct MapView: UIViewRepresentable {
         context.coordinator.onGrayscaleModeChanged = onGrayscaleModeChanged
         context.coordinator.onGridCellTapped = onGridCellTapped
         context.coordinator.onTrailTapped = onTrailTapped
+        context.coordinator.onMapTappedWithoutTrail = onMapTappedWithoutTrail
+
+        // Update trail highlight when selection changes
+        context.coordinator.updateTrailHighlight(selectedTrail, on: mapView)
 
         // IMPORTANT: Read regions to establish SwiftUI dependency
         // This ensures updateUIView is called when regions change (e.g., download completes)
@@ -167,10 +179,12 @@ struct MapView: UIViewRepresentable {
         var currentLayerConfiguration: MapLayerConfiguration
         var offlineManager: OfflineManager?
         var isInDownloadMode: Bool = false
+        var selectedTrail: CachedTrail?
         var onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?
         var onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?
         var onGridCellTapped: ((GridCell) -> Void)?
         var onTrailTapped: ((CachedTrail) -> Void)?
+        var onMapTappedWithoutTrail: (() -> Void)?
         private var completedRegionRefreshTracker = CompletedRegionRefreshTracker()
 
         /// The interactive grid overlay view for showing non-downloaded areas.
@@ -207,10 +221,12 @@ struct MapView: UIViewRepresentable {
             trailTileProvider: TrailTileProviding,
             interactivityPolicy: any InteractivityPolicyProviding,
             isInDownloadMode: Bool,
+            selectedTrail: CachedTrail?,
             onCameraChanged: ((CLLocationCoordinate2D, Double) -> Void)?,
             onGrayscaleModeChanged: ((_ shouldShow: Bool, _ cutoutBounds: [CoordinateBounds]) -> Void)?,
             onGridCellTapped: ((GridCell) -> Void)?,
-            onTrailTapped: ((CachedTrail) -> Void)?
+            onTrailTapped: ((CachedTrail) -> Void)?,
+            onMapTappedWithoutTrail: (() -> Void)?
         ) {
             self.styleManager = styleManager
             self.offlineManager = offlineManager
@@ -218,10 +234,12 @@ struct MapView: UIViewRepresentable {
             self.trailTileProvider = trailTileProvider
             self.interactivityPolicy = interactivityPolicy
             self.isInDownloadMode = isInDownloadMode
+            self.selectedTrail = selectedTrail
             self.onCameraChanged = onCameraChanged
             self.onGrayscaleModeChanged = onGrayscaleModeChanged
             self.onGridCellTapped = onGridCellTapped
             self.onTrailTapped = onTrailTapped
+            self.onMapTappedWithoutTrail = onMapTappedWithoutTrail
             currentStyle = styleManager.currentStyle
             currentLayerConfiguration = styleManager.layerConfiguration
             super.init()
@@ -368,6 +386,10 @@ struct MapView: UIViewRepresentable {
                 ) {
                     await MainActor.run {
                         onTrailTapped?(trail)
+                    }
+                } else {
+                    await MainActor.run {
+                        onMapTappedWithoutTrail?()
                     }
                 }
             }
@@ -518,6 +540,11 @@ struct MapView: UIViewRepresentable {
 
             // Update grayscale overlay based on downloaded regions
             updateGrayscaleOverlay(for: mapView)
+
+            // Restore trail highlight if a trail was selected (programmatic layers don't survive style reloads)
+            if let selectedTrail {
+                updateTrailHighlight(selectedTrail, on: mapView)
+            }
         }
 
         func mapViewDidFailLoadingMap(_: MLNMapView, withError error: any Error) {
@@ -695,82 +722,6 @@ extension MapView.Coordinator {
             configuration: configuration,
             renderedIdentities: renderedIdentities
         )
-    }
-}
-
-/// Shared helper logic for `MLNMapView` coordinators used by map representables.
-enum MapCoordinatorSupport {
-    /// Returns whether style reload is required based on style/configuration changes.
-    ///
-    /// - Parameters:
-    ///   - currentStyle: Coordinator's currently applied style.
-    ///   - currentLayerConfiguration: Coordinator's currently applied layer configuration.
-    ///   - styleManager: Style manager with latest desired values.
-    /// - Returns: `true` when style or layer configuration changed.
-    static func shouldReloadStyle(
-        currentStyle: MapStyle,
-        currentLayerConfiguration: MapLayerConfiguration,
-        styleManager: MapStyleManager
-    ) -> Bool {
-        currentStyle != styleManager.currentStyle ||
-            currentLayerConfiguration != styleManager.layerConfiguration
-    }
-
-    /// Reloads map style when completed-region count increases.
-    ///
-    /// - Parameters:
-    ///   - tracker: Mutable tracker storing previous completed-region count.
-    ///   - mapView: Map view whose style may be reloaded.
-    ///   - newCompletedRegionsCount: Latest completed-region count.
-    /// - Returns: `true` when reload was triggered.
-    static func reloadStyleIfCompletedRegionsIncreased(
-        tracker: inout CompletedRegionRefreshTracker,
-        on mapView: MLNMapView,
-        newCompletedRegionsCount: Int
-    ) -> Bool {
-        guard tracker.shouldReloadStyle(for: newCompletedRegionsCount) else {
-            return false
-        }
-
-        mapView.reloadStyle(nil)
-        return true
-    }
-
-    /// Applies shared post-load style configuration hooks.
-    ///
-    /// - Parameters:
-    ///   - style: Loaded style instance.
-    ///   - configuration: Current layer configuration.
-    ///   - contourProvider: Contour source provider for runtime overlays.
-    static func applyPostLoadStyleConfiguration(
-        to style: MLNStyle,
-        configuration: MapLayerConfiguration,
-        contourProvider: ContourTileProviding = ThunderforestContourProvider()
-    ) {
-        MapLayerConfigurator.applyPostLoadModifications(
-            to: style,
-            configuration: configuration,
-            contourProvider: contourProvider
-        )
-        MapLayerConfigurator.verifyContourLayers(in: style)
-    }
-}
-
-/// Tracks completed-region counts and determines whether style refresh is needed.
-///
-/// Shared between map coordinators so style-reload policy remains consistent.
-struct CompletedRegionRefreshTracker {
-    /// Last observed number of completed regions.
-    var completedRegionsCount: Int = 0
-
-    /// Updates internal count and reports whether style should be reloaded.
-    ///
-    /// - Parameter newCompletedRegionsCount: Newly observed completed region count.
-    /// - Returns: `true` when count increased and style should reload.
-    mutating func shouldReloadStyle(for newCompletedRegionsCount: Int) -> Bool {
-        let previousCount = completedRegionsCount
-        completedRegionsCount = newCompletedRegionsCount
-        return newCompletedRegionsCount > previousCount
     }
 }
 
